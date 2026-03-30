@@ -1,13 +1,17 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { IconArrowLeft, IconDeviceFloppy, IconPlayerPlay, IconPlayerPause } from '@tabler/icons-react'
+import { IconArrowLeft, IconDeviceFloppy, IconPlayerPlay, IconPlayerPause, IconRobot } from '@tabler/icons-react'
 import { useLocale } from '../hooks/useLocale'
 import { useTheme } from '../hooks/useTheme'
 import {
   BuilderCanvas,
   NodePalette,
   PropertyPanel,
+  AIChatPanel,
   useBuilderStore,
+  useChatStore,
+  runAgent,
+  buildAgentContext,
   serializeToJson,
   deserializeFromJson,
 } from '@duradx/workflow-builder-react'
@@ -23,6 +27,10 @@ import * as workflowApi from '../workflow/api'
 registerBpmsNodes()
 registerBpmsEditors()
 
+// Pre-configure AI — DuraDX defaults now point to aiproxies.win/gemini-2.5-flash
+// Override via env: VITE_AI_API_KEY, VITE_AI_BASE_URL, VITE_AI_MODEL
+useChatStore.getState().setApiKey(import.meta.env.VITE_AI_API_KEY || 'apwin_prod_7f3k9m2x8n4p1q6w')
+
 export default function WorkflowEditorPage() {
   const { workflowId } = useParams<{ workflowId: string }>()
   const navigate = useNavigate()
@@ -37,6 +45,7 @@ export default function WorkflowEditorPage() {
   const [saving, setSaving] = useState(false)
   const [loaded, setLoaded] = useState(false)
   const [showDesc, setShowDesc] = useState(false)
+  const [showAI, setShowAI] = useState(false)
 
   const store = useBuilderStore()
 
@@ -188,7 +197,17 @@ export default function WorkflowEditorPage() {
           </button>
         )}
 
-        {/* Save button only — no DuraDX BuilderToolbar (it duplicates Save and overflows) */}
+        {/* AI Assistant toggle */}
+        <button
+          className={`btn ${showAI ? 'btn-primary' : 'btn-ghost'}`}
+          style={{ padding: '4px 8px', display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, flexShrink: 0 }}
+          onClick={() => setShowAI(!showAI)}
+          title="AI Assistant"
+        >
+          <IconRobot size={14} stroke={1.5} />
+          AI
+        </button>
+
         <button
           className="btn btn-primary"
           style={{ fontSize: 12, padding: '6px 16px', display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}
@@ -215,13 +234,47 @@ export default function WorkflowEditorPage() {
           <BuilderCanvas />
         </div>
 
-        {/* Property panel (right) */}
-        {store.selectedNodeId && (
+        {/* Right panel: Property editor OR AI Chat */}
+        {(store.selectedNodeId || showAI) && (
           <div style={{
-            width: 320, borderLeft: '1px solid var(--border)',
-            overflow: 'auto', background: 'var(--bg-card)', flexShrink: 0,
+            width: 360, borderLeft: '1px solid var(--border)',
+            overflow: 'hidden', background: 'var(--bg-card)', flexShrink: 0,
+            display: 'flex', flexDirection: 'column',
           }}>
-            <PropertyPanel />
+            {/* Tab switcher when both are available */}
+            {store.selectedNodeId && (
+              <div style={{
+                display: 'flex', borderBottom: '1px solid var(--border)', flexShrink: 0,
+              }}>
+                <button
+                  onClick={() => setShowAI(false)}
+                  style={{
+                    flex: 1, padding: '8px 0', fontSize: 12, fontWeight: 500, cursor: 'pointer',
+                    border: 'none', background: !showAI ? 'var(--bg-card)' : 'transparent',
+                    color: !showAI ? 'var(--text)' : 'var(--text-light)',
+                    borderBottom: !showAI ? '2px solid var(--accent)' : '2px solid transparent',
+                  }}
+                >
+                  Properties
+                </button>
+                <button
+                  onClick={() => setShowAI(true)}
+                  style={{
+                    flex: 1, padding: '8px 0', fontSize: 12, fontWeight: 500, cursor: 'pointer',
+                    border: 'none', background: showAI ? 'var(--bg-card)' : 'transparent',
+                    color: showAI ? 'var(--text)' : 'var(--text-light)',
+                    borderBottom: showAI ? '2px solid var(--accent)' : '2px solid transparent',
+                  }}
+                >
+                  AI Assistant
+                </button>
+              </div>
+            )}
+
+            {/* Panel content */}
+            <div style={{ flex: 1, overflow: 'auto' }}>
+              {showAI ? <AIChatPanel /> : <PropertyPanel />}
+            </div>
           </div>
         )}
       </div>
