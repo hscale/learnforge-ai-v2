@@ -42,6 +42,7 @@ func (m *Migrator) RunCoreMigrations(ctx context.Context) error {
 		"migrations/003_process_tables.sql",
 		"migrations/004_automation_tables.sql",
 		"migrations/005_module_tables.sql",
+		"migrations/006_workflow_tables.sql",
 	}
 
 	for _, file := range files {

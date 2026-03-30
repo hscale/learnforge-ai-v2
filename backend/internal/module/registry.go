@@ -155,12 +155,32 @@ func (r *Registry) Install(ctx context.Context, workspaceID uuid.UUID, schema st
 		}
 	}
 
-	// Phase 3: Create workspace base tables (attachment, favorite, note_target, task_target)
+	// Phase 3: Register module workflow node types (triggers + actions)
+	allNodeDefs := append(manifest.Triggers, manifest.Actions...)
+	for _, nd := range allNodeDefs {
+		_, err := r.pool.Exec(ctx, `
+			INSERT INTO metadata.workflow_node_type
+				(id, workspace_id, module_name, type, category, label, description,
+				 icon, color, color_hex, config_schema, is_active)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, true)
+			ON CONFLICT (workspace_id, type) DO NOTHING
+		`, uuid.New(), workspaceID, manifest.Name, nd.Type, nd.Category,
+			nd.Label, nilStr(nd.Description), nilStr(nd.Icon),
+			nilStr(nd.Color), nilStr(nd.ColorHex), jsonbOrNil(nd.ConfigSchema))
+		if err != nil {
+			return fmt.Errorf("register workflow node %s: %w", nd.Type, err)
+		}
+	}
+	if len(allNodeDefs) > 0 {
+		log.Printf("  Registered %d workflow node types", len(allNodeDefs))
+	}
+
+	// Phase 4: Create workspace base tables (attachment, favorite, note_target, task_target)
 	if err := r.createBaseTables(ctx, schema); err != nil {
 		return fmt.Errorf("create base tables: %w", err)
 	}
 
-	// Phase 4: Record module installation
+	// Phase 5: Record module installation
 	_, err := r.pool.Exec(ctx, `
 		INSERT INTO metadata.module_installation
 			(id, workspace_id, module_name, module_version, created_at, updated_at)
@@ -170,7 +190,7 @@ func (r *Registry) Install(ctx context.Context, workspaceID uuid.UUID, schema st
 		return fmt.Errorf("record installation: %w", err)
 	}
 
-	// Phase 5: Bump metadata_version
+	// Phase 6: Bump metadata_version
 	_, err = r.pool.Exec(ctx,
 		"UPDATE core.workspace SET metadata_version = metadata_version + 1, updated_at = now() WHERE id = $1",
 		workspaceID)

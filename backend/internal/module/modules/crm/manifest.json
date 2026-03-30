@@ -117,5 +117,69 @@
       "sourceField": "pointOfContactId",
       "targetObject": "person"
     }
+  ],
+  "triggers": [
+    {
+      "type": "crm.stageChanged",
+      "label": "Deal Stage Changed",
+      "description": "Fires when an opportunity pipeline stage changes",
+      "icon": "M13 7h8m0 0v8m0-8l-8 8-4-4-6 6",
+      "category": "trigger",
+      "color": "amber",
+      "colorHex": "#f59e0b",
+      "configSchema": {
+        "properties": {
+          "objectName": {"type": "string", "enum": ["opportunity"]},
+          "fromStage": {"type": "string", "title": "From Stage"},
+          "toStage": {"type": "string", "title": "To Stage"}
+        }
+      }
+    },
+    {
+      "type": "crm.newLead",
+      "label": "New Lead Added",
+      "description": "Fires when a new person is created in CRM",
+      "icon": "M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z",
+      "category": "trigger",
+      "color": "green",
+      "colorHex": "#22c55e",
+      "configSchema": {
+        "properties": {
+          "source": {"type": "string", "title": "Source Filter (optional)"}
+        }
+      }
+    }
+  ],
+  "actions": [
+    {
+      "type": "crm.createFollowUp",
+      "label": "Create Follow-Up Task",
+      "description": "Create a follow-up task linked to the CRM record",
+      "icon": "M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4",
+      "category": "action",
+      "color": "violet",
+      "colorHex": "#8b5cf6",
+      "configSchema": {
+        "properties": {
+          "title": {"type": "string", "title": "Task Title"},
+          "dueInDays": {"type": "number", "title": "Due In (days)"},
+          "assignTo": {"type": "string", "title": "Assign To", "enum": ["owner", "creator", "specific"]}
+        }
+      }
+    },
+    {
+      "type": "crm.updateDealStage",
+      "label": "Update Deal Stage",
+      "description": "Move an opportunity to a different pipeline stage",
+      "icon": "M9 5l7 7-7 7",
+      "category": "action",
+      "color": "amber",
+      "colorHex": "#f59e0b",
+      "configSchema": {
+        "properties": {
+          "stage": {"type": "string", "title": "New Stage", "enum": ["INCOMING", "MEETING", "PROPOSAL", "NEGOTIATION", "WON", "LOST"]}
+        }
+      }
+    }
   ]
 }

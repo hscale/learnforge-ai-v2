@@ -2,20 +2,29 @@
 
 A metadata-driven business process management platform. Entities, processes, automations, and views are all defined as metadata and interpreted at runtime — zero code changes to add new object types.
 
+Go backend + React frontend. Dark/light theme. EN/VI i18n. DuraDX workflow builder.
+
 ## Quick Start
 
 ```bash
-# Required environment variables
-export DATABASE_URL="postgres://user:pass@localhost:5432/bpms"
-export JWT_SECRET="your-secret-key"
-
-# Build and run
+# Backend (port 9090)
 cd backend
-go build -o bpms ./cmd/api
-./bpms
+export DATABASE_URL="postgres://$(whoami)@localhost:5432/bpms?sslmode=disable"
+export JWT_SECRET="bpms-dev-secret-key"
+export PORT=9090
+go run ./cmd/api
+
+# Frontend (port 3001)
+cd app
+VITE_API_URL=http://localhost:9090 npx vite --port 3001
+
+# Seed mock data (71 records)
+python3 backend/seed_data.py
 ```
 
-The API starts on port `8080` (override with `PORT` env var).
+**Test credentials:** `demo@bpms.dev` / `Demo1234!`
+
+The backend starts on port `9090` (override with `PORT` env var). Frontend at `http://localhost:3001`.
 
 ## Architecture
 
@@ -112,7 +121,7 @@ Creating an object via `/metadata` automatically creates a real DB table. Creati
 |----------|----------|---------|-------------|
 | `DATABASE_URL` | Yes | — | PostgreSQL connection string |
 | `JWT_SECRET` | Yes | — | Secret for JWT signing |
-| `PORT` | No | `8080` | HTTP server port |
+| `PORT` | No | `9090` | HTTP server port |
 | `DB_MAX_CONNS` | No | `25` | Max database connections |
 | `DB_MIN_CONNS` | No | `5` | Min database connections |
 | `JWT_ACCESS_TOKEN_EXPIRY_MIN` | No | `30` | Access token expiry (minutes) |
@@ -218,4 +227,67 @@ backend/
       registry.go                          Module installer
       modules/crm/manifest.json            CRM module definition
     realtime/handler.go                    SSE via pg_notify
+  seed_data.py                             Mock data seeder (71 records)
+
+app/
+  src/
+    main.tsx                               Apollo + Router + Theme + Locale providers
+    App.tsx                                Routes (login, signup, crm, objects, settings, workflows)
+    graphql/client.ts                      Two Apollo clients: /graphql + /metadata
+    hooks/
+      useAuth.tsx                          Auth context (two-step token exchange)
+      useTheme.tsx                         Dark/light theme toggle (CSS vars, localStorage)
+      useLocale.tsx                        i18n EN/VI (JSON dictionaries, React context)
+    i18n/en.json, vi.json                  ~80 translation keys each
+    pages/
+      LoginPage.tsx, SignupPage.tsx         Auth forms
+      CrmDashboard.tsx                     Object cards with Tabler icons
+      RecordListPage.tsx                   Table + inline edit + filter/sort + kanban + side panel
+      RecordDetailPage.tsx                 Two-column layout with relations
+      DataModelPage.tsx                    Object list (Settings > Data Model)
+      DataModelDetailPage.tsx              Fields, relations, settings editor
+      WorkflowListPage.tsx                 Workflow list with status/trigger columns
+      WorkflowEditorPage.tsx               DuraDX workflow builder + BPMS nodes (30+ types)
+    workflow/
+      bpms-nodes.ts                        BPMS node registry + dynamic loader
+      bpms-editors.tsx                     Metadata-aware property editors
+      useWorkspaceObjects.ts               Object/field fetcher hook
+    components/
+      Layout.tsx                           Sidebar + topbar + breadcrumb + theme/locale toggle
+      SidePanel.tsx                        Record detail side panel (Twenty CRM-style)
+      EditableCell.tsx                     Type-aware inline cell editor (16 field types)
+      FilterBar.tsx                        Filter/sort controls with chips
+      KanbanBoard.tsx                      Pipeline board with drag-drop
+      CommandPalette.tsx                   Global search (Cmd+K)
+      FieldTypePicker.tsx                  Visual field type selection grid
+      RelationEditor.tsx                   Relation config with preview diagram
+      SettingsLayout.tsx                   Settings sidebar wrapper
+    utils/strings.ts                       snakeToLabel, pluralToSingular
 ```
+
+## Frontend Features
+
+- **Twenty CRM-inspired UI** — light sidebar, side panel detail, inline editing
+- **Type-aware cells** — 16 field types: TEXT, EMAIL, SELECT (tags), BOOLEAN (checkbox), CURRENCY ($), DATE_TIME (picker), LINK (clickable), PHONE, RATING, etc.
+- **Kanban board** — drag-drop pipeline view for objects with stage/status fields
+- **Data model editor** — create/edit objects, fields, relations via Settings UI
+- **Workflow builder** — DuraDX integration with 30+ node types (13 infrastructure + 17 BPMS + module-contributed)
+- **BPMS workflow nodes** — 7 triggers (Record Created/Updated/Deleted, Field Changed, Stage Changed, Scheduled, Manual), 8 actions (Create/Update/Delete Record, Send Email, Create Task, etc.), 2 human-in-the-loop (Approval, Manual Task)
+- **Plugin auto-registration** — modules contribute triggers and actions via manifest.json, auto-appear in builder palette
+- **Metadata-aware editors** — object/field picker dropdowns, template variables (`{{record.fieldName}}`), stage selector from metadata
+- **Workflow lifecycle** — draft/active/paused/archived status, backend persistence (PostgreSQL), version tracking
+- **Global search** — Cmd+K palette searching across all entity types
+- **Dark/light theme** — CSS custom properties with 25+ semantic variables
+- **i18n EN/VI** — language switch with JSON dictionaries
+- **Column drag-drop** — reorder and resize table columns
+
+## Seed Data
+
+`backend/seed_data.py` populates the CRM module with 71 realistic records:
+- 12 companies (tech, finance, healthcare, energy — US + Vietnam)
+- 20 people (with avatars, emails, LinkedIn, job titles, linked to companies)
+- 16 opportunities (6 pipeline stages, $38K–$1.2M, linked to companies + contacts)
+- 15 tasks (TODO/IN_PROGRESS/DONE with due dates)
+- 8 notes (meeting notes, competitive intel, product feedback)
+
+Requires backend running: `python3 backend/seed_data.py`
