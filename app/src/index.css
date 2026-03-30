@@ -25,10 +25,35 @@
   --border: #f0f0f0;
   --border-focus: #1a1a1a;
 
+  /* Accent (interactive elements, links, checkboxes, focus rings) */
+  --accent: #4f46e5;
+  --accent-hover: #4338ca;
+  --accent-ring: rgba(79, 70, 229, 0.12);
+
+  /* Semantic badge colors */
+  --success-bg: #d1fae5;  --success-text: #065f46;
+  --warning-bg: #fef3c7;  --warning-text: #92400e;
+  --error-bg: #fef2f2;    --error-text: #b91c1c;  --error-border: #fecaca;
+  --info-bg: #dbeafe;     --info-text: #1d4ed8;
+  --purple-bg: #f3e8ff;   --purple-text: #7c3aed;
+  --neutral-bg: #f3f4f6;  --neutral-text: #6b7280;
+
+  /* Overlay */
+  --overlay: rgba(0, 0, 0, 0.35);
+
+  /* Text on solid buttons */
+  --text-on-primary: #ffffff;
+
+  /* Highlight (inline add row) */
+  --highlight-bg: #fefce8;  --highlight-border: #fef3c7;
+
+  /* Kanban card accent colors */
+  --kanban-amount: #059669;
+  --kanban-company: #6366f1;
+
   --radius: 6px;
   --radius-sm: 4px;
   --shadow: 0 1px 3px rgba(0,0,0,0.04);
-  --shadow-lg: 0 4px 16px rgba(0,0,0,0.08);
   --shadow-lg: 0 4px 16px rgba(0,0,0,0.1);
 
   font: 14px/1.5 var(--sans);
@@ -54,6 +79,27 @@
   --danger-hover: #dc2626;
   --border: #333355;
   --border-focus: #7c3aed;
+
+  --accent: #818cf8;
+  --accent-hover: #6366f1;
+  --accent-ring: rgba(129, 140, 248, 0.2);
+
+  --success-bg: #064e3b;  --success-text: #6ee7b7;
+  --warning-bg: #78350f;  --warning-text: #fcd34d;
+  --error-bg: #3b1c1c;    --error-text: #fca5a5;  --error-border: #7f1d1d;
+  --info-bg: #1e3a5f;     --info-text: #93c5fd;
+  --purple-bg: #2e1065;   --purple-text: #c4b5fd;
+  --neutral-bg: #374151;  --neutral-text: #d1d5db;
+
+  --overlay: rgba(0, 0, 0, 0.55);
+
+  --text-on-primary: #ffffff;
+
+  --highlight-bg: #2a2a4a;  --highlight-border: #333355;
+
+  --kanban-amount: #34d399;
+  --kanban-company: #a5b4fc;
+
   --shadow: 0 1px 3px rgba(0,0,0,0.3);
   --shadow-lg: 0 4px 16px rgba(0,0,0,0.4);
 }
@@ -105,7 +151,7 @@ a:hover {
 
 .btn-primary {
   background: var(--primary);
-  color: #fff;
+  color: var(--text-on-primary);
 }
 .btn-primary:hover:not(:disabled) {
   background: var(--primary-hover);
@@ -126,7 +172,7 @@ a:hover {
 
 .btn-danger {
   background: var(--danger);
-  color: #fff;
+  color: var(--text-on-primary);
 }
 .btn-danger:hover {
   background: var(--danger-hover);
@@ -167,7 +213,7 @@ textarea {
 
 input:focus, textarea:focus {
   border-color: var(--border-focus);
-  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+  box-shadow: 0 0 0 3px var(--accent-ring);
 }
 
 .form-row {
@@ -494,7 +540,7 @@ tbody td {
 .modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0,0,0,0.35);
+  background: var(--overlay);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -518,9 +564,9 @@ tbody td {
 
 /* ── Utilities ───────────────────────────────────── */
 .error-msg {
-  background: #fef2f2;
-  color: var(--danger);
-  border: 1px solid #fecaca;
+  background: var(--error-bg);
+  color: var(--error-text);
+  border: 1px solid var(--error-border);
   border-radius: var(--radius-sm);
   padding: 10px 14px;
   margin-bottom: 16px;
@@ -574,7 +620,7 @@ tbody td {
 
 .topbar-search-btn:hover {
   border-color: var(--primary);
-  box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.08);
+  box-shadow: 0 0 0 2px var(--accent-ring);
 }
 
 .topbar-search-btn kbd {
@@ -694,8 +740,8 @@ tbody td {
 }
 
 .filter-chip.sort-chip {
-  background: #fef3c7;
-  color: #92400e;
+  background: var(--warning-bg);
+  color: var(--warning-text);
 }
 
 .chip-remove {
@@ -734,7 +780,7 @@ tbody td {
 
 .view-toggle .btn.active {
   background: var(--primary);
-  color: #fff;
+  color: var(--text-on-primary);
 }
 
 /* ── Kanban Board ────────────────────────────────── */
@@ -831,7 +877,7 @@ tbody td {
 .command-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.4);
+  background: var(--overlay);
   display: flex;
   align-items: flex-start;
   justify-content: center;
@@ -1215,8 +1261,8 @@ tbody td {
 }
 
 .data-model-badge.custom {
-  background: #dbeafe;
-  color: #1d4ed8;
+  background: var(--info-bg);
+  color: var(--info-text);
 }
 
 /* ── Data Model Detail Page ──────────────────────── */
@@ -1377,19 +1423,19 @@ tbody td {
 }
 
 .workflow-status-badge.active {
-  background: #d1fae5;
-  color: #065f46;
+  background: var(--success-bg);
+  color: var(--success-text);
 }
 
 .workflow-status-badge.inactive,
 .workflow-status-badge.draft {
-  background: #f3f4f6;
-  color: #6b7280;
+  background: var(--neutral-bg);
+  color: var(--neutral-text);
 }
 
 .workflow-status-badge.error {
-  background: #fee2e2;
-  color: #b91c1c;
+  background: var(--error-bg);
+  color: var(--error-text);
 }
 
 .workflow-card-desc {
@@ -1488,7 +1534,7 @@ tbody td {
 
 .workflow-form-grid select:focus {
   border-color: var(--border-focus);
-  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+  box-shadow: 0 0 0 3px var(--accent-ring);
 }
 
 .workflow-steps-header {
@@ -1541,7 +1587,7 @@ tbody td {
   height: 20px;
   border-radius: 50%;
   background: var(--primary);
-  color: #fff;
+  color: var(--text-on-primary);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1851,14 +1897,15 @@ tbody td {
 
 .cell-input {
   width: 100%;
-  border: 1.5px solid #4f46e5;
+  border: 1.5px solid var(--accent);
   border-radius: 3px;
   padding: 2px 4px;
   font-size: 13px;
   font-family: inherit;
   background: var(--bg-card);
+  color: var(--text);
   outline: none;
-  box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.15);
+  box-shadow: 0 0 0 2px var(--accent-ring);
 }
 select.cell-input {
   padding: 2px 2px;
@@ -1886,12 +1933,12 @@ select.cell-input {
   align-items: center;
   justify-content: center;
   font-size: 11px;
-  color: #fff;
+  color: var(--text-on-primary);
   transition: all 0.12s;
 }
 .cell-checkbox.checked {
-  background: #4f46e5;
-  border-color: #4f46e5;
+  background: var(--accent);
+  border-color: var(--accent);
 }
 
 .cell-tag {
@@ -1904,7 +1951,7 @@ select.cell-input {
 }
 
 .cell-link {
-  color: #4f46e5;
+  color: var(--accent);
   text-decoration: none;
   font-size: 13px;
 }
@@ -2014,7 +2061,7 @@ select.cell-input {
 }
 
 .resize-handle:hover {
-  background: #3b82f6;
+  background: var(--accent);
 }
 
 /* ── Settings Layout ────────────────────────────── */
@@ -2095,8 +2142,8 @@ a.breadcrumb-segment:hover {
 
 /* ── Inline Add Row ─────────────────────────────── */
 .inline-add-row td {
-  background: #fefce8;
-  border-bottom: 1px solid #fef3c7 !important;
+  background: var(--highlight-bg);
+  border-bottom: 1px solid var(--highlight-border) !important;
 }
 
 /* ── Table Aggregation Footer ───────────────────── */
@@ -2122,16 +2169,16 @@ a.breadcrumb-segment:hover {
 }
 
 .kanban-card-amount {
-  color: #059669;
+  color: var(--kanban-amount);
   font-weight: 500;
 }
 
 .kanban-card-date {
-  color: #6b7280;
+  color: var(--text-light);
 }
 
 .kanban-card-company {
-  color: #6366f1;
+  color: var(--kanban-company);
   max-width: 120px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2229,11 +2276,7 @@ a.breadcrumb-segment:hover {
 [data-theme="dark"] .cell-display:hover {
   background: var(--primary-light);
 }
-[data-theme="dark"] .cell-input {
-  background: var(--bg-input);
-  color: var(--text);
-  border-color: var(--primary);
-}
+/* cell-input already uses variables */
 
 [data-theme="dark"] .kanban-column-header {
   background: var(--bg-card);
@@ -2246,10 +2289,7 @@ a.breadcrumb-segment:hover {
   background: var(--bg-card);
 }
 
-[data-theme="dark"] .inline-add-row td {
-  background: var(--primary-light);
-  border-bottom-color: var(--border) !important;
-}
+/* inline-add-row already uses variables */
 
 [data-theme="dark"] .clickable-row.selected td {
   background: var(--primary-light);
@@ -2266,11 +2306,6 @@ a.breadcrumb-segment:hover {
 
 [data-theme="dark"] .relation-preview {
   background: var(--bg);
-}
-
-[data-theme="dark"] .error-msg {
-  background: #3b1c1c;
-  border-color: #7f1d1d;
 }
 
 [data-theme="dark"] .command-kbd {
@@ -2297,4 +2332,16 @@ a.breadcrumb-segment:hover {
 [data-theme="dark"] code {
   background: var(--bg-input);
   color: var(--text);
+}
+
+/* ── Workflow Builder Overrides ──────────────────── */
+
+/* Hide React Flow attribution badge */
+.react-flow__attribution {
+  display: none !important;
+}
+
+/* Workflow name input hover hint */
+.workflow-name-input:hover {
+  border-color: var(--border) !important;
 }

@@ -5,7 +5,6 @@ import { useLocale } from '../hooks/useLocale'
 import { useTheme } from '../hooks/useTheme'
 import {
   BuilderCanvas,
-  BuilderToolbar,
   NodePalette,
   PropertyPanel,
   useBuilderStore,
@@ -37,6 +36,7 @@ export default function WorkflowEditorPage() {
   const [dbId, setDbId] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [loaded, setLoaded] = useState(false)
+  const [showDesc, setShowDesc] = useState(false)
 
   const store = useBuilderStore()
 
@@ -53,6 +53,7 @@ export default function WorkflowEditorPage() {
             setDescription((wf.description as string) || '')
             setStatus(wf.status || 'draft')
             setDbId(wf.id)
+            if (wf.description) setShowDesc(true)
             if (wf.definition && typeof wf.definition === 'object' && Object.keys(wf.definition as object).length > 0) {
               try {
                 const json = JSON.stringify(wf.definition)
@@ -116,29 +117,58 @@ export default function WorkflowEditorPage() {
     <div className={theme === 'dark' ? 'dark' : ''} style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
       {/* Top bar */}
       <div style={{
-        display: 'flex', alignItems: 'center', gap: 12,
-        padding: '8px 16px', borderBottom: '1px solid var(--border)',
+        display: 'flex', alignItems: 'center', gap: 8,
+        padding: '8px 12px', borderBottom: '1px solid var(--border)',
         background: 'var(--bg-topbar)', flexShrink: 0,
       }}>
-        <button className="btn btn-ghost" style={{ padding: '4px 8px' }} onClick={() => navigate('/workflows')}>
+        <button className="btn btn-ghost" style={{ padding: '4px 8px', flexShrink: 0 }} onClick={() => navigate('/workflows')}>
           <IconArrowLeft size={16} stroke={1.5} />
         </button>
 
-        <input
-          value={name}
-          onChange={e => setName(e.target.value)}
-          placeholder="Workflow name"
-          style={{
-            border: 'none', fontSize: 15, fontWeight: 500,
-            outline: 'none', background: 'transparent', flex: 1,
-            color: 'var(--text)',
-          }}
-        />
+        {/* Name + optional description */}
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <input
+            value={name}
+            onChange={e => setName(e.target.value)}
+            placeholder="Workflow name"
+            className="workflow-name-input"
+            style={{
+              border: '1px solid transparent', fontSize: 14, fontWeight: 500,
+              outline: 'none', background: 'transparent', width: '100%',
+              color: 'var(--text)', borderRadius: 6, padding: '2px 6px',
+            }}
+            onFocus={e => { e.target.style.borderColor = 'var(--border-focus, var(--accent))' }}
+            onBlur={e => { e.target.style.borderColor = 'transparent' }}
+          />
+          {showDesc ? (
+            <input
+              value={description}
+              onChange={e => setDescription(e.target.value)}
+              placeholder="Add description..."
+              style={{
+                border: 'none', fontSize: 11, color: 'var(--text-light)',
+                outline: 'none', background: 'transparent', width: '100%',
+                padding: '0 6px',
+              }}
+            />
+          ) : (
+            <button
+              onClick={() => setShowDesc(true)}
+              style={{
+                border: 'none', background: 'none', cursor: 'pointer',
+                fontSize: 11, color: 'var(--text-light)', padding: '0 6px',
+              }}
+            >
+              + Add description
+            </button>
+          )}
+        </div>
 
         {/* Status badge */}
         <span style={{
           padding: '3px 10px', borderRadius: 12, fontSize: 11, fontWeight: 600,
           background: statusStyle.bg, color: statusStyle.text, textTransform: 'uppercase',
+          flexShrink: 0,
         }}>
           {status}
         </span>
@@ -147,7 +177,7 @@ export default function WorkflowEditorPage() {
         {dbId && !isNew && (
           <button
             className="btn btn-ghost"
-            style={{ padding: '4px 8px', display: 'flex', alignItems: 'center', gap: 4, fontSize: 12 }}
+            style={{ padding: '4px 8px', display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, flexShrink: 0 }}
             onClick={handleToggleStatus}
             title={status === 'active' ? 'Pause workflow' : 'Activate workflow'}
           >
@@ -158,11 +188,10 @@ export default function WorkflowEditorPage() {
           </button>
         )}
 
-        <BuilderToolbar />
-
+        {/* Save button only — no DuraDX BuilderToolbar (it duplicates Save and overflows) */}
         <button
           className="btn btn-primary"
-          style={{ fontSize: 12, padding: '6px 16px', display: 'flex', alignItems: 'center', gap: 6 }}
+          style={{ fontSize: 12, padding: '6px 16px', display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}
           onClick={handleSave}
           disabled={saving}
         >

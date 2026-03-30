@@ -41,13 +41,21 @@ export default function Layout({ children }: { children: ReactNode }) {
   const location = useLocation()
 
   // Build clickable breadcrumb segments
+  const isUUID = (s: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(s)
   const pathParts = location.pathname.split('/').filter(Boolean)
   const breadcrumbSegments: { label: string; path: string }[] = []
   let accPath = ''
   for (const part of pathParts) {
     accPath += '/' + part
-    const label = part.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
-    breadcrumbSegments.push({ label, path: accPath })
+    // Hide UUID segments (workflow IDs, record IDs) — show "Edit" instead
+    if (isUUID(part)) {
+      breadcrumbSegments.push({ label: 'Edit', path: accPath })
+    } else if (part === 'new') {
+      breadcrumbSegments.push({ label: 'New', path: accPath })
+    } else {
+      const label = part.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
+      breadcrumbSegments.push({ label, path: accPath })
+    }
   }
 
   const handleLogout = () => {
