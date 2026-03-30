@@ -272,7 +272,8 @@ input:focus, textarea:focus {
 /* ── Layout ──────────────────────────────────────── */
 .app-layout {
   display: flex;
-  min-height: 100vh;
+  height: 100vh;
+  overflow: hidden;
 }
 
 .sidebar {
@@ -382,6 +383,13 @@ input:focus, textarea:focus {
   flex: 1;
   padding: 24px;
   overflow-y: auto;
+  min-height: 0;
+}
+
+/* Workflow editor fills viewport exactly — no padding, no scroll */
+.content.content-fullscreen {
+  padding: 0;
+  overflow: hidden;
 }
 
 /* ── Dashboard ───────────────────────────────────── */
