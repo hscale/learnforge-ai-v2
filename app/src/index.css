@@ -2182,7 +2182,7 @@ a.breadcrumb-segment:hover {
   border-color: var(--border);
 }
 [data-theme="dark"] .sidebar-search:hover {
-  border-color: #555;
+  border-color: var(--text-light);
 }
 [data-theme="dark"] .sidebar-search kbd {
   background: var(--bg-sidebar);
@@ -2286,7 +2286,7 @@ a.breadcrumb-segment:hover {
 }
 
 [data-theme="dark"] .breadcrumb-separator {
-  color: #555;
+  color: var(--text-light);
 }
 
 [data-theme="dark"] select {
