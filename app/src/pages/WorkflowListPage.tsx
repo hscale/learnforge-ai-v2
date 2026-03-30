@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { IconBolt, IconPlus, IconTrash, IconPlayerPlay, IconPlayerPause, IconCopy } from '@tabler/icons-react'
 import { useLocale } from '../hooks/useLocale'
 import { metaClient } from '../graphql/client'
-import { gql } from '@apollo/client'
+import { STATUS_COLORS, LIST_WORKFLOWS, UPDATE_WORKFLOW, CREATE_WORKFLOW, DELETE_WORKFLOW } from '../workflow/constants'
 
 interface WorkflowEntry {
   id: string
@@ -12,33 +12,6 @@ interface WorkflowEntry {
   triggerType?: string
   version: number
   updatedAt: string
-}
-
-const LIST_WORKFLOWS = gql`
-  query { workflows {
-    id name status triggerType version updatedAt
-  } }
-`
-
-const DELETE_WORKFLOW = gql`
-  mutation($id: String!) { deleteWorkflow(id: $id) { id } }
-`
-
-const UPDATE_WORKFLOW = gql`
-  mutation($id: String!, $input: UpdateWorkflowInput!) { updateWorkflow(id: $id, input: $input) {
-    id status
-  } }
-`
-
-const CREATE_WORKFLOW = gql`
-  mutation($input: CreateWorkflowInput!) { createWorkflow(input: $input) { id } }
-`
-
-const STATUS_COLORS: Record<string, { bg: string; text: string }> = {
-  draft: { bg: 'var(--neutral-bg, #f1f5f9)', text: 'var(--neutral-text, #64748b)' },
-  active: { bg: 'var(--success-bg, #dcfce7)', text: 'var(--success-text, #16a34a)' },
-  paused: { bg: 'var(--warning-bg, #fef3c7)', text: 'var(--warning-text, #d97706)' },
-  archived: { bg: 'var(--error-bg, #fef2f2)', text: 'var(--error-text, #dc2626)' },
 }
 
 const TRIGGER_LABELS: Record<string, string> = {

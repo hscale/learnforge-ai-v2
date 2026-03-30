@@ -224,49 +224,34 @@ export function registerBpmsNodes(): void {
 
 // ─── Dynamic Loading from API ──────────────────────────────
 
-interface ApiNodeType {
-  type: string
-  category: string
-  label: string
-  description?: string
-  icon?: string
-  color?: string
-  colorHex?: string
-  configSchema?: Record<string, unknown>
-  moduleName?: string
-}
+import { metaClient } from '../graphql/client'
+import { gql } from '@apollo/client'
+
+const NODE_TYPES_QUERY = gql`
+  query { workflowNodeTypes {
+    type category label description icon color colorHex configSchema moduleName
+  } }
+`
+
+let dynamicTypesLoaded = false
 
 /**
  * Fetch module-contributed node types from the backend and register them.
- * Call after registerBpmsNodes() and after the user has a valid auth token.
+ * Uses metaClient (auth handled automatically). Safe to call multiple times — only fetches once.
  */
-export async function loadAndRegisterNodeTypes(apiUrl: string, token: string): Promise<void> {
+export async function loadAndRegisterNodeTypes(): Promise<void> {
+  if (dynamicTypesLoaded) return
+
   try {
-    const res = await fetch(`${apiUrl}/metadata`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({
-        query: '{ workflowNodeTypes { type category label description icon color colorHex configSchema moduleName } }',
-      }),
-    })
+    const { data } = await metaClient.query({ query: NODE_TYPES_QUERY, fetchPolicy: 'network-only' })
+    const types = data?.workflowNodeTypes || []
 
-    if (!res.ok) return
-
-    const json = await res.json()
-    const types: ApiNodeType[] = json?.data?.workflowNodeTypes || []
-
-    // Convert API types to NodeTypeInfo and register any new ones
     const newTypes: Record<string, NodeTypeInfo> = {}
     const allBuiltin = { ...BUILTIN_TRIGGERS, ...BUILTIN_ACTIONS, ...BUILTIN_HUMAN }
 
     for (const nt of types) {
-      // Skip if already registered as built-in
       if (allBuiltin[nt.type]) continue
 
-      // Collect unique categories
       if (nt.category && !BPMS_CATEGORIES[nt.category as keyof typeof BPMS_CATEGORIES]) {
         registerNodeCategories({
           [nt.category]: {
@@ -291,6 +276,8 @@ export async function loadAndRegisterNodeTypes(apiUrl: string, token: string): P
     if (Object.keys(newTypes).length > 0) {
       registerNodeTypes(newTypes)
     }
+
+    dynamicTypesLoaded = true
   } catch (e) {
     console.warn('Failed to load module workflow node types:', e)
   }

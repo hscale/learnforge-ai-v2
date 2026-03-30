@@ -16,40 +16,13 @@ import { ReactFlowProvider } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
 import '@duradx/workflow-builder-react/styles.css'
 import { metaClient } from '../graphql/client'
-import { gql } from '@apollo/client'
 import { registerBpmsNodes, loadAndRegisterNodeTypes } from '../workflow/bpms-nodes'
 import { registerBpmsEditors } from '../workflow/bpms-editors'
+import { STATUS_COLORS, GET_WORKFLOW, CREATE_WORKFLOW, UPDATE_WORKFLOW } from '../workflow/constants'
 
 // Register BPMS nodes + editors once at module level
 registerBpmsNodes()
 registerBpmsEditors()
-
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:9090'
-
-const GET_WORKFLOW = gql`
-  query($id: String!) { workflow(id: $id) {
-    id name description status triggerType triggerConfig definition version createdAt updatedAt
-  } }
-`
-
-const CREATE_WORKFLOW = gql`
-  mutation($input: CreateWorkflowInput!) { createWorkflow(input: $input) {
-    id name status
-  } }
-`
-
-const UPDATE_WORKFLOW = gql`
-  mutation($id: String!, $input: UpdateWorkflowInput!) { updateWorkflow(id: $id, input: $input) {
-    id name status updatedAt
-  } }
-`
-
-const STATUS_COLORS: Record<string, { bg: string; text: string }> = {
-  draft: { bg: 'var(--neutral-bg, #f1f5f9)', text: 'var(--neutral-text, #64748b)' },
-  active: { bg: 'var(--success-bg, #dcfce7)', text: 'var(--success-text, #16a34a)' },
-  paused: { bg: 'var(--warning-bg, #fef3c7)', text: 'var(--warning-text, #d97706)' },
-  archived: { bg: 'var(--error-bg, #fef2f2)', text: 'var(--error-text, #dc2626)' },
-}
 
 export default function WorkflowEditorPage() {
   const { workflowId } = useParams<{ workflowId: string }>()
@@ -68,15 +41,7 @@ export default function WorkflowEditorPage() {
   const store = useBuilderStore()
 
   // Load dynamic node types from API (module-contributed)
-  useEffect(() => {
-    const tokens = localStorage.getItem('bpms_tokens')
-    if (tokens) {
-      try {
-        const token = JSON.parse(tokens).accessToken?.token
-        if (token) loadAndRegisterNodeTypes(API_URL, token)
-      } catch { /* ignore */ }
-    }
-  }, [])
+  useEffect(() => { loadAndRegisterNodeTypes() }, [])
 
   // Load existing workflow from backend
   useEffect(() => {
