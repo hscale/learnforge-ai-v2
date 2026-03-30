@@ -1,0 +1,133 @@
+# Company — matches Twenty's company object schema.
+
+type Company {
+  id: UUID!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  deletedAt: DateTime
+  position: Float
+
+  name: String
+  domainName: String
+
+  # Address
+  addressCity: String
+  addressCountry: String
+  addressStreet1: String
+  addressStreet2: String
+  addressPostcode: String
+  addressState: String
+
+  # Details
+  employees: Int
+  annualRecurringRevenue: BigFloat
+  idealCustomerProfile: Boolean
+
+  # Social
+  linkedinUrl: String
+  xUrl: String
+
+  # Relations
+  people: PersonConnection
+  accountOwnerId: UUID
+}
+
+type CompanyEdge {
+  node: Company!
+  cursor: String!
+}
+
+type CompanyConnection {
+  edges: [CompanyEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int
+}
+
+input CompanyFilterInput {
+  id: UUIDFilterInput
+  name: StringFilterInput
+  domainName: StringFilterInput
+  addressCity: StringFilterInput
+  addressCountry: StringFilterInput
+  employees: IntFilterInput
+  idealCustomerProfile: BooleanFilterInput
+  createdAt: DateTimeFilterInput
+  updatedAt: DateTimeFilterInput
+  deletedAt: DateTimeFilterInput
+  accountOwnerId: UUIDFilterInput
+  and: [CompanyFilterInput!]
+  or: [CompanyFilterInput!]
+  not: CompanyFilterInput
+}
+
+input CompanyOrderByInput {
+  name: SortOrder
+  domainName: SortOrder
+  addressCity: SortOrder
+  employees: SortOrder
+  createdAt: SortOrder
+  updatedAt: SortOrder
+  position: SortOrder
+}
+
+input CompanyCreateInput {
+  id: UUID
+  name: String
+  domainName: String
+  addressCity: String
+  addressCountry: String
+  addressStreet1: String
+  addressStreet2: String
+  addressPostcode: String
+  addressState: String
+  employees: Int
+  annualRecurringRevenue: BigFloat
+  idealCustomerProfile: Boolean
+  linkedinUrl: String
+  xUrl: String
+  accountOwnerId: UUID
+  position: Float
+}
+
+input CompanyUpdateInput {
+  name: String
+  domainName: String
+  addressCity: String
+  addressCountry: String
+  addressStreet1: String
+  addressStreet2: String
+  addressPostcode: String
+  addressState: String
+  employees: Int
+  annualRecurringRevenue: BigFloat
+  idealCustomerProfile: Boolean
+  linkedinUrl: String
+  xUrl: String
+  accountOwnerId: UUID
+  position: Float
+}
+
+extend type Query {
+  companies(
+    filter: CompanyFilterInput
+    orderBy: [CompanyOrderByInput!]
+    first: Int
+    after: String
+    last: Int
+    before: String
+  ): CompanyConnection!
+
+  company(filter: CompanyFilterInput!): Company
+}
+
+extend type Mutation {
+  createCompany(data: CompanyCreateInput!): Company!
+  createCompanies(data: [CompanyCreateInput!]!): [Company!]!
+  updateCompany(id: UUID!, data: CompanyUpdateInput!): Company!
+  updateCompanies(filter: CompanyFilterInput!, data: CompanyUpdateInput!): [Company!]!
+  deleteCompany(id: UUID!): Company!
+  deleteCompanies(filter: CompanyFilterInput!): [Company!]!
+  destroyCompany(id: UUID!): Company!
+  destroyCompanies(filter: CompanyFilterInput!): [Company!]!
+  restoreCompany(id: UUID!): Company!
+}

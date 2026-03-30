@@ -1,0 +1,38 @@
+# gqlgen configuration for bpms
+
+schema:
+  - internal/graphql/schema/*.graphqls
+
+exec:
+  filename: internal/graphql/generated/generated.go
+  package: generated
+
+model:
+  filename: internal/graphql/generated/models_gen.go
+  package: generated
+
+resolver:
+  layout: follow-schema
+  dir: internal/graphql/resolver
+  package: resolver
+  filename_template: "{name}.resolvers.go"
+
+autobind:
+  - bpms/internal/core/models
+
+models:
+  UUID:
+    model:
+      - github.com/google/uuid.UUID
+  DateTime:
+    model:
+      - bpms/internal/graphql/scalars.DateTime
+  JSON:
+    model:
+      - bpms/internal/graphql/scalars.JSONMap
+  BigFloat:
+    model:
+      - bpms/internal/graphql/scalars.BigFloat
+  Cursor:
+    model:
+      - bpms/internal/graphql/scalars.Cursor

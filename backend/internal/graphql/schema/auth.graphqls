@@ -1,0 +1,121 @@
+# Auth schema — matches Twenty's auth mutations for frontend compatibility.
+
+type AuthToken {
+  token: String!
+  expiresAt: DateTime!
+}
+
+type AuthTokenPair {
+  accessToken: AuthToken!
+  refreshToken: AuthToken!
+}
+
+type LoginToken {
+  loginToken: AuthToken!
+}
+
+type AuthTokens {
+  tokens: AuthTokenPair!
+}
+
+type UserInfo {
+  id: UUID!
+  email: String!
+  firstName: String
+  lastName: String
+}
+
+type Workspace {
+  id: UUID!
+  displayName: String!
+  logo: String
+  subdomain: String
+  allowImpersonation: Boolean!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type WorkspaceMember {
+  id: UUID!
+  userId: UUID!
+  workspaceId: UUID!
+  name: FullName!
+  locale: String!
+  avatarUrl: String
+  role: String!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type FullName {
+  firstName: String!
+  lastName: String!
+}
+
+type ClientConfig {
+  authProviders: AuthProviders!
+  billing: BillingConfig!
+  signInPrefilled: Boolean!
+  signUpDisabled: Boolean!
+  debugMode: Boolean!
+  support: SupportConfig!
+  captcha: CaptchaConfig!
+}
+
+type AuthProviders {
+  google: Boolean!
+  microsoft: Boolean!
+  password: Boolean!
+  sso: Boolean!
+}
+
+type BillingConfig {
+  isBillingEnabled: Boolean!
+}
+
+type SupportConfig {
+  supportDriver: String!
+  supportFrontChatId: String
+}
+
+type CaptchaConfig {
+  provider: String
+  siteKey: String
+}
+
+type SignUpOutput {
+  loginToken: AuthToken!
+  workspace: Workspace!
+}
+
+input SignUpInput {
+  email: String!
+  password: String!
+  workspaceDisplayName: String
+  firstName: String
+  lastName: String
+}
+
+type Query {
+  clientConfig: ClientConfig!
+  currentUser: UserInfo!
+  currentWorkspace: Workspace!
+  currentWorkspaceMember: WorkspaceMember!
+}
+
+type Mutation {
+  # Step 1: Verify credentials → get login token
+  getLoginTokenFromCredentials(email: String!, password: String!): LoginToken!
+
+  # Step 2: Exchange login token for access + refresh pair (optionally selecting workspace)
+  getAccessTokensFromLoginToken(loginToken: String!, workspaceId: UUID): AuthTokens!
+
+  # Step 3: Renew tokens using refresh token
+  renewToken(appToken: String!): AuthTokens!
+
+  # Sign up
+  signUp(input: SignUpInput!): SignUpOutput!
+
+  # Generate a short-lived transient token
+  generateTransientToken: AuthToken!
+}

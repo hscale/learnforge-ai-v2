@@ -1,0 +1,97 @@
+# Common types shared across all CRM objects.
+# Matches Twenty's Relay connection pattern for frontend compatibility.
+
+scalar UUID
+scalar DateTime
+scalar JSON
+scalar Cursor
+scalar BigFloat
+
+# Relay-style pagination info
+type PageInfo {
+  hasNextPage: Boolean!
+  hasPreviousPage: Boolean!
+  startCursor: String
+  endCursor: String
+}
+
+# Sort direction
+enum SortOrder {
+  AscNullsFirst
+  AscNullsLast
+  DescNullsFirst
+  DescNullsLast
+}
+
+# Filter operators for UUID fields
+input UUIDFilterInput {
+  eq: UUID
+  neq: UUID
+  in: [UUID!]
+  is: FilterIs
+}
+
+# Filter operators for String fields
+input StringFilterInput {
+  eq: String
+  neq: String
+  like: String
+  ilike: String
+  startsWith: String
+  in: [String!]
+  is: FilterIs
+}
+
+# Filter operators for Int fields
+input IntFilterInput {
+  eq: Int
+  neq: Int
+  gt: Int
+  gte: Int
+  lt: Int
+  lte: Int
+  in: [Int!]
+  is: FilterIs
+}
+
+# Filter operators for Float fields
+input FloatFilterInput {
+  eq: Float
+  neq: Float
+  gt: Float
+  gte: Float
+  lt: Float
+  lte: Float
+  in: [Float!]
+  is: FilterIs
+}
+
+# Filter operators for Boolean fields
+input BooleanFilterInput {
+  eq: Boolean
+  is: FilterIs
+}
+
+# Filter operators for DateTime fields
+input DateTimeFilterInput {
+  eq: DateTime
+  neq: DateTime
+  gt: DateTime
+  gte: DateTime
+  lt: DateTime
+  lte: DateTime
+  is: FilterIs
+}
+
+# Null/not-null check
+enum FilterIs {
+  NULL
+  NOT_NULL
+}
+
+# Deletion filter for soft-deleted records
+enum DeletionFilter {
+  ALL
+  DELETED
+  NOT_DELETED
+}

@@ -1,0 +1,104 @@
+package config
+
+import (
+	"fmt"
+	"os"
+	"strconv"
+	"time"
+)
+
+// Config holds all application configuration.
+type Config struct {
+	Port     string
+	Database DatabaseConfig
+	JWT      JWTConfig
+	Redis    RedisConfig
+	DuraDX   DuraDXConfig
+	Storage  StorageConfig
+}
+
+type DatabaseConfig struct {
+	URL             string
+	MaxConns        int32
+	MinConns        int32
+	MaxConnLifetime time.Duration
+}
+
+type JWTConfig struct {
+	Secret              string
+	AccessTokenExpiry   time.Duration
+	RefreshTokenExpiry  time.Duration
+	LoginTokenExpiry    time.Duration
+}
+
+type RedisConfig struct {
+	URL string
+}
+
+type DuraDXConfig struct {
+	URL string
+}
+
+type StorageConfig struct {
+	Backend string // "local" or "s3"
+	Path    string // local storage path
+	Bucket  string // S3 bucket
+	Region  string // S3 region
+}
+
+// Load reads configuration from environment variables.
+func Load() (*Config, error) {
+	dbURL := os.Getenv("DATABASE_URL")
+	if dbURL == "" {
+		return nil, fmt.Errorf("DATABASE_URL is required")
+	}
+
+	jwtSecret := os.Getenv("JWT_SECRET")
+	if jwtSecret == "" {
+		return nil, fmt.Errorf("JWT_SECRET is required")
+	}
+
+	return &Config{
+		Port: envOr("PORT", "8080"),
+		Database: DatabaseConfig{
+			URL:             dbURL,
+			MaxConns:        int32(envInt("DB_MAX_CONNS", 25)),
+			MinConns:        int32(envInt("DB_MIN_CONNS", 5)),
+			MaxConnLifetime: time.Duration(envInt("DB_MAX_CONN_LIFETIME_MIN", 30)) * time.Minute,
+		},
+		JWT: JWTConfig{
+			Secret:             jwtSecret,
+			AccessTokenExpiry:  time.Duration(envInt("JWT_ACCESS_TOKEN_EXPIRY_MIN", 30)) * time.Minute,
+			RefreshTokenExpiry: time.Duration(envInt("JWT_REFRESH_TOKEN_EXPIRY_DAYS", 90)) * 24 * time.Hour,
+			LoginTokenExpiry:   time.Duration(envInt("JWT_LOGIN_TOKEN_EXPIRY_MIN", 10)) * time.Minute,
+		},
+		Redis: RedisConfig{
+			URL: envOr("REDIS_URL", "redis://localhost:6379"),
+		},
+		DuraDX: DuraDXConfig{
+			URL: envOr("DURADX_URL", "http://localhost:3001"),
+		},
+		Storage: StorageConfig{
+			Backend: envOr("STORAGE_BACKEND", "local"),
+			Path:    envOr("LOCAL_STORAGE_PATH", "/var/bpms/storage"),
+			Bucket:  os.Getenv("S3_BUCKET"),
+			Region:  os.Getenv("S3_REGION"),
+		},
+	}, nil
+}
+
+func envOr(key, fallback string) string {
+	if v := os.Getenv(key); v != "" {
+		return v
+	}
+	return fallback
+}
+
+func envInt(key string, fallback int) int {
+	if v := os.Getenv(key); v != "" {
+		if n, err := strconv.Atoi(v); err == nil {
+			return n
+		}
+	}
+	return fallback
+}

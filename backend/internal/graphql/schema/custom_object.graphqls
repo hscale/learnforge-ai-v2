@@ -1,0 +1,63 @@
+# Custom objects — generic JSONB-backed records for user-defined objects.
+
+type CustomRecord {
+  id: UUID!
+  objectMetadataId: UUID!
+  data: JSON!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  deletedAt: DateTime
+  position: Float
+}
+
+type CustomRecordEdge {
+  node: CustomRecord!
+  cursor: String!
+}
+
+type CustomRecordConnection {
+  edges: [CustomRecordEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int
+}
+
+input CustomRecordFilterInput {
+  id: UUIDFilterInput
+  objectMetadataId: UUIDFilterInput
+  createdAt: DateTimeFilterInput
+  updatedAt: DateTimeFilterInput
+  deletedAt: DateTimeFilterInput
+  # Data-level filters are passed as JSON for flexibility
+  dataFilter: JSON
+}
+
+input CustomRecordOrderByInput {
+  createdAt: SortOrder
+  updatedAt: SortOrder
+  position: SortOrder
+  # Order by JSON field: { "fieldName": "AscNullsLast" }
+  dataOrderBy: JSON
+}
+
+extend type Query {
+  customRecords(
+    objectMetadataId: UUID!
+    filter: CustomRecordFilterInput
+    orderBy: [CustomRecordOrderByInput!]
+    first: Int
+    after: String
+    last: Int
+    before: String
+  ): CustomRecordConnection!
+
+  customRecord(id: UUID!): CustomRecord
+}
+
+extend type Mutation {
+  createCustomRecord(objectMetadataId: UUID!, data: JSON!): CustomRecord!
+  createCustomRecords(objectMetadataId: UUID!, data: [JSON!]!): [CustomRecord!]!
+  updateCustomRecord(id: UUID!, data: JSON!): CustomRecord!
+  deleteCustomRecord(id: UUID!): CustomRecord!
+  destroyCustomRecord(id: UUID!): CustomRecord!
+  restoreCustomRecord(id: UUID!): CustomRecord!
+}

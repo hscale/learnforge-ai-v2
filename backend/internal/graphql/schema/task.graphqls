@@ -1,0 +1,97 @@
+# Task — CRM activity/task tracking.
+
+type Task {
+  id: UUID!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  deletedAt: DateTime
+  position: Float
+
+  title: String
+  body: String
+  status: TaskStatus
+  dueAt: DateTime
+  assigneeId: UUID
+}
+
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  DONE
+  CANCELLED
+}
+
+type TaskEdge {
+  node: Task!
+  cursor: String!
+}
+
+type TaskConnection {
+  edges: [TaskEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int
+}
+
+input TaskFilterInput {
+  id: UUIDFilterInput
+  title: StringFilterInput
+  status: StringFilterInput
+  dueAt: DateTimeFilterInput
+  assigneeId: UUIDFilterInput
+  createdAt: DateTimeFilterInput
+  updatedAt: DateTimeFilterInput
+  deletedAt: DateTimeFilterInput
+  and: [TaskFilterInput!]
+  or: [TaskFilterInput!]
+  not: TaskFilterInput
+}
+
+input TaskOrderByInput {
+  title: SortOrder
+  status: SortOrder
+  dueAt: SortOrder
+  createdAt: SortOrder
+  updatedAt: SortOrder
+  position: SortOrder
+}
+
+input TaskCreateInput {
+  id: UUID
+  title: String
+  body: String
+  status: TaskStatus
+  dueAt: DateTime
+  assigneeId: UUID
+  position: Float
+}
+
+input TaskUpdateInput {
+  title: String
+  body: String
+  status: TaskStatus
+  dueAt: DateTime
+  assigneeId: UUID
+  position: Float
+}
+
+extend type Query {
+  tasks(
+    filter: TaskFilterInput
+    orderBy: [TaskOrderByInput!]
+    first: Int
+    after: String
+    last: Int
+    before: String
+  ): TaskConnection!
+
+  task(filter: TaskFilterInput!): Task
+}
+
+extend type Mutation {
+  createTask(data: TaskCreateInput!): Task!
+  createTasks(data: [TaskCreateInput!]!): [Task!]!
+  updateTask(id: UUID!, data: TaskUpdateInput!): Task!
+  deleteTask(id: UUID!): Task!
+  destroyTask(id: UUID!): Task!
+  restoreTask(id: UUID!): Task!
+}

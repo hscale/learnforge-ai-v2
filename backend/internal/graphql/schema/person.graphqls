@@ -1,0 +1,134 @@
+# Person (Contact) — matches Twenty's person object schema.
+
+type Person {
+  id: UUID!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  deletedAt: DateTime
+  position: Float
+
+  # Name
+  nameFirstName: String
+  nameLastName: String
+
+  # Emails
+  emailsPrimaryEmail: String
+
+  # Phones
+  phonePrimaryPhoneNumber: String
+
+  # Address
+  city: String
+
+  # Relations
+  companyId: UUID
+  company: Company
+
+  # Social
+  linkedinUrl: String
+  xUrl: String
+
+  # Avatar
+  avatarUrl: String
+
+  # Job
+  jobTitle: String
+}
+
+type PersonEdge {
+  node: Person!
+  cursor: String!
+}
+
+type PersonConnection {
+  edges: [PersonEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int
+}
+
+input PersonFilterInput {
+  id: UUIDFilterInput
+  nameFirstName: StringFilterInput
+  nameLastName: StringFilterInput
+  emailsPrimaryEmail: StringFilterInput
+  phonePrimaryPhoneNumber: StringFilterInput
+  city: StringFilterInput
+  companyId: UUIDFilterInput
+  jobTitle: StringFilterInput
+  createdAt: DateTimeFilterInput
+  updatedAt: DateTimeFilterInput
+  deletedAt: DateTimeFilterInput
+  and: [PersonFilterInput!]
+  or: [PersonFilterInput!]
+  not: PersonFilterInput
+}
+
+input PersonOrderByInput {
+  nameFirstName: SortOrder
+  nameLastName: SortOrder
+  emailsPrimaryEmail: SortOrder
+  city: SortOrder
+  jobTitle: SortOrder
+  createdAt: SortOrder
+  updatedAt: SortOrder
+  position: SortOrder
+}
+
+input PersonCreateInput {
+  id: UUID
+  nameFirstName: String
+  nameLastName: String
+  emailsPrimaryEmail: String
+  phonePrimaryPhoneNumber: String
+  city: String
+  companyId: UUID
+  linkedinUrl: String
+  xUrl: String
+  avatarUrl: String
+  jobTitle: String
+  position: Float
+}
+
+input PersonUpdateInput {
+  nameFirstName: String
+  nameLastName: String
+  emailsPrimaryEmail: String
+  phonePrimaryPhoneNumber: String
+  city: String
+  companyId: UUID
+  linkedinUrl: String
+  xUrl: String
+  avatarUrl: String
+  jobTitle: String
+  position: Float
+}
+
+extend type Query {
+  people(
+    filter: PersonFilterInput
+    orderBy: [PersonOrderByInput!]
+    first: Int
+    after: String
+    last: Int
+    before: String
+  ): PersonConnection!
+
+  person(filter: PersonFilterInput!): Person
+
+  findDuplicatesPeople(
+    ids: [UUID!]
+    data: [PersonCreateInput!]
+  ): PersonConnection!
+}
+
+extend type Mutation {
+  createPerson(data: PersonCreateInput!): Person!
+  createPeople(data: [PersonCreateInput!]!): [Person!]!
+  updatePerson(id: UUID!, data: PersonUpdateInput!): Person!
+  updatePeople(filter: PersonFilterInput!, data: PersonUpdateInput!): [Person!]!
+  deletePerson(id: UUID!): Person!
+  deletePeople(filter: PersonFilterInput!): [Person!]!
+  destroyPerson(id: UUID!): Person!
+  destroyPeople(filter: PersonFilterInput!): [Person!]!
+  restorePerson(id: UUID!): Person!
+}

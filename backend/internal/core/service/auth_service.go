@@ -1,0 +1,314 @@
+package service
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"fmt"
+	"time"
+
+	"bpms/internal/auth"
+	"bpms/internal/core/models"
+	"bpms/internal/graphql/middleware"
+	"bpms/internal/migration"
+	"bpms/internal/module"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"golang.org/x/crypto/bcrypt"
+)
+
+// AuthService handles user authentication and workspace management.
+type AuthService struct {
+	pool     *pgxpool.Pool
+	token    *auth.TokenService
+	migrator *migration.Migrator
+	registry *module.Registry
+}
+
+// NewAuthService creates a new auth service.
+func NewAuthService(pool *pgxpool.Pool, token *auth.TokenService, migrator *migration.Migrator, registry *module.Registry) *AuthService {
+	return &AuthService{pool: pool, token: token, migrator: migrator, registry: registry}
+}
+
+// SignUp creates a new user + workspace and returns a login token.
+func (s *AuthService) SignUp(ctx context.Context, email, password, workspaceName, firstName, lastName string) (*models.User, *models.Workspace, auth.Token, error) {
+	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+	if err != nil {
+		return nil, nil, auth.Token{}, fmt.Errorf("hash password: %w", err)
+	}
+
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return nil, nil, auth.Token{}, fmt.Errorf("begin tx: %w", err)
+	}
+	defer tx.Rollback(ctx)
+
+	// Create user
+	userID := uuid.New()
+	hashStr := string(hash)
+	user := &models.User{
+		ID:           userID,
+		Email:        email,
+		PasswordHash: &hashStr,
+		FirstName:    strPtr(firstName),
+		LastName:     strPtr(lastName),
+		CreatedAt:    time.Now(),
+		UpdatedAt:    time.Now(),
+	}
+
+	_, err = tx.Exec(ctx, `
+		INSERT INTO core."user" (id, email, password_hash, first_name, last_name, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7)
+	`, user.ID, user.Email, user.PasswordHash, user.FirstName, user.LastName, user.CreatedAt, user.UpdatedAt)
+	if err != nil {
+		return nil, nil, auth.Token{}, fmt.Errorf("insert user: %w", err)
+	}
+
+	// Create workspace
+	wsID := uuid.New()
+	schema := middleware.WorkspaceSchema(wsID.String())
+	if workspaceName == "" {
+		workspaceName = firstName + "'s Workspace"
+	}
+	ws := &models.Workspace{
+		ID:                 wsID,
+		DisplayName:        workspaceName,
+		DatabaseSchema:     schema,
+		AllowImpersonation: false,
+		SubscriptionStatus: "active",
+		MetadataVersion:    1,
+		CreatedAt:          time.Now(),
+		UpdatedAt:          time.Now(),
+	}
+
+	_, err = tx.Exec(ctx, `
+		INSERT INTO core.workspace (id, display_name, database_schema, allow_impersonation, subscription_status, metadata_version, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+	`, ws.ID, ws.DisplayName, ws.DatabaseSchema, ws.AllowImpersonation, ws.SubscriptionStatus, ws.MetadataVersion, ws.CreatedAt, ws.UpdatedAt)
+	if err != nil {
+		return nil, nil, auth.Token{}, fmt.Errorf("insert workspace: %w", err)
+	}
+
+	// Set default workspace
+	_, err = tx.Exec(ctx, `UPDATE core."user" SET default_workspace_id = $1 WHERE id = $2`, ws.ID, user.ID)
+	if err != nil {
+		return nil, nil, auth.Token{}, fmt.Errorf("set default workspace: %w", err)
+	}
+
+	// Create workspace membership
+	memberID := uuid.New()
+	_, err = tx.Exec(ctx, `
+		INSERT INTO core.user_workspace (id, user_id, workspace_id, role, locale, name_first_name, name_last_name, created_at, updated_at)
+		VALUES ($1, $2, $3, 'admin', 'en', $4, $5, $6, $7)
+	`, memberID, user.ID, ws.ID, user.FirstName, user.LastName, time.Now(), time.Now())
+	if err != nil {
+		return nil, nil, auth.Token{}, fmt.Errorf("insert workspace member: %w", err)
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return nil, nil, auth.Token{}, fmt.Errorf("commit: %w", err)
+	}
+
+	// Create workspace schema (outside tx since it creates schemas)
+	if err := s.migrator.CreateWorkspaceSchema(ctx, schema); err != nil {
+		return nil, nil, auth.Token{}, fmt.Errorf("create workspace schema: %w", err)
+	}
+
+	// Install CRM module (creates tables + seeds metadata)
+	crmManifest, err := module.LoadBuiltinModule("crm")
+	if err != nil {
+		return nil, nil, auth.Token{}, fmt.Errorf("load CRM module: %w", err)
+	}
+	if err := s.registry.Install(ctx, ws.ID, schema, crmManifest); err != nil {
+		return nil, nil, auth.Token{}, fmt.Errorf("install CRM module: %w", err)
+	}
+
+	// Generate login token
+	loginToken, err := s.token.GenerateLoginToken(user.ID.String(), user.Email)
+	if err != nil {
+		return nil, nil, auth.Token{}, fmt.Errorf("generate login token: %w", err)
+	}
+
+	return user, ws, loginToken, nil
+}
+
+// GetLoginTokenFromCredentials verifies email/password and returns a login token.
+func (s *AuthService) GetLoginTokenFromCredentials(ctx context.Context, email, password string) (auth.Token, error) {
+	var user models.User
+	err := s.pool.QueryRow(ctx, `
+		SELECT id, email, password_hash FROM core."user" WHERE email = $1 AND deleted_at IS NULL
+	`, email).Scan(&user.ID, &user.Email, &user.PasswordHash)
+	if err != nil {
+		if err == pgx.ErrNoRows {
+			return auth.Token{}, fmt.Errorf("invalid credentials")
+		}
+		return auth.Token{}, fmt.Errorf("query user: %w", err)
+	}
+
+	if user.PasswordHash == nil {
+		return auth.Token{}, fmt.Errorf("password login not configured for this account")
+	}
+
+	if err := bcrypt.CompareHashAndPassword([]byte(*user.PasswordHash), []byte(password)); err != nil {
+		return auth.Token{}, fmt.Errorf("invalid credentials")
+	}
+
+	return s.token.GenerateLoginToken(user.ID.String(), user.Email)
+}
+
+// GetAccessTokensFromLoginToken exchanges a login token for access + refresh tokens.
+func (s *AuthService) GetAccessTokensFromLoginToken(ctx context.Context, loginTokenStr string, workspaceID *uuid.UUID) (auth.TokenPair, error) {
+	claims, err := s.token.ValidateToken(loginTokenStr)
+	if err != nil {
+		return auth.TokenPair{}, fmt.Errorf("invalid login token: %w", err)
+	}
+	if claims.Type != auth.TokenTypeLogin {
+		return auth.TokenPair{}, fmt.Errorf("expected login token, got %s", claims.Type)
+	}
+
+	userID := claims.Subject
+
+	// Find workspace
+	var wsID uuid.UUID
+	var memberID uuid.UUID
+
+	if workspaceID != nil {
+		wsID = *workspaceID
+	} else {
+		// Use default workspace
+		var defaultWsID *uuid.UUID
+		err := s.pool.QueryRow(ctx, `SELECT default_workspace_id FROM core."user" WHERE id = $1`, userID).Scan(&defaultWsID)
+		if err != nil {
+			return auth.TokenPair{}, fmt.Errorf("query default workspace: %w", err)
+		}
+		if defaultWsID == nil {
+			return auth.TokenPair{}, fmt.Errorf("no default workspace")
+		}
+		wsID = *defaultWsID
+	}
+
+	// Get member ID
+	err = s.pool.QueryRow(ctx,
+		`SELECT id FROM core.user_workspace WHERE user_id = $1 AND workspace_id = $2 AND deleted_at IS NULL`,
+		userID, wsID,
+	).Scan(&memberID)
+	if err != nil {
+		return auth.TokenPair{}, fmt.Errorf("not a member of workspace: %w", err)
+	}
+
+	// Generate token pair
+	pair, err := s.token.GenerateTokenPair(userID, claims.Email, wsID.String(), memberID.String())
+	if err != nil {
+		return auth.TokenPair{}, err
+	}
+
+	// Store refresh token
+	refreshValue := generateTokenValue(32)
+	_, err = s.pool.Exec(ctx, `
+		INSERT INTO core.app_token (id, user_id, workspace_id, type, value, expires_at, created_at, updated_at)
+		VALUES ($1, $2, $3, 'REFRESH', $4, $5, now(), now())
+	`, uuid.New(), userID, wsID, refreshValue, pair.RefreshToken.ExpiresAt)
+	if err != nil {
+		return auth.TokenPair{}, fmt.Errorf("store refresh token: %w", err)
+	}
+
+	return pair, nil
+}
+
+// RenewToken validates a refresh token and returns a new token pair.
+func (s *AuthService) RenewToken(ctx context.Context, refreshTokenStr string) (auth.TokenPair, error) {
+	claims, err := s.token.ValidateToken(refreshTokenStr)
+	if err != nil {
+		return auth.TokenPair{}, fmt.Errorf("invalid refresh token: %w", err)
+	}
+	if claims.Type != auth.TokenTypeRefresh {
+		return auth.TokenPair{}, fmt.Errorf("expected refresh token, got %s", claims.Type)
+	}
+
+	return s.token.GenerateTokenPair(
+		claims.Subject,
+		claims.Email,
+		claims.WorkspaceID,
+		claims.WorkspaceMemberID,
+	)
+}
+
+// GetCurrentUser returns the user for the given context.
+func (s *AuthService) GetCurrentUser(ctx context.Context) (*models.User, error) {
+	userID := auth.UserIDFromCtx(ctx)
+	if userID == "" {
+		return nil, fmt.Errorf("not authenticated")
+	}
+
+	var user models.User
+	err := s.pool.QueryRow(ctx, `
+		SELECT id, email, first_name, last_name, is_email_verified, default_workspace_id, created_at, updated_at
+		FROM core."user" WHERE id = $1 AND deleted_at IS NULL
+	`, userID).Scan(
+		&user.ID, &user.Email, &user.FirstName, &user.LastName,
+		&user.IsEmailVerified, &user.DefaultWorkspaceID, &user.CreatedAt, &user.UpdatedAt,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("query user: %w", err)
+	}
+	return &user, nil
+}
+
+// GetCurrentWorkspace returns the workspace for the given context.
+func (s *AuthService) GetCurrentWorkspace(ctx context.Context) (*models.Workspace, error) {
+	wsID := auth.WorkspaceIDFromCtx(ctx)
+	if wsID == "" {
+		return nil, fmt.Errorf("no workspace in context")
+	}
+
+	var ws models.Workspace
+	err := s.pool.QueryRow(ctx, `
+		SELECT id, display_name, subdomain, logo, database_schema, allow_impersonation,
+		       subscription_status, metadata_version, created_at, updated_at
+		FROM core.workspace WHERE id = $1 AND deleted_at IS NULL
+	`, wsID).Scan(
+		&ws.ID, &ws.DisplayName, &ws.Subdomain, &ws.Logo, &ws.DatabaseSchema,
+		&ws.AllowImpersonation, &ws.SubscriptionStatus, &ws.MetadataVersion,
+		&ws.CreatedAt, &ws.UpdatedAt,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("query workspace: %w", err)
+	}
+	return &ws, nil
+}
+
+// GetCurrentWorkspaceMember returns the workspace member for the given context.
+func (s *AuthService) GetCurrentWorkspaceMember(ctx context.Context) (*models.WorkspaceMember, error) {
+	memberID := auth.WorkspaceMemberIDFromCtx(ctx)
+	if memberID == "" {
+		return nil, fmt.Errorf("no workspace member in context")
+	}
+
+	var m models.WorkspaceMember
+	err := s.pool.QueryRow(ctx, `
+		SELECT id, user_id, workspace_id, role, locale, avatar_url, name_first_name, name_last_name, created_at, updated_at
+		FROM core.user_workspace WHERE id = $1 AND deleted_at IS NULL
+	`, memberID).Scan(
+		&m.ID, &m.UserID, &m.WorkspaceID, &m.Role, &m.Locale,
+		&m.AvatarUrl, &m.NameFirstName, &m.NameLastName, &m.CreatedAt, &m.UpdatedAt,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("query member: %w", err)
+	}
+	return &m, nil
+}
+
+func strPtr(s string) *string {
+	if s == "" {
+		return nil
+	}
+	return &s
+}
+
+func generateTokenValue(length int) string {
+	b := make([]byte, length)
+	rand.Read(b)
+	return hex.EncodeToString(b)
+}

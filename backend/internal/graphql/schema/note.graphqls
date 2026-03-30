@@ -1,0 +1,76 @@
+# Note — CRM notes attached to records.
+
+type Note {
+  id: UUID!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  deletedAt: DateTime
+  position: Float
+
+  title: String
+  body: String
+}
+
+type NoteEdge {
+  node: Note!
+  cursor: String!
+}
+
+type NoteConnection {
+  edges: [NoteEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int
+}
+
+input NoteFilterInput {
+  id: UUIDFilterInput
+  title: StringFilterInput
+  createdAt: DateTimeFilterInput
+  updatedAt: DateTimeFilterInput
+  deletedAt: DateTimeFilterInput
+  and: [NoteFilterInput!]
+  or: [NoteFilterInput!]
+  not: NoteFilterInput
+}
+
+input NoteOrderByInput {
+  title: SortOrder
+  createdAt: SortOrder
+  updatedAt: SortOrder
+  position: SortOrder
+}
+
+input NoteCreateInput {
+  id: UUID
+  title: String
+  body: String
+  position: Float
+}
+
+input NoteUpdateInput {
+  title: String
+  body: String
+  position: Float
+}
+
+extend type Query {
+  notes(
+    filter: NoteFilterInput
+    orderBy: [NoteOrderByInput!]
+    first: Int
+    after: String
+    last: Int
+    before: String
+  ): NoteConnection!
+
+  note(filter: NoteFilterInput!): Note
+}
+
+extend type Mutation {
+  createNote(data: NoteCreateInput!): Note!
+  createNotes(data: [NoteCreateInput!]!): [Note!]!
+  updateNote(id: UUID!, data: NoteUpdateInput!): Note!
+  deleteNote(id: UUID!): Note!
+  destroyNote(id: UUID!): Note!
+  restoreNote(id: UUID!): Note!
+}

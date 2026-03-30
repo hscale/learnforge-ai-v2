@@ -1,0 +1,284 @@
+package module
+
+import (
+	"context"
+	"fmt"
+	"log"
+
+	"bpms/internal/engine/entity"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+// Registry manages module installation and lifecycle.
+type Registry struct {
+	pool         *pgxpool.Pool
+	tableManager *entity.TableManager
+}
+
+// NewRegistry creates a new module registry.
+func NewRegistry(pool *pgxpool.Pool, tableManager *entity.TableManager) *Registry {
+	return &Registry{pool: pool, tableManager: tableManager}
+}
+
+// Install installs a module into a workspace:
+// 1. Insert object_metadata + field_metadata for each object
+// 2. Create real DB tables via table_manager
+// 3. Insert relation_metadata and add FK constraints
+// 4. Record the installation
+// 5. Bump metadata_version
+func (r *Registry) Install(ctx context.Context, workspaceID uuid.UUID, schema string, manifest *ModuleManifest) error {
+	log.Printf("Installing module %s v%s into workspace %s", manifest.Name, manifest.Version, workspaceID)
+
+	// Create workspace schema if needed
+	if err := r.tableManager.CreateSchema(ctx, schema); err != nil {
+		return fmt.Errorf("create schema: %w", err)
+	}
+
+	// Track object name → metadata ID for relation resolution
+	objectIDs := make(map[string]uuid.UUID)
+	// Track object:field → field metadata ID for relation resolution
+	fieldIDs := make(map[string]uuid.UUID)
+
+	// Phase 1: Insert metadata and create tables
+	for _, obj := range manifest.Objects {
+		objID := uuid.New()
+		objectIDs[obj.NameSingular] = objID
+
+		// Insert object_metadata
+		_, err := r.pool.Exec(ctx, `
+			INSERT INTO metadata.object_metadata
+				(id, workspace_id, name_singular, name_plural, label_singular, label_plural,
+				 description, icon, is_custom, is_active, is_system, is_searchable,
+				 module_name, created_at, updated_at)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, false, true, true, $9, $10, now(), now())
+		`, objID, workspaceID, obj.NameSingular, obj.NamePlural,
+			obj.LabelSingular, obj.LabelPlural, obj.Description, obj.Icon,
+			obj.IsSearchable, manifest.Name)
+		if err != nil {
+			return fmt.Errorf("insert object metadata %s: %w", obj.NameSingular, err)
+		}
+
+		// Insert system "id" field (needed as relation target)
+		idFieldID := uuid.New()
+		fieldIDs[obj.NameSingular+":id"] = idFieldID
+		_, err = r.pool.Exec(ctx, `
+			INSERT INTO metadata.field_metadata
+				(id, workspace_id, object_metadata_id, name, label, type,
+				 is_custom, is_active, is_system, is_nullable, is_unique,
+				 module_name, created_at, updated_at)
+			VALUES ($1, $2, $3, 'id', 'ID', 'UUID', false, true, true, false, true, $4, now(), now())
+		`, idFieldID, workspaceID, objID, manifest.Name)
+		if err != nil {
+			return fmt.Errorf("insert id field for %s: %w", obj.NameSingular, err)
+		}
+
+		// Insert field_metadata for each field
+		var tableDefs []entity.FieldDef
+		for _, f := range obj.Fields {
+			fID := uuid.New()
+			fieldKey := obj.NameSingular + ":" + f.Name
+			fieldIDs[fieldKey] = fID
+
+			_, err := r.pool.Exec(ctx, `
+				INSERT INTO metadata.field_metadata
+					(id, workspace_id, object_metadata_id, name, label, type,
+					 description, icon, is_custom, is_active, is_system, is_nullable, is_unique,
+					 options, settings, module_name, created_at, updated_at)
+				VALUES ($1, $2, $3, $4, $5, $6, $7, $8, false, true, $9, $10, $11, $12, $13, $14, now(), now())
+			`, fID, workspaceID, objID, f.Name, f.Label, f.Type,
+				nilStr(f.Description), nilStr(f.Icon), f.IsSystem, f.IsNullable, f.IsUnique,
+				jsonbOrNil(f.Options), jsonbOrNil(f.Settings), manifest.Name)
+			if err != nil {
+				return fmt.Errorf("insert field metadata %s.%s: %w", obj.NameSingular, f.Name, err)
+			}
+
+			tableDefs = append(tableDefs, entity.FieldDef{
+				Name:     f.Name,
+				Column:   camelToSnake(f.Name),
+				Type:     f.Type,
+				Nullable: f.IsNullable,
+				Unique:   f.IsUnique,
+			})
+		}
+
+		// Create the real DB table
+		if err := r.tableManager.CreateTable(ctx, schema, obj.NameSingular, tableDefs); err != nil {
+			return fmt.Errorf("create table %s: %w", obj.NameSingular, err)
+		}
+
+		log.Printf("  Created entity: %s (%d fields)", obj.NameSingular, len(obj.Fields))
+	}
+
+	// Phase 2: Create relations (FK constraints + metadata)
+	for _, rel := range manifest.Relations {
+		sourceObjID, ok := objectIDs[rel.SourceObject]
+		if !ok {
+			return fmt.Errorf("relation source object %s not found", rel.SourceObject)
+		}
+		targetObjID, ok := objectIDs[rel.TargetObject]
+		if !ok {
+			return fmt.Errorf("relation target object %s not found", rel.TargetObject)
+		}
+
+		sourceFieldKey := rel.SourceObject + ":" + rel.SourceField
+		sourceFieldID, ok := fieldIDs[sourceFieldKey]
+		if !ok {
+			return fmt.Errorf("relation source field %s not found", sourceFieldKey)
+		}
+
+		// For the target, use the "id" field of the target object
+		targetFieldKey := rel.TargetObject + ":id"
+		targetFieldID, ok := fieldIDs[targetFieldKey]
+		if !ok {
+			return fmt.Errorf("relation target field %s not found", targetFieldKey)
+		}
+
+		_, err := r.pool.Exec(ctx, `
+			INSERT INTO metadata.relation_metadata
+				(id, workspace_id, relation_type, source_object_metadata_id,
+				 source_field_metadata_id, target_object_metadata_id, target_field_metadata_id,
+				 created_at, updated_at)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, now(), now())
+		`, uuid.New(), workspaceID, rel.Type, sourceObjID, sourceFieldID, targetObjID, targetFieldID)
+		if err != nil {
+			return fmt.Errorf("insert relation %s.%s → %s: %w",
+				rel.SourceObject, rel.SourceField, rel.TargetObject, err)
+		}
+
+		// Add FK constraint on the actual table
+		if err := r.tableManager.AddForeignKey(ctx, schema,
+			rel.SourceObject, camelToSnake(rel.SourceField), rel.TargetObject); err != nil {
+			return fmt.Errorf("add FK %s.%s → %s: %w",
+				rel.SourceObject, rel.SourceField, rel.TargetObject, err)
+		}
+	}
+
+	// Phase 3: Create workspace base tables (attachment, favorite, note_target, task_target)
+	if err := r.createBaseTables(ctx, schema); err != nil {
+		return fmt.Errorf("create base tables: %w", err)
+	}
+
+	// Phase 4: Record module installation
+	_, err := r.pool.Exec(ctx, `
+		INSERT INTO metadata.module_installation
+			(id, workspace_id, module_name, module_version, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, now(), now())
+	`, uuid.New(), workspaceID, manifest.Name, manifest.Version)
+	if err != nil {
+		return fmt.Errorf("record installation: %w", err)
+	}
+
+	// Phase 5: Bump metadata_version
+	_, err = r.pool.Exec(ctx,
+		"UPDATE core.workspace SET metadata_version = metadata_version + 1, updated_at = now() WHERE id = $1",
+		workspaceID)
+	if err != nil {
+		return fmt.Errorf("bump metadata version: %w", err)
+	}
+
+	log.Printf("Module %s installed successfully", manifest.Name)
+	return nil
+}
+
+// createBaseTables creates utility tables that every workspace needs.
+func (r *Registry) createBaseTables(ctx context.Context, schema string) error {
+	baseTables := []struct {
+		name string
+		sql  string
+	}{
+		{
+			name: "attachment",
+			sql: fmt.Sprintf(`CREATE TABLE IF NOT EXISTS %s (
+				id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+				name TEXT NOT NULL,
+				full_path TEXT NOT NULL,
+				type TEXT NOT NULL,
+				record_id UUID,
+				object_name TEXT,
+				author_id UUID,
+				created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+				updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+				deleted_at TIMESTAMPTZ
+			)`, sanitizeTable(schema, "attachment")),
+		},
+		{
+			name: "favorite",
+			sql: fmt.Sprintf(`CREATE TABLE IF NOT EXISTS %s (
+				id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+				workspace_member_id UUID NOT NULL,
+				record_id UUID NOT NULL,
+				object_name TEXT NOT NULL,
+				position FLOAT DEFAULT 0,
+				created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+				updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+			)`, sanitizeTable(schema, "favorite")),
+		},
+		{
+			name: "note_target",
+			sql: fmt.Sprintf(`CREATE TABLE IF NOT EXISTS %s (
+				id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+				note_id UUID,
+				record_id UUID NOT NULL,
+				object_name TEXT NOT NULL,
+				created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+				updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+			)`, sanitizeTable(schema, "note_target")),
+		},
+		{
+			name: "task_target",
+			sql: fmt.Sprintf(`CREATE TABLE IF NOT EXISTS %s (
+				id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+				task_id UUID,
+				record_id UUID NOT NULL,
+				object_name TEXT NOT NULL,
+				created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+				updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+			)`, sanitizeTable(schema, "task_target")),
+		},
+	}
+
+	for _, t := range baseTables {
+		if _, err := r.pool.Exec(ctx, t.sql); err != nil {
+			return fmt.Errorf("create base table %s: %w", t.name, err)
+		}
+	}
+
+	return nil
+}
+
+// Helper functions
+
+func sanitizeTable(schema, table string) string {
+	return fmt.Sprintf("%q.%q", schema, table)
+}
+
+func camelToSnake(s string) string {
+	var result []byte
+	for i, c := range s {
+		if c >= 'A' && c <= 'Z' {
+			if i > 0 {
+				result = append(result, '_')
+			}
+			result = append(result, byte(c+32))
+		} else {
+			result = append(result, byte(c))
+		}
+	}
+	return string(result)
+}
+
+func nilStr(s string) *string {
+	if s == "" {
+		return nil
+	}
+	return &s
+}
+
+func jsonbOrNil(m map[string]interface{}) interface{} {
+	if len(m) == 0 {
+		return nil
+	}
+	return m
+}

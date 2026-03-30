@@ -1,0 +1,223 @@
+# Metadata API — served at /metadata endpoint.
+# Matches Twenty's ObjectMetadataFields fragment for frontend compatibility.
+
+type ObjectMetadataItem {
+  id: UUID!
+  nameSingular: String!
+  namePlural: String!
+  labelSingular: String!
+  labelPlural: String!
+  description: String
+  icon: String
+  isCustom: Boolean!
+  isActive: Boolean!
+  isSystem: Boolean!
+  isRemote: Boolean!
+  isSearchable: Boolean!
+  isLabelSyncedWithName: Boolean!
+  labelIdentifierFieldMetadataId: UUID
+  imageIdentifierFieldMetadataId: UUID
+  createdAt: DateTime!
+  updatedAt: DateTime!
+
+  fields(paging: CursorPaging): FieldMetadataConnection!
+  indexMetadatas(paging: CursorPaging): IndexMetadataConnection!
+}
+
+type ObjectMetadataEdge {
+  node: ObjectMetadataItem!
+  cursor: String!
+}
+
+type ObjectMetadataConnection {
+  edges: [ObjectMetadataEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int
+}
+
+type FieldMetadataItem {
+  id: UUID!
+  objectMetadataId: UUID!
+  name: String!
+  label: String!
+  type: FieldMetadataType!
+  description: String
+  icon: String
+  isCustom: Boolean!
+  isActive: Boolean!
+  isSystem: Boolean!
+  isNullable: Boolean!
+  isUnique: Boolean!
+  defaultValue: JSON
+  options: JSON
+  settings: JSON
+  createdAt: DateTime!
+  updatedAt: DateTime!
+
+  # Relation info
+  relationDefinition: RelationDefinition
+}
+
+type FieldMetadataEdge {
+  node: FieldMetadataItem!
+  cursor: String!
+}
+
+type FieldMetadataConnection {
+  edges: [FieldMetadataEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int
+}
+
+type IndexMetadataItem {
+  id: UUID!
+  name: String!
+  isUnique: Boolean!
+  indexWhereClause: String
+  indexType: String!
+  indexFieldMetadatas(paging: CursorPaging): IndexFieldMetadataConnection!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type IndexMetadataEdge {
+  node: IndexMetadataItem!
+  cursor: String!
+}
+
+type IndexMetadataConnection {
+  edges: [IndexMetadataEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int
+}
+
+type IndexFieldMetadataItem {
+  id: UUID!
+  fieldMetadataId: UUID!
+  order: Int!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type IndexFieldMetadataEdge {
+  node: IndexFieldMetadataItem!
+  cursor: String!
+}
+
+type IndexFieldMetadataConnection {
+  edges: [IndexFieldMetadataEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int
+}
+
+type RelationDefinition {
+  relationType: RelationType!
+  sourceObjectMetadataId: UUID!
+  sourceFieldMetadataId: UUID!
+  targetObjectMetadataId: UUID!
+  targetFieldMetadataId: UUID!
+}
+
+enum RelationType {
+  ONE_TO_MANY
+  MANY_TO_ONE
+  MANY_TO_MANY
+  ONE_TO_ONE
+}
+
+enum FieldMetadataType {
+  UUID
+  TEXT
+  PHONE
+  EMAIL
+  EMAILS
+  DATE_TIME
+  DATE
+  BOOLEAN
+  NUMBER
+  NUMERIC
+  PROBABILITY
+  LINK
+  LINKS
+  CURRENCY
+  FULL_NAME
+  RATING
+  SELECT
+  MULTI_SELECT
+  RELATION
+  POSITION
+  ADDRESS
+  RAW_JSON
+  RICH_TEXT
+  ACTOR
+  ARRAY
+  TS_VECTOR
+  PHONES
+}
+
+input CursorPaging {
+  first: Int
+  after: String
+  last: Int
+  before: String
+}
+
+input CreateObjectInput {
+  nameSingular: String!
+  namePlural: String!
+  labelSingular: String!
+  labelPlural: String!
+  description: String
+  icon: String
+  isLabelSyncedWithName: Boolean
+}
+
+input UpdateObjectInput {
+  labelSingular: String
+  labelPlural: String
+  description: String
+  icon: String
+  isActive: Boolean
+  isLabelSyncedWithName: Boolean
+}
+
+input CreateFieldInput {
+  objectMetadataId: UUID!
+  name: String!
+  label: String!
+  type: FieldMetadataType!
+  description: String
+  icon: String
+  isNullable: Boolean
+  defaultValue: JSON
+  options: JSON
+  settings: JSON
+}
+
+input UpdateFieldInput {
+  label: String
+  description: String
+  icon: String
+  isActive: Boolean
+  defaultValue: JSON
+  options: JSON
+  settings: JSON
+}
+
+# Metadata queries and mutations — served at /metadata endpoint
+# These extend the root Query/Mutation types but are routed to a separate GraphQL handler.
+
+extend type Query {
+  objects(paging: CursorPaging): ObjectMetadataConnection!
+  object(id: UUID!): ObjectMetadataItem!
+}
+
+extend type Mutation {
+  createOneObject(input: CreateObjectInput!): ObjectMetadataItem!
+  updateOneObject(idToUpdate: UUID!, input: UpdateObjectInput!): ObjectMetadataItem!
+  deleteOneObject(idToDelete: UUID!): ObjectMetadataItem!
+
+  createOneField(input: CreateFieldInput!): FieldMetadataItem!
+  updateOneField(idToUpdate: UUID!, input: UpdateFieldInput!): FieldMetadataItem!
+  deleteOneField(idToDelete: UUID!): FieldMetadataItem!
+}

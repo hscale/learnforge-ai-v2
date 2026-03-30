@@ -1,0 +1,182 @@
+package main
+
+import (
+	"context"
+	"log"
+	"net/http"
+
+	"bpms/internal/auth"
+	"bpms/internal/config"
+	"bpms/internal/core/repository"
+	"bpms/internal/core/service"
+	"bpms/internal/engine/automation"
+	"bpms/internal/engine/entity"
+	"bpms/internal/engine/event"
+	"bpms/internal/engine/process"
+	viewpkg "bpms/internal/engine/view"
+	gql "bpms/internal/graphql"
+	"bpms/internal/metadata"
+	"bpms/internal/migration"
+	"bpms/internal/module"
+	"bpms/internal/realtime"
+
+	"github.com/go-chi/chi/v5"
+	chimw "github.com/go-chi/chi/v5/middleware"
+	"github.com/go-chi/cors"
+	"github.com/google/uuid"
+)
+
+func main() {
+	ctx := context.Background()
+
+	// Load config
+	cfg, err := config.Load()
+	if err != nil {
+		log.Fatalf("Failed to load config: %v", err)
+	}
+
+	// Database pool
+	pool, err := config.NewDatabasePool(ctx, cfg.Database)
+	if err != nil {
+		log.Fatalf("Failed to connect to database: %v", err)
+	}
+	defer pool.Close()
+
+	// Run core migrations
+	migrator := migration.NewMigrator(pool)
+	if err := migrator.RunCoreMigrations(ctx); err != nil {
+		log.Fatalf("Failed to run migrations: %v", err)
+	}
+
+	// Token service
+	tokenSvc := auth.NewTokenService(
+		cfg.JWT.Secret,
+		cfg.JWT.AccessTokenExpiry,
+		cfg.JWT.RefreshTokenExpiry,
+		cfg.JWT.LoginTokenExpiry,
+	)
+
+	// Core engines
+	eventBus := event.NewBus()
+	eventBus.SetPool(pool)
+	repo := repository.NewGenericRepo(pool)
+	entityEngine := entity.NewEngine(pool, repo, eventBus)
+
+	// Module registry (uses table manager from entity engine)
+	registry := module.NewRegistry(pool, entityEngine.TableManager())
+
+	// Process engine
+	processEngine := process.NewEngine(pool, eventBus)
+
+	// Automation engine (subscribes to entity events)
+	automationEngine := automation.NewEngine(pool)
+	automationEngine.RegisterWithBus(eventBus)
+
+	// View engine
+	viewEngine := viewpkg.NewEngine(pool)
+
+	// Services
+	authSvc := service.NewAuthService(pool, tokenSvc, migrator, registry)
+	metaSvc := metadata.NewService(pool, entityEngine.TableManager())
+
+	// GraphQL handlers
+	graphqlHandler := gql.NewHandler(pool, entityEngine, authSvc, tokenSvc)
+	graphqlHandler.SetProcessResolver(gql.NewProcessResolver(processEngine))
+	metadataHandler := gql.NewMetadataHandler(metaSvc, viewEngine)
+	sseHandler := realtime.NewHandler(pool)
+
+	_ = automationEngine // self-registers via event bus
+
+	// Router
+	r := chi.NewRouter()
+
+	// Global middleware
+	r.Use(chimw.Logger)
+	r.Use(chimw.Recoverer)
+	r.Use(chimw.RealIP)
+	r.Use(cors.Handler(cors.Options{
+		AllowedOrigins:   []string{"*"},
+		AllowedMethods:   []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
+		AllowedHeaders:   []string{"*"},
+		AllowCredentials: true,
+		MaxAge:           300,
+	}))
+
+	// Health check
+	r.Get("/healthz", func(w http.ResponseWriter, r *http.Request) {
+		if err := pool.Ping(r.Context()); err != nil {
+			http.Error(w, "database unhealthy", http.StatusServiceUnavailable)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		w.Write([]byte(`{"status":"ok","service":"bpms"}`))
+	})
+
+	// API info
+	r.Get("/api", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.Write([]byte(`{"service":"bpms","version":"0.2.0"}`))
+	})
+
+	// GraphQL Playground (GET /graphql serves a UI)
+	r.Get("/graphql", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html")
+		w.Write([]byte(playgroundHTML))
+	})
+
+	// Public GraphQL endpoint (auth mutations don't require JWT)
+	r.Post("/graphql", graphqlHandler.ServeHTTP)
+
+	// Protected endpoints (require valid access token)
+	r.Group(func(r chi.Router) {
+		r.Use(tokenSvc.Middleware)
+		r.Post("/metadata", metadataHandler.ServeHTTP)
+
+		// SSE realtime events endpoint
+		r.Get("/events", sseHandler.ServeHTTP)
+
+		// Dynamic GraphQL schema endpoint
+		r.Get("/graphql/schema", func(w http.ResponseWriter, r *http.Request) {
+			wsIDStr := auth.WorkspaceIDFromCtx(r.Context())
+			if wsIDStr == "" {
+				http.Error(w, "workspace context required", http.StatusUnauthorized)
+				return
+			}
+			wsID, _ := uuid.Parse(wsIDStr)
+
+			var version int
+			pool.QueryRow(r.Context(), "SELECT metadata_version FROM core.workspace WHERE id = $1", wsID).Scan(&version)
+
+			sdl, err := graphqlHandler.SchemaGenerator().GenerateSDL(r.Context(), wsID, version)
+			if err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+				return
+			}
+			w.Header().Set("Content-Type", "text/plain")
+			w.Write([]byte(sdl))
+		})
+	})
+
+	log.Printf("bpms API listening on :%s", cfg.Port)
+	log.Fatal(http.ListenAndServe(":"+cfg.Port, r))
+}
+
+const playgroundHTML = `<!DOCTYPE html>
+<html>
+<head>
+  <title>bpms GraphQL Playground</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/graphql-playground-react/build/static/css/index.css" />
+  <script src="https://cdn.jsdelivr.net/npm/graphql-playground-react/build/static/js/middleware.js"></script>
+</head>
+<body>
+  <div id="root"></div>
+  <script>
+    window.addEventListener('load', function() {
+      GraphQLPlayground.init(document.getElementById('root'), {
+        endpoint: '/graphql',
+        settings: { 'request.credentials': 'include' }
+      });
+    });
+  </script>
+</body>
+</html>`

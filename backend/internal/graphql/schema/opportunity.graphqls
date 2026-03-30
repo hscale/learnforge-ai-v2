@@ -1,0 +1,111 @@
+# Opportunity (Deal) — matches Twenty's opportunity object schema.
+
+type Opportunity {
+  id: UUID!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  deletedAt: DateTime
+  position: Float
+
+  name: String
+  stage: OpportunityStage
+  amount: BigFloat
+  closeDate: DateTime
+  probability: Float
+
+  # Relations
+  companyId: UUID
+  company: Company
+  pointOfContactId: UUID
+  pointOfContact: Person
+}
+
+enum OpportunityStage {
+  INCOMING
+  MEETING
+  PROPOSAL
+  NEGOTIATION
+  WON
+  LOST
+}
+
+type OpportunityEdge {
+  node: Opportunity!
+  cursor: String!
+}
+
+type OpportunityConnection {
+  edges: [OpportunityEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int
+}
+
+input OpportunityFilterInput {
+  id: UUIDFilterInput
+  name: StringFilterInput
+  stage: StringFilterInput
+  closeDate: DateTimeFilterInput
+  companyId: UUIDFilterInput
+  pointOfContactId: UUIDFilterInput
+  createdAt: DateTimeFilterInput
+  updatedAt: DateTimeFilterInput
+  deletedAt: DateTimeFilterInput
+  and: [OpportunityFilterInput!]
+  or: [OpportunityFilterInput!]
+  not: OpportunityFilterInput
+}
+
+input OpportunityOrderByInput {
+  name: SortOrder
+  stage: SortOrder
+  amount: SortOrder
+  closeDate: SortOrder
+  createdAt: SortOrder
+  updatedAt: SortOrder
+  position: SortOrder
+}
+
+input OpportunityCreateInput {
+  id: UUID
+  name: String
+  stage: OpportunityStage
+  amount: BigFloat
+  closeDate: DateTime
+  probability: Float
+  companyId: UUID
+  pointOfContactId: UUID
+  position: Float
+}
+
+input OpportunityUpdateInput {
+  name: String
+  stage: OpportunityStage
+  amount: BigFloat
+  closeDate: DateTime
+  probability: Float
+  companyId: UUID
+  pointOfContactId: UUID
+  position: Float
+}
+
+extend type Query {
+  opportunities(
+    filter: OpportunityFilterInput
+    orderBy: [OpportunityOrderByInput!]
+    first: Int
+    after: String
+    last: Int
+    before: String
+  ): OpportunityConnection!
+
+  opportunity(filter: OpportunityFilterInput!): Opportunity
+}
+
+extend type Mutation {
+  createOpportunity(data: OpportunityCreateInput!): Opportunity!
+  createOpportunities(data: [OpportunityCreateInput!]!): [Opportunity!]!
+  updateOpportunity(id: UUID!, data: OpportunityUpdateInput!): Opportunity!
+  deleteOpportunity(id: UUID!): Opportunity!
+  destroyOpportunity(id: UUID!): Opportunity!
+  restoreOpportunity(id: UUID!): Opportunity!
+}

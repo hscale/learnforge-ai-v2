@@ -1,0 +1,121 @@
+{
+  "name": "crm",
+  "version": "1.0.0",
+  "description": "Customer Relationship Management module",
+  "icon": "IconBriefcase",
+  "objects": [
+    {
+      "nameSingular": "person",
+      "namePlural": "people",
+      "labelSingular": "Person",
+      "labelPlural": "People",
+      "description": "A contact or lead",
+      "icon": "IconUser",
+      "isSearchable": true,
+      "fields": [
+        {"name": "nameFirstName", "label": "First Name", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "nameLastName", "label": "Last Name", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "emailsPrimaryEmail", "label": "Email", "type": "EMAIL", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "phonePrimaryPhoneNumber", "label": "Phone", "type": "PHONE", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "city", "label": "City", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "companyId", "label": "Company", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "linkedinUrl", "label": "LinkedIn", "type": "LINK", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "xUrl", "label": "X (Twitter)", "type": "LINK", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "avatarUrl", "label": "Avatar", "type": "LINK", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "jobTitle", "label": "Job Title", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false}
+      ]
+    },
+    {
+      "nameSingular": "company",
+      "namePlural": "companies",
+      "labelSingular": "Company",
+      "labelPlural": "Companies",
+      "description": "An organization or business",
+      "icon": "IconBuildingSkyscraper",
+      "isSearchable": true,
+      "fields": [
+        {"name": "name", "label": "Name", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "domainName", "label": "Domain", "type": "LINK", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "addressCity", "label": "City", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "addressCountry", "label": "Country", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "addressStreet1", "label": "Street 1", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "addressStreet2", "label": "Street 2", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "addressPostcode", "label": "Postcode", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "addressState", "label": "State", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "employees", "label": "Employees", "type": "INTEGER", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "annualRecurringRevenue", "label": "ARR", "type": "CURRENCY", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "idealCustomerProfile", "label": "ICP", "type": "BOOLEAN", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "linkedinUrl", "label": "LinkedIn", "type": "LINK", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "xUrl", "label": "X (Twitter)", "type": "LINK", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "accountOwnerId", "label": "Account Owner", "type": "UUID", "isNullable": true, "isUnique": false, "isSystem": false}
+      ]
+    },
+    {
+      "nameSingular": "opportunity",
+      "namePlural": "opportunities",
+      "labelSingular": "Opportunity",
+      "labelPlural": "Opportunities",
+      "description": "A sales deal or opportunity",
+      "icon": "IconTargetArrow",
+      "isSearchable": true,
+      "fields": [
+        {"name": "name", "label": "Name", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "stage", "label": "Stage", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["INCOMING", "MEETING", "PROPOSAL", "NEGOTIATION", "WON", "LOST"]}},
+        {"name": "amount", "label": "Amount", "type": "CURRENCY", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "closeDate", "label": "Close Date", "type": "DATE_TIME", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "probability", "label": "Probability", "type": "PERCENT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "companyId", "label": "Company", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "pointOfContactId", "label": "Point of Contact", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false}
+      ]
+    },
+    {
+      "nameSingular": "task",
+      "namePlural": "tasks",
+      "labelSingular": "Task",
+      "labelPlural": "Tasks",
+      "description": "An action item or to-do",
+      "icon": "IconCheckbox",
+      "isSearchable": false,
+      "fields": [
+        {"name": "title", "label": "Title", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "body", "label": "Body", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "status", "label": "Status", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["TODO", "IN_PROGRESS", "DONE"]}},
+        {"name": "dueAt", "label": "Due Date", "type": "DATE_TIME", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "assigneeId", "label": "Assignee", "type": "UUID", "isNullable": true, "isUnique": false, "isSystem": false}
+      ]
+    },
+    {
+      "nameSingular": "note",
+      "namePlural": "notes",
+      "labelSingular": "Note",
+      "labelPlural": "Notes",
+      "description": "A text note",
+      "icon": "IconNotes",
+      "isSearchable": false,
+      "fields": [
+        {"name": "title", "label": "Title", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "body", "label": "Body", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false}
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "person",
+      "sourceField": "companyId",
+      "targetObject": "company"
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "opportunity",
+      "sourceField": "companyId",
+      "targetObject": "company"
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "opportunity",
+      "sourceField": "pointOfContactId",
+      "targetObject": "person"
+    }
+  ]
+}
