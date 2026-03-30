@@ -146,7 +146,7 @@ export default function Layout({ children }: { children: ReactNode }) {
             <button className="btn btn-ghost" style={{ fontSize: '12px', padding: '4px 8px' }} onClick={handleLogout}>{t('logout')}</button>
           </div>
         </header>
-        <main className="content">{children}</main>
+        <main className={`content${location.pathname.match(/^\/workflows\/.+/) ? ' content-fullscreen' : ''}`}>{children}</main>
       </div>
     </div>
   )
