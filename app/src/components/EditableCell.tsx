@@ -163,9 +163,10 @@ export default function EditableCell({ value, fieldType = 'TEXT', fieldName, opt
 
   // SELECT -> colored tag
   if (nt === 'SELECT' && !empty) {
+    const tc = tagColor(strValue)
     return (
       <span className="cell-display" onClick={startEdit}>
-        <span className="cell-tag" style={{ background: tagColor(strValue) }}>
+        <span className="cell-tag" style={{ background: tc.bg, color: tc.text }}>
           {strValue}
         </span>
       </span>
@@ -270,13 +271,17 @@ function coerceValue(val: string, fieldType: string): unknown {
   return val
 }
 
-// Simple deterministic color for SELECT tags
-function tagColor(val: string): string {
-  const colors = [
-    '#fef3c7', '#dbeafe', '#d1fae5', '#fce7f3', '#ede9fe',
-    '#fef9c3', '#e0e7ff', '#ccfbf1', '#fee2e2', '#f3e8ff',
+// Simple deterministic color for SELECT tags — uses CSS variables for theme support
+function tagColor(val: string): { bg: string; text: string } {
+  const palette = [
+    { bg: 'var(--warning-bg)', text: 'var(--warning-text)' },
+    { bg: 'var(--info-bg)', text: 'var(--info-text)' },
+    { bg: 'var(--success-bg)', text: 'var(--success-text)' },
+    { bg: 'var(--purple-bg)', text: 'var(--purple-text)' },
+    { bg: 'var(--error-bg)', text: 'var(--error-text)' },
+    { bg: 'var(--neutral-bg)', text: 'var(--neutral-text)' },
   ]
   let hash = 0
   for (let i = 0; i < val.length; i++) hash = val.charCodeAt(i) + ((hash << 5) - hash)
-  return colors[Math.abs(hash) % colors.length]
+  return palette[Math.abs(hash) % palette.length]
 }

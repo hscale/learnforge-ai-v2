@@ -156,7 +156,9 @@ func (r *Registry) Install(ctx context.Context, workspaceID uuid.UUID, schema st
 	}
 
 	// Phase 3: Register module workflow node types (triggers + actions)
-	allNodeDefs := append(manifest.Triggers, manifest.Actions...)
+	allNodeDefs := make([]WorkflowNodeDef, 0, len(manifest.Triggers)+len(manifest.Actions))
+	allNodeDefs = append(allNodeDefs, manifest.Triggers...)
+	allNodeDefs = append(allNodeDefs, manifest.Actions...)
 	for _, nd := range allNodeDefs {
 		_, err := r.pool.Exec(ctx, `
 			INSERT INTO metadata.workflow_node_type

@@ -3,7 +3,6 @@ package graphql
 import (
 	"context"
 	"encoding/json"
-	"net/http"
 
 	"bpms/internal/workflow"
 
@@ -15,34 +14,10 @@ type WorkflowHandler struct {
 	svc *workflow.Service
 }
 
-// NewWorkflowHandler creates a new workflow handler.
 func NewWorkflowHandler(svc *workflow.Service) *WorkflowHandler {
 	return &WorkflowHandler{svc: svc}
 }
 
-// ServeHTTP handles workflow GraphQL requests on the /metadata endpoint.
-func (h *WorkflowHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	var req Request
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		writeError(w, "invalid request body", http.StatusBadRequest)
-		return
-	}
-
-	result, err := h.execute(r.Context(), &req)
-	if err != nil {
-		writeResponse(w, &Response{
-			Errors: []GraphQLError{{
-				Message:    err.Error(),
-				Extensions: map[string]interface{}{"code": "INTERNAL_SERVER_ERROR"},
-			}},
-		})
-		return
-	}
-
-	writeResponse(w, &Response{Data: result})
-}
-
-// Execute routes operation names to resolver methods.
 func (h *WorkflowHandler) execute(ctx context.Context, req *Request) (interface{}, error) {
 	op := extractOperation(req.Query, req.OperationName)
 
@@ -57,13 +32,13 @@ func (h *WorkflowHandler) execute(ctx context.Context, req *Request) (interface{
 	case "workflows":
 		return h.resolveListWorkflows(ctx, wsID)
 	case "workflow":
-		return h.resolveGetWorkflow(ctx, req.Variables)
+		return h.resolveGetWorkflow(ctx, wsID, req.Variables)
 	case "createWorkflow":
 		return h.resolveCreateWorkflow(ctx, wsID, req.Variables)
 	case "updateWorkflow":
-		return h.resolveUpdateWorkflow(ctx, req.Variables)
+		return h.resolveUpdateWorkflow(ctx, wsID, req.Variables)
 	case "deleteWorkflow":
-		return h.resolveDeleteWorkflow(ctx, req.Variables)
+		return h.resolveDeleteWorkflow(ctx, wsID, req.Variables)
 	default:
 		return nil, nil
 	}
@@ -86,14 +61,14 @@ func (h *WorkflowHandler) resolveListNodeTypes(ctx context.Context, wsID uuid.UU
 }
 
 func (h *WorkflowHandler) resolveListWorkflows(ctx context.Context, wsID uuid.UUID) (interface{}, error) {
-	defs, err := h.svc.ListWorkflows(ctx, wsID)
+	summaries, err := h.svc.ListWorkflows(ctx, wsID)
 	if err != nil {
 		return nil, err
 	}
 
-	items := make([]map[string]interface{}, len(defs))
-	for i, d := range defs {
-		items[i] = workflowToMap(&d)
+	items := make([]map[string]interface{}, len(summaries))
+	for i, s := range summaries {
+		items[i] = summaryToMap(&s)
 	}
 
 	return map[string]interface{}{
@@ -101,14 +76,14 @@ func (h *WorkflowHandler) resolveListWorkflows(ctx context.Context, wsID uuid.UU
 	}, nil
 }
 
-func (h *WorkflowHandler) resolveGetWorkflow(ctx context.Context, vars map[string]interface{}) (interface{}, error) {
+func (h *WorkflowHandler) resolveGetWorkflow(ctx context.Context, wsID uuid.UUID, vars map[string]interface{}) (interface{}, error) {
 	idStr, _ := vars["id"].(string)
 	id, err := uuid.Parse(idStr)
 	if err != nil {
 		return nil, err
 	}
 
-	def, err := h.svc.GetWorkflow(ctx, id)
+	def, err := h.svc.GetWorkflow(ctx, id, wsID)
 	if err != nil {
 		return nil, err
 	}
@@ -148,7 +123,7 @@ func (h *WorkflowHandler) resolveCreateWorkflow(ctx context.Context, wsID uuid.U
 	}, nil
 }
 
-func (h *WorkflowHandler) resolveUpdateWorkflow(ctx context.Context, vars map[string]interface{}) (interface{}, error) {
+func (h *WorkflowHandler) resolveUpdateWorkflow(ctx context.Context, wsID uuid.UUID, vars map[string]interface{}) (interface{}, error) {
 	idStr, _ := vars["id"].(string)
 	id, err := uuid.Parse(idStr)
 	if err != nil {
@@ -175,7 +150,7 @@ func (h *WorkflowHandler) resolveUpdateWorkflow(ctx context.Context, vars map[st
 		}
 	}
 
-	result, err := h.svc.UpdateWorkflow(ctx, id, updateInput)
+	result, err := h.svc.UpdateWorkflow(ctx, id, wsID, updateInput)
 	if err != nil {
 		return nil, err
 	}
@@ -185,14 +160,14 @@ func (h *WorkflowHandler) resolveUpdateWorkflow(ctx context.Context, vars map[st
 	}, nil
 }
 
-func (h *WorkflowHandler) resolveDeleteWorkflow(ctx context.Context, vars map[string]interface{}) (interface{}, error) {
+func (h *WorkflowHandler) resolveDeleteWorkflow(ctx context.Context, wsID uuid.UUID, vars map[string]interface{}) (interface{}, error) {
 	idStr, _ := vars["id"].(string)
 	id, err := uuid.Parse(idStr)
 	if err != nil {
 		return nil, err
 	}
 
-	if err := h.svc.DeleteWorkflow(ctx, id); err != nil {
+	if err := h.svc.DeleteWorkflow(ctx, id, wsID); err != nil {
 		return nil, err
 	}
 
@@ -234,5 +209,20 @@ func workflowToMap(d *workflow.Definition) map[string]interface{} {
 		"createdBy":     d.CreatedBy,
 		"createdAt":     d.CreatedAt,
 		"updatedAt":     d.UpdatedAt,
+	}
+}
+
+func summaryToMap(s *workflow.WorkflowSummary) map[string]interface{} {
+	return map[string]interface{}{
+		"id":          s.ID,
+		"workspaceId": s.WorkspaceID,
+		"name":        s.Name,
+		"description": s.Description,
+		"status":      s.Status,
+		"triggerType": s.TriggerType,
+		"version":     s.Version,
+		"createdBy":   s.CreatedBy,
+		"createdAt":   s.CreatedAt,
+		"updatedAt":   s.UpdatedAt,
 	}
 }
