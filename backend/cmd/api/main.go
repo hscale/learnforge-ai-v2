@@ -108,6 +108,64 @@ func main() {
 		MaxAge:           300,
 	}))
 
+	// AI proxy — forwards /ai/* to external AI API to avoid CORS
+	aiProxy := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		aiBaseURL := "https://aiproxies.win"
+		targetURL := aiBaseURL + r.URL.Path[3:] // strip "/ai" prefix
+		if r.URL.RawQuery != "" {
+			targetURL += "?" + r.URL.RawQuery
+		}
+
+		proxyReq, err := http.NewRequestWithContext(r.Context(), r.Method, targetURL, r.Body)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadGateway)
+			return
+		}
+		// Forward headers
+		for k, vv := range r.Header {
+			for _, v := range vv {
+				proxyReq.Header.Add(k, v)
+			}
+		}
+
+		// Support streaming — flush chunks as they arrive
+		resp, err := http.DefaultClient.Do(proxyReq)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadGateway)
+			return
+		}
+		defer resp.Body.Close()
+
+		for k, vv := range resp.Header {
+			// Skip upstream CORS headers — our Chi CORS middleware handles these
+			if len(k) > 14 && k[:14] == "Access-Control" {
+				continue
+			}
+			for _, v := range vv {
+				w.Header().Add(k, v)
+			}
+		}
+		w.WriteHeader(resp.StatusCode)
+
+		// Stream response body (supports SSE)
+		flusher, canFlush := w.(http.Flusher)
+		buf := make([]byte, 4096)
+		for {
+			n, err := resp.Body.Read(buf)
+			if n > 0 {
+				w.Write(buf[:n])
+				if canFlush {
+					flusher.Flush()
+				}
+			}
+			if err != nil {
+				break
+			}
+		}
+	})
+	r.Post("/ai/v1/chat/completions", aiProxy)
+	r.Options("/ai/v1/chat/completions", aiProxy)
+
 	// Health check
 	r.Get("/healthz", func(w http.ResponseWriter, r *http.Request) {
 		if err := pool.Ping(r.Context()); err != nil {

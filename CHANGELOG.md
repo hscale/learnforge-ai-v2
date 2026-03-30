@@ -1,5 +1,30 @@
 # Changelog
 
+## v0.3.0 — 2026-03-31
+
+### AI Chatbot in Workflow Builder
+
+- **AI Assistant panel** — toggle via "AI" button in editor toolbar, tab-switches with Property panel
+- **Gemini 2.5 Flash** — configured via backend proxy (`/ai/v1/*` → `aiproxies.win`) to avoid CORS
+- **7 AI tools** — add_node, connect_nodes, edit_node, delete_node, edit_workflow, validate_workflow, get_workflow_state
+- **Real-time canvas updates** — AI tool calls modify the workflow graph live on the canvas
+- **Backend AI proxy** — Go endpoint streams SSE responses, strips upstream CORS headers
+- **Env configurable** — `VITE_AI_API_KEY`, `VITE_AI_BASE_URL`, `VITE_AI_MODEL`
+
+---
+
+## v0.2.1 — 2026-03-31
+
+### E2E Fixes — Workflow Builder
+
+- **Fix: save crash** — `serializeToJson()` now receives builder state via `useBuilderStore.getState()`
+- **Fix: empty object picker** — switched from Apollo `metaClient` to raw `fetch` for `/metadata` endpoint (Apollo cache breaks on responses without `__typename`)
+- **Fix: expired JWT auto-logout** — added `onError` Apollo link + client-side expiry check in `authLink`, shared `handleExpiredToken()` across all API helpers
+- **New: `workflow/api.ts`** — clean raw fetch helper for workflow CRUD, replaces Apollo for `/metadata` calls
+- **Cleanup** — removed Apollo dependency from WorkflowListPage and WorkflowEditorPage, all workflow operations use `workflow/api.ts`
+
+---
+
 ## v0.2.0 — 2026-03-31
 
 ### Workflow Builder UX Overhaul — Plugin Auto-Registration Architecture
