@@ -15,10 +15,10 @@ import {
 import { ReactFlowProvider } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
 import '@duradx/workflow-builder-react/styles.css'
-import { metaClient } from '../graphql/client'
 import { registerBpmsNodes, loadAndRegisterNodeTypes } from '../workflow/bpms-nodes'
 import { registerBpmsEditors } from '../workflow/bpms-editors'
-import { STATUS_COLORS, GET_WORKFLOW, CREATE_WORKFLOW, UPDATE_WORKFLOW } from '../workflow/constants'
+import { STATUS_COLORS } from '../workflow/constants'
+import * as workflowApi from '../workflow/api'
 
 // Register BPMS nodes + editors once at module level
 registerBpmsNodes()
@@ -46,37 +46,25 @@ export default function WorkflowEditorPage() {
   // Load existing workflow from backend
   useEffect(() => {
     if (!isNew && workflowId) {
-      metaClient
-        .query({ query: GET_WORKFLOW, variables: { id: workflowId }, fetchPolicy: 'network-only' })
-        .then(({ data }) => {
-          const wf = data?.workflow
+      workflowApi.getWorkflow(workflowId)
+        .then((wf) => {
           if (wf) {
             setName(wf.name || '')
-            setDescription(wf.description || '')
+            setDescription((wf.description as string) || '')
             setStatus(wf.status || 'draft')
             setDbId(wf.id)
-            if (wf.definition && Object.keys(wf.definition).length > 0) {
+            if (wf.definition && typeof wf.definition === 'object' && Object.keys(wf.definition as object).length > 0) {
               try {
-                deserializeFromJson(typeof wf.definition === 'string' ? wf.definition : JSON.stringify(wf.definition))
+                const json = JSON.stringify(wf.definition)
+                const builderState = deserializeFromJson(json)
+                useBuilderStore.getState().loadState(builderState)
               } catch (e) {
                 console.error('Failed to deserialize workflow:', e)
               }
             }
           }
         })
-        .catch((err) => {
-          console.error('Failed to load workflow:', err)
-          // Fallback: try localStorage for backward compat
-          const saved = localStorage.getItem(`bpms_workflow_${workflowId}`)
-          if (saved) {
-            try {
-              const data = JSON.parse(saved)
-              setName(data.name || '')
-              setDescription(data.description || '')
-              if (data.definition) deserializeFromJson(JSON.stringify(data.definition))
-            } catch { /* ignore */ }
-          }
-        })
+        .catch((err) => console.error('Failed to load workflow:', err))
         .finally(() => setLoaded(true))
     } else {
       setLoaded(true)
@@ -86,29 +74,20 @@ export default function WorkflowEditorPage() {
   const handleSave = useCallback(async () => {
     setSaving(true)
     try {
-      const definition = JSON.parse(serializeToJson())
+      const state = useBuilderStore.getState()
+      const definition = JSON.parse(serializeToJson(state))
 
       if (dbId && !isNew) {
-        // Update existing
-        await metaClient.mutate({
-          mutation: UPDATE_WORKFLOW,
-          variables: {
-            id: dbId,
-            input: { name, description: description || null, definition, status },
-          },
+        await workflowApi.updateWorkflow(dbId, {
+          name, description: description || null, definition, status,
         })
       } else {
-        // Create new
-        const { data } = await metaClient.mutate({
-          mutation: CREATE_WORKFLOW,
-          variables: {
-            input: { name, description: description || null, definition },
-          },
+        const result = await workflowApi.createWorkflow({
+          name, description: description || undefined, definition,
         })
-        const newId = data?.createWorkflow?.id
-        if (newId) {
-          setDbId(newId)
-          navigate(`/workflows/${newId}`, { replace: true })
+        if (result?.id) {
+          setDbId(result.id)
+          navigate(`/workflows/${result.id}`, { replace: true })
         }
       }
     } catch (e) {
@@ -121,10 +100,7 @@ export default function WorkflowEditorPage() {
     if (!dbId) return
     const newStatus = status === 'active' ? 'paused' : 'active'
     try {
-      await metaClient.mutate({
-        mutation: UPDATE_WORKFLOW,
-        variables: { id: dbId, input: { status: newStatus } },
-      })
+      await workflowApi.updateWorkflow(dbId, { status: newStatus })
       setStatus(newStatus)
     } catch (e) {
       console.error('Failed to update status:', e)

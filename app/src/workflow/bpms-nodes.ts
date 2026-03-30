@@ -224,27 +224,61 @@ export function registerBpmsNodes(): void {
 
 // ─── Dynamic Loading from API ──────────────────────────────
 
-import { metaClient } from '../graphql/client'
-import { gql } from '@apollo/client'
+import { STORAGE_KEY, handleExpiredToken } from '../graphql/client'
 
-const NODE_TYPES_QUERY = gql`
-  query { workflowNodeTypes {
-    type category label description icon color colorHex configSchema moduleName
-  } }
-`
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:9090'
 
 let dynamicTypesLoaded = false
 
+function getAuthToken(): string {
+  try {
+    const tokens = localStorage.getItem(STORAGE_KEY)
+    if (tokens) {
+      const parsed = JSON.parse(tokens)
+      const expiresAt = parsed.accessToken?.expiresAt
+      if (expiresAt && new Date(expiresAt) < new Date()) {
+        handleExpiredToken()
+        return ''
+      }
+      return parsed.accessToken?.token || ''
+    }
+  } catch { /* ignore */ }
+  return ''
+}
+
 /**
  * Fetch module-contributed node types from the backend and register them.
- * Uses metaClient (auth handled automatically). Safe to call multiple times — only fetches once.
+ * Uses raw fetch (not Apollo) to avoid __typename cache issues.
+ * Safe to call multiple times — only fetches once.
  */
 export async function loadAndRegisterNodeTypes(): Promise<void> {
   if (dynamicTypesLoaded) return
 
   try {
-    const { data } = await metaClient.query({ query: NODE_TYPES_QUERY, fetchPolicy: 'network-only' })
-    const types = data?.workflowNodeTypes || []
+    const token = getAuthToken()
+    if (!token) return
+
+    const res = await fetch(`${API_URL}/metadata`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        query: '{ workflowNodeTypes { type category label description icon color colorHex configSchema moduleName } }',
+      }),
+    })
+    if (!res.ok) return
+
+    const json = await res.json()
+    if (json.errors?.length) {
+      const err = json.errors[0]
+      if (err.extensions?.code === 'UNAUTHENTICATED' || err.message?.includes('token is expired')) {
+        handleExpiredToken()
+      }
+      return
+    }
+    const types = json?.data?.workflowNodeTypes || []
 
     const newTypes: Record<string, NodeTypeInfo> = {}
     const allBuiltin = { ...BUILTIN_TRIGGERS, ...BUILTIN_ACTIONS, ...BUILTIN_HUMAN }

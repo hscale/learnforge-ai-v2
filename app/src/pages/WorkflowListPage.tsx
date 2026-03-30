@@ -2,8 +2,8 @@ import { useState, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { IconBolt, IconPlus, IconTrash, IconPlayerPlay, IconPlayerPause, IconCopy } from '@tabler/icons-react'
 import { useLocale } from '../hooks/useLocale'
-import { metaClient } from '../graphql/client'
-import { STATUS_COLORS, LIST_WORKFLOWS, UPDATE_WORKFLOW, CREATE_WORKFLOW, DELETE_WORKFLOW } from '../workflow/constants'
+import { STATUS_COLORS } from '../workflow/constants'
+import * as workflowApi from '../workflow/api'
 
 interface WorkflowEntry {
   id: string
@@ -34,19 +34,11 @@ export default function WorkflowListPage() {
 
   const loadWorkflows = useCallback(() => {
     setLoading(true)
-    metaClient
-      .query({ query: LIST_WORKFLOWS, fetchPolicy: 'network-only' })
-      .then(({ data }) => {
-        setWorkflows(data?.workflows || [])
-      })
+    workflowApi.listWorkflows()
+      .then((data) => setWorkflows(data as WorkflowEntry[]))
       .catch((err) => {
         console.error('Failed to load workflows:', err)
-        // Fallback: try localStorage for backward compat
-        try {
-          const indexStr = localStorage.getItem('bpms_workflows') || '[]'
-          const legacy = JSON.parse(indexStr) as Array<{ id: string; name: string; updatedAt: string }>
-          setWorkflows(legacy.map(w => ({ ...w, status: 'draft', version: 1 })))
-        } catch { setWorkflows([]) }
+        setWorkflows([])
       })
       .finally(() => setLoading(false))
   }, [])
@@ -56,23 +48,17 @@ export default function WorkflowListPage() {
   const handleDelete = async (id: string) => {
     if (!confirm('Delete this workflow?')) return
     try {
-      await metaClient.mutate({ mutation: DELETE_WORKFLOW, variables: { id } })
+      await workflowApi.deleteWorkflow(id)
       setWorkflows(prev => prev.filter(w => w.id !== id))
     } catch (err) {
       console.error('Failed to delete:', err)
-      // Fallback localStorage cleanup
-      localStorage.removeItem(`bpms_workflow_${id}`)
-      setWorkflows(prev => prev.filter(w => w.id !== id))
     }
   }
 
   const handleToggleStatus = async (id: string, currentStatus: string) => {
     const newStatus = currentStatus === 'active' ? 'paused' : 'active'
     try {
-      await metaClient.mutate({
-        mutation: UPDATE_WORKFLOW,
-        variables: { id, input: { status: newStatus } },
-      })
+      await workflowApi.updateWorkflow(id, { status: newStatus })
       setWorkflows(prev => prev.map(w => w.id === id ? { ...w, status: newStatus } : w))
     } catch (err) {
       console.error('Failed to toggle status:', err)
@@ -81,15 +67,8 @@ export default function WorkflowListPage() {
 
   const handleDuplicate = async (wf: WorkflowEntry) => {
     try {
-      const { data } = await metaClient.mutate({
-        mutation: CREATE_WORKFLOW,
-        variables: {
-          input: { name: `${wf.name} (copy)` },
-        },
-      })
-      if (data?.createWorkflow?.id) {
-        navigate(`/workflows/${data.createWorkflow.id}`)
-      }
+      const result = await workflowApi.createWorkflow({ name: `${wf.name} (copy)` })
+      if (result?.id) navigate(`/workflows/${result.id}`)
     } catch (err) {
       console.error('Failed to duplicate:', err)
     }
