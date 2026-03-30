@@ -141,7 +141,7 @@ export default function WorkflowListPage() {
                         <IconCopy size={14} stroke={1.5} style={{ color: 'var(--text-light)' }} />
                       </button>
                       <button className="btn btn-ghost" style={{ padding: 4 }} title="Delete" onClick={e => { e.stopPropagation(); handleDelete(w.id) }}>
-                        <IconTrash size={14} stroke={1.5} style={{ color: 'var(--border)' }} />
+                        <IconTrash size={14} stroke={1.5} style={{ color: 'var(--danger, #ef4444)' }} />
                       </button>
                     </td>
                   </tr>
