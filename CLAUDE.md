@@ -6,6 +6,8 @@ Metadata-driven Business Process Management System. Go backend + React frontend.
 
 **No hardcoded entities.** All objects, fields, relations, processes, and automations are defined as metadata and interpreted at runtime.
 
+**Repository:** github.com/netadx1ai/isobpms (private)
+
 ---
 
 ## Stack
@@ -15,7 +17,7 @@ Metadata-driven Business Process Management System. Go backend + React frontend.
 | Backend | Go 1.25, Chi v5, pgx v5, JWT | `backend/` |
 | Frontend | React 18, Vite, Apollo Client, Tabler Icons | `app/` |
 | Database | PostgreSQL 14+ (multi-tenant schemas) | — |
-| Workflow Builder | @duradx/workflow-builder-react (available) | `../duradx/packages/workflow-builder-react/` |
+| Workflow Builder | @duradx/workflow-builder-react | `../duradx/packages/workflow-builder-react/` |
 
 ---
 
@@ -32,6 +34,9 @@ go run ./cmd/api
 # Frontend (port 3001)
 cd app
 VITE_API_URL=http://localhost:9090 npx vite --port 3001
+
+# Seed mock data (71 records: 12 companies, 20 people, 16 opportunities, 15 tasks, 8 notes)
+python3 backend/seed_data.py
 
 # Twenty comparison (Docker, port 3000 via Colima)
 cd ../twenty/packages/twenty-docker
@@ -67,19 +72,28 @@ backend/
       entity_resolver.go              Generic CRUD resolvers
       process_resolver.go             Process API resolvers
       schema_generator.go             Dynamic SDL from metadata (cached per version)
-      metadata_handler.go             /metadata endpoint — object/field/view CRUD + DDL
+      metadata_handler.go             /metadata endpoint — object/field/view/workflow CRUD + DDL
+      workflow_handler.go             Workflow CRUD + node type registry API
     metadata/service.go               Object/field CRUD → triggers DDL (CreateTable, AddColumn)
-    migration/                        5 SQL migrations (core, metadata, process, automation, module)
-    module/                           Module system (manifest.json → install → real DB tables)
-      modules/crm/manifest.json       CRM: 5 objects, 38 fields, 3 relations
+    workflow/service.go               Workflow definition CRUD + node type queries
+    migration/                        6 SQL migrations (core, metadata, process, automation, module, workflow)
+    module/                           Module system (manifest.json → install → real DB tables + workflow nodes)
+      modules/crm/manifest.json       CRM: 5 objects, 38 fields, 3 relations, 2 triggers, 2 actions
     realtime/handler.go               SSE via pg_notify
+  seed_data.py                        Mock data seeder (71 records via GraphQL API)
 
 app/
   src/
-    main.tsx                          Apollo + Router + Auth providers
+    main.tsx                          Apollo + Router + ThemeProvider + LocaleProvider
     App.tsx                           Routes (login, signup, crm, objects, settings, workflows)
     graphql/client.ts                 Two Apollo clients: /graphql + /metadata
-    hooks/useAuth.tsx                 Auth context (login, signup, logout, token storage)
+    hooks/
+      useAuth.tsx                     Auth context (login, signup, logout, token storage)
+      useTheme.tsx                    Dark/light theme toggle (CSS custom properties, localStorage)
+      useLocale.tsx                   i18n EN/VI (JSON dictionaries, React context)
+    i18n/
+      en.json                         ~80 English translation keys
+      vi.json                         ~80 Vietnamese translation keys
     pages/
       LoginPage.tsx, SignupPage.tsx    Auth forms
       CrmDashboard.tsx                Object cards with Tabler icons
@@ -87,10 +101,14 @@ app/
       RecordDetailPage.tsx            Two-column layout with relations
       DataModelPage.tsx               Object list (Settings > Data Model)
       DataModelDetailPage.tsx         Fields, relations, settings for an object
-      WorkflowListPage.tsx            Workflow list
-      WorkflowEditorPage.tsx          Workflow step builder
+      WorkflowListPage.tsx            Workflow list with status/trigger columns
+      WorkflowEditorPage.tsx          DuraDX workflow builder + BPMS nodes (30+ node types)
+    workflow/
+      bpms-nodes.ts                   BPMS node type registry (triggers, actions, human) + dynamic loader
+      bpms-editors.tsx                Metadata-aware property editors for BPMS nodes
+      useWorkspaceObjects.ts          Hook: fetch objects/fields from metadata for editor dropdowns
     components/
-      Layout.tsx                      Light sidebar + thin topbar + breadcrumb
+      Layout.tsx                      Sidebar + topbar + breadcrumb + theme/locale toggle
       SidePanel.tsx                   Record detail side panel (Twenty-style)
       EditableCell.tsx                Type-aware inline cell editor (16 field types)
       FilterBar.tsx                   Filter/sort controls
@@ -115,7 +133,7 @@ app/
 - **GraphQL variables only.** The handler reads `req.Variables`, not inline query args. Frontend must use `$variable` syntax.
 - **Response shape:** Lists return `data.{singular}.edges[].node` + `totalCount`. FindOne returns `data.{singular}`.
 - **Field names:** Metadata stores camelCase (`nameFirstName`), DB columns are snake_case (`name_first_name`).
-- **Auth flow:** Two-step — `getLoginTokenFromCredentials` → `getAccessTokensFromLoginToken`. Tokens stored as Bearer in Authorization header.
+- **Auth flow:** Two-step — `getLoginTokenFromCredentials` → `getAccessTokensFromLoginToken`. Access token in `tokens.accessToken.token`.
 - **Event bus:** Mutations emit events → automation engine evaluates rules → pg_notify for SSE.
 
 ### Frontend
@@ -123,8 +141,31 @@ app/
 - **Type-aware cells:** `EditableCell` renders differently per field type (TEXT, EMAIL, SELECT, BOOLEAN, CURRENCY, DATE_TIME, LINK, etc.).
 - **Single-click to edit** cells. Row background click opens side panel.
 - **Column drag-drop** reorder via HTML5 Drag API.
-- **Light theme** matching Twenty CRM: white content, #fafafa sidebar, #f0f0f0 borders, 13px body, Inter font.
+- **Dark/light theme:** CSS custom properties in `:root` (light) and `[data-theme="dark"]` (dark). Toggle via `useTheme()` hook. All colors use semantic variables — never hardcode hex in inline styles.
+- **i18n EN/VI:** `useLocale()` hook provides `t(key)` function. Dictionaries in `app/src/i18n/en.json` and `vi.json`.
 - **All styles in `index.css`** — no CSS-in-JS or Tailwind. Uses CSS custom properties from `:root`.
+
+### Theming — CSS Variables
+
+All UI colors must use CSS variables. Available semantic variables:
+
+| Variable | Purpose |
+|----------|---------|
+| `--bg`, `--bg-card`, `--bg-sidebar`, `--bg-topbar`, `--bg-input` | Backgrounds |
+| `--text`, `--text-light`, `--text-heading`, `--text-sidebar` | Text colors |
+| `--primary`, `--primary-hover`, `--primary-light` | Primary action |
+| `--accent`, `--accent-hover`, `--accent-ring` | Interactive elements (links, checkboxes, focus rings) |
+| `--danger`, `--danger-hover` | Destructive actions |
+| `--border`, `--border-focus` | Borders |
+| `--success-bg/text`, `--warning-bg/text`, `--error-bg/text/border` | Status badges |
+| `--info-bg/text`, `--purple-bg/text`, `--neutral-bg/text` | Category badges |
+| `--overlay` | Modal/command palette backdrops |
+| `--text-on-primary` | White text on solid buttons |
+| `--highlight-bg/border` | Inline add row highlight |
+| `--kanban-amount`, `--kanban-company` | Kanban card accents |
+| `--shadow`, `--shadow-lg` | Box shadows |
+
+**Rule:** Never use hardcoded `#hex`, `rgb()`, or `rgba()` in inline styles or CSS class definitions. Always use `var(--name)`. The only exception is TYPE_COLORS and STAGE_COLORS maps which are intentional hue indicators for small colored text/dots.
 
 ### Multi-Tenancy
 - Each workspace gets its own PostgreSQL schema (`workspace_<id>`).
@@ -138,7 +179,7 @@ app/
 | Method | Path | Auth | Purpose |
 |--------|------|------|---------|
 | POST | `/graphql` | Optional | Entity CRUD + auth + process operations |
-| POST | `/metadata` | JWT | Object/field/view metadata CRUD |
+| POST | `/metadata` | JWT | Object/field/view/workflow CRUD + node type registry |
 | GET | `/graphql/schema` | JWT | Dynamic GraphQL SDL per workspace |
 | GET | `/events` | JWT | SSE realtime stream |
 | GET | `/graphql` | No | GraphQL Playground UI |
@@ -165,13 +206,90 @@ CRM module ships with: Person (11 fields), Company (15 fields), Opportunity (8 f
 
 ---
 
+## Seed Data
+
+`backend/seed_data.py` creates 71 realistic mock records via GraphQL API:
+- **12 companies** — tech, finance, healthcare, logistics, energy, design (US + Vietnam)
+- **20 people** — with avatars, emails, phone, city, job title, LinkedIn, linked to companies
+- **16 opportunities** — all 6 pipeline stages (INCOMING/MEETING/PROPOSAL/NEGOTIATION/WON/LOST), $38K–$1.2M
+- **15 tasks** — TODO/IN_PROGRESS/DONE with descriptions and due dates
+- **8 notes** — meeting notes, competitive intel, product feedback, pricing strategy
+
+Run: `python3 backend/seed_data.py` (requires backend running on port 9090)
+
+---
+
 ## DuraDX Integration
 
-DuraDX workflow builder is available at `../duradx/packages/workflow-builder-react/`:
-- Pre-built React canvas with 13 node types
-- Install: `npm install ../duradx/packages/workflow-builder-react @xyflow/react zustand`
+DuraDX workflow builder at `../duradx/packages/workflow-builder-react/`:
+- Pre-built React canvas with 13 infrastructure node types
+- Vite aliases in `app/vite.config.ts` resolve peer deps (react, zustand, @xyflow/react) from local node_modules
 - Exports: `BuilderCanvas`, `NodePalette`, `PropertyPanel`, `BuilderToolbar`
-- Currently using a self-contained workflow editor. Can upgrade to DuraDX builder for full drag-drop canvas.
+- Extension API: `registerNodeTypes()`, `registerNodeCategories()`, `registerEditors()`
+- Must wrap in `<ReactFlowProvider>`
+- Dark theme: toggle `.dark` CSS class when app theme changes
+
+---
+
+## Workflow Builder Architecture
+
+### Plugin Auto-Registration
+
+Modules contribute workflow triggers and actions via their `manifest.json`. On module install, these are stored in `metadata.workflow_node_type`. The frontend fetches them at editor load time and registers dynamically with DuraDX.
+
+```
+Module Manifest → metadata.workflow_node_type → Frontend registerNodeTypes()
+```
+
+### BPMS Node Types (30+ total)
+
+**Built-in Triggers** (7): `recordCreated`, `recordUpdated`, `recordDeleted`, `fieldChanged`, `stageChanged`, `scheduled`, `manual`
+
+**Built-in Actions** (8): `createRecord`, `updateRecord`, `deleteRecord`, `sendEmail`, `sendNotification`, `createTask`, `addNote`, `assignOwner`
+
+**Human-in-the-Loop** (2): `approval`, `manualTask`
+
+**DuraDX Infrastructure** (13): `activity`, `httpCall`, `condition`, `parallel`, `loop`, `wait`, `signal`, `timer`, `childWorkflow`, `compensation`, `transform`, `validate`, `notify`
+
+**CRM Module** (4): `crm.stageChanged`, `crm.newLead`, `crm.createFollowUp`, `crm.updateDealStage`
+
+### Adding Module Triggers/Actions
+
+Add `triggers` and `actions` arrays to the module's `manifest.json`:
+
+```json
+{
+  "triggers": [{
+    "type": "mymodule.eventName",
+    "label": "Human Label",
+    "description": "...",
+    "icon": "M12 ...",
+    "category": "trigger",
+    "color": "amber",
+    "colorHex": "#f59e0b",
+    "configSchema": { "properties": { "field": { "type": "string" } } }
+  }],
+  "actions": [...]
+}
+```
+
+On `registry.Install()`, these are auto-inserted into `metadata.workflow_node_type` and immediately available in the builder palette.
+
+### Workflow Persistence
+
+Workflows are stored in `metadata.workflow_definition` (replaces localStorage):
+- Status lifecycle: `draft` → `active` → `paused` → `archived`
+- `definition` column: serialized DuraDX builder state (nodes + edges as JSONB)
+- `trigger_type` + `trigger_config`: which event starts the workflow
+- CRUD via `/metadata` endpoint: `createWorkflow`, `updateWorkflow`, `deleteWorkflow`, `workflows`, `workflow`
+
+### Property Editors
+
+BPMS editors in `app/src/workflow/bpms-editors.tsx` are **metadata-aware**:
+- Object picker dropdown (fetches from metadata API)
+- Field picker filtered by selected object
+- SELECT field options from metadata (e.g., pipeline stages)
+- Template variable hints: `{{record.fieldName}}`
 
 ---
 
@@ -218,3 +336,14 @@ curl -X POST http://localhost:9090/metadata -H "Authorization: Bearer $TOKEN" \
   -d '{"query":"mutation($input:CreateObjectInput!){createOneObject(input:$input){id}}","variables":{"input":{"nameSingular":"invoice","namePlural":"invoices","labelSingular":"Invoice","labelPlural":"Invoices"}}}'
 ```
 This creates the metadata AND the real DB table. Immediately queryable at `/graphql`.
+
+---
+
+## Known Patterns & Gotchas
+
+- **UUID serialization:** pgx scans UUIDs as `[16]byte`. `generic.go` converts via `uuid.UUID(v).String()` in scanRows.
+- **Nil map panic:** Always guard `vars["data"]` — nil when frontend sends inline args instead of variables.
+- **FK constraints:** Module installer inserts system "id" field metadata for each object to satisfy foreign key references.
+- **RecordListPage state reset:** `useEffect` on `plural` param resets viewMode, filters, sort, columns when navigating between object types (prevents kanban state leaking to non-kanban objects).
+- **DuraDX Vite aliases:** DuraDX source lives outside `app/` — must alias `react`, `zustand`, `@xyflow/react` in `vite.config.ts` to resolve from local node_modules.
+- **Tag/badge colors in dark mode:** Use CSS variables (`--success-bg/text`, `--info-bg/text`, etc.) not hardcoded hex. The `tagColor()` function in EditableCell returns `{bg, text}` objects.

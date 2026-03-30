@@ -2,12 +2,26 @@ package module
 
 // ModuleManifest defines a BPMS module (e.g., CRM, HRM, Project).
 type ModuleManifest struct {
-	Name        string            `json:"name"`
-	Version     string            `json:"version"`
-	Description string            `json:"description"`
-	Icon        string            `json:"icon"`
-	Objects     []ObjectDef       `json:"objects"`
-	Relations   []RelationDef     `json:"relations"`
+	Name        string               `json:"name"`
+	Version     string               `json:"version"`
+	Description string               `json:"description"`
+	Icon        string               `json:"icon"`
+	Objects     []ObjectDef          `json:"objects"`
+	Relations   []RelationDef        `json:"relations"`
+	Triggers    []WorkflowNodeDef    `json:"triggers,omitempty"`
+	Actions     []WorkflowNodeDef    `json:"actions,omitempty"`
+}
+
+// WorkflowNodeDef defines a workflow trigger or action contributed by a module.
+type WorkflowNodeDef struct {
+	Type         string                 `json:"type"`
+	Label        string                 `json:"label"`
+	Description  string                 `json:"description"`
+	Icon         string                 `json:"icon"`
+	Category     string                 `json:"category"`
+	Color        string                 `json:"color"`
+	ColorHex     string                 `json:"colorHex"`
+	ConfigSchema map[string]interface{} `json:"configSchema,omitempty"`
 }
 
 // ObjectDef defines an entity within a module.

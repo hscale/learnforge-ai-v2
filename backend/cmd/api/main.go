@@ -19,6 +19,7 @@ import (
 	"bpms/internal/migration"
 	"bpms/internal/module"
 	"bpms/internal/realtime"
+	"bpms/internal/workflow"
 
 	"github.com/go-chi/chi/v5"
 	chimw "github.com/go-chi/chi/v5/middleware"
@@ -79,10 +80,15 @@ func main() {
 	authSvc := service.NewAuthService(pool, tokenSvc, migrator, registry)
 	metaSvc := metadata.NewService(pool, entityEngine.TableManager())
 
+	// Workflow service
+	workflowSvc := workflow.NewService(pool)
+
 	// GraphQL handlers
 	graphqlHandler := gql.NewHandler(pool, entityEngine, authSvc, tokenSvc)
 	graphqlHandler.SetProcessResolver(gql.NewProcessResolver(processEngine))
 	metadataHandler := gql.NewMetadataHandler(metaSvc, viewEngine)
+	workflowHandler := gql.NewWorkflowHandler(workflowSvc)
+	metadataHandler.SetWorkflowHandler(workflowHandler)
 	sseHandler := realtime.NewHandler(pool)
 
 	_ = automationEngine // self-registers via event bus

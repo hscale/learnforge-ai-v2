@@ -15,13 +15,19 @@ import (
 
 // MetadataHandler serves the /metadata GraphQL endpoint.
 type MetadataHandler struct {
-	meta       *metasvc.Service
-	viewEngine *view.Engine
+	meta            *metasvc.Service
+	viewEngine      *view.Engine
+	workflowHandler *WorkflowHandler
 }
 
 // NewMetadataHandler creates a new metadata handler.
 func NewMetadataHandler(meta *metasvc.Service, viewEngine *view.Engine) *MetadataHandler {
 	return &MetadataHandler{meta: meta, viewEngine: viewEngine}
+}
+
+// SetWorkflowHandler sets the workflow handler for delegating workflow operations.
+func (h *MetadataHandler) SetWorkflowHandler(wh *WorkflowHandler) {
+	h.workflowHandler = wh
 }
 
 // ServeHTTP handles metadata GraphQL requests.
@@ -56,6 +62,15 @@ func (h *MetadataHandler) execute(ctx context.Context, req *Request) (interface{
 	}
 
 	wsSchema := resolveSchema(ctx)
+
+	// Delegate workflow operations to workflow handler
+	if h.workflowHandler != nil {
+		switch op {
+		case "workflowNodeTypes", "workflows", "workflow",
+			"createWorkflow", "updateWorkflow", "deleteWorkflow":
+			return h.workflowHandler.execute(ctx, req)
+		}
+	}
 
 	switch op {
 	case "objects":
