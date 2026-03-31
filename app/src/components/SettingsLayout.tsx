@@ -1,5 +1,5 @@
 import { NavLink, Outlet } from 'react-router-dom'
-import { IconUser, IconSettings, IconDatabase, IconUsers, IconWebhook } from '@tabler/icons-react'
+import { IconUser, IconSettings, IconDatabase, IconUsers, IconWebhook, IconPackages } from '@tabler/icons-react'
 import { useLocale } from '../hooks/useLocale'
 
 const SETTINGS_NAV = [
@@ -7,6 +7,7 @@ const SETTINGS_NAV = [
   { labelKey: 'general', path: '/settings/general', icon: IconSettings },
   { labelKey: 'data_model', path: '/settings/data-model', icon: IconDatabase },
   { labelKey: 'members', path: '/settings/members', icon: IconUsers },
+  { labelKey: 'modules_title', path: '/settings/modules', icon: IconPackages },
   { labelKey: 'apis_webhooks', path: '/settings/apis', icon: IconWebhook },
 ]
 

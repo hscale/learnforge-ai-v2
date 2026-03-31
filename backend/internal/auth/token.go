@@ -21,6 +21,7 @@ const (
 	ctxEmail             contextKey = "email"
 	ctxWorkspaceID       contextKey = "workspace_id"
 	ctxWorkspaceMemberID contextKey = "workspace_member_id"
+	ctxRole              contextKey = "role"
 )
 
 // TokenType distinguishes token purposes.
@@ -39,6 +40,7 @@ type Claims struct {
 	Email             string    `json:"email,omitempty"`
 	WorkspaceID       string    `json:"workspaceId,omitempty"`
 	WorkspaceMemberID string    `json:"workspaceMemberId,omitempty"`
+	Role              string    `json:"role,omitempty"`
 }
 
 // TokenPair holds access + refresh tokens as returned to the client.
@@ -96,8 +98,14 @@ func (s *TokenService) GenerateLoginToken(userID string, email string) (Token, e
 }
 
 // GenerateTokenPair creates an access + refresh token pair for an authenticated workspace session.
-func (s *TokenService) GenerateTokenPair(userID, email, workspaceID, workspaceMemberID string) (TokenPair, error) {
+func (s *TokenService) GenerateTokenPair(userID, email, workspaceID, workspaceMemberID string, extras ...string) (TokenPair, error) {
 	now := time.Now()
+
+	// Optional role from extras
+	role := ""
+	if len(extras) > 0 {
+		role = extras[0]
+	}
 
 	// Access token
 	accessExp := now.Add(s.accessTokenExpiry)
@@ -112,6 +120,7 @@ func (s *TokenService) GenerateTokenPair(userID, email, workspaceID, workspaceMe
 		Email:             email,
 		WorkspaceID:       workspaceID,
 		WorkspaceMemberID: workspaceMemberID,
+		Role:              role,
 	}
 	accessStr, err := jwt.NewWithClaims(jwt.SigningMethodHS256, accessClaims).SignedString(s.secret)
 	if err != nil {
@@ -131,6 +140,7 @@ func (s *TokenService) GenerateTokenPair(userID, email, workspaceID, workspaceMe
 		Email:             email,
 		WorkspaceID:       workspaceID,
 		WorkspaceMemberID: workspaceMemberID,
+		Role:              role,
 	}
 	refreshStr, err := jwt.NewWithClaims(jwt.SigningMethodHS256, refreshClaims).SignedString(s.secret)
 	if err != nil {
@@ -201,6 +211,7 @@ func (s *TokenService) Middleware(next http.Handler) http.Handler {
 		ctx = context.WithValue(ctx, ctxEmail, claims.Email)
 		ctx = context.WithValue(ctx, ctxWorkspaceID, claims.WorkspaceID)
 		ctx = context.WithValue(ctx, ctxWorkspaceMemberID, claims.WorkspaceMemberID)
+		ctx = context.WithValue(ctx, ctxRole, claims.Role)
 
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
@@ -228,6 +239,11 @@ func WorkspaceMemberIDFromCtx(ctx context.Context) string {
 	return v
 }
 
+func RoleFromCtx(ctx context.Context) string {
+	v, _ := ctx.Value(ctxRole).(string)
+	return v
+}
+
 // WithClaims injects JWT claims into the context (used by the GraphQL handler
 // for optional auth on the public /graphql endpoint).
 func WithClaims(ctx context.Context, claims *Claims) context.Context {
@@ -235,6 +251,7 @@ func WithClaims(ctx context.Context, claims *Claims) context.Context {
 	ctx = context.WithValue(ctx, ctxEmail, claims.Email)
 	ctx = context.WithValue(ctx, ctxWorkspaceID, claims.WorkspaceID)
 	ctx = context.WithValue(ctx, ctxWorkspaceMemberID, claims.WorkspaceMemberID)
+	ctx = context.WithValue(ctx, ctxRole, claims.Role)
 	return ctx
 }
 

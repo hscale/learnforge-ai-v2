@@ -24,6 +24,11 @@ func NewService(pool *pgxpool.Pool, tableManager *entity.TableManager) *Service 
 	return &Service{pool: pool, tableManager: tableManager}
 }
 
+// Pool returns the underlying database pool.
+func (s *Service) Pool() *pgxpool.Pool {
+	return s.pool
+}
+
 // ListObjects returns all object metadata for a workspace.
 func (s *Service) ListObjects(ctx context.Context, workspaceID uuid.UUID) ([]models.ObjectMetadata, error) {
 	rows, err := s.pool.Query(ctx, `

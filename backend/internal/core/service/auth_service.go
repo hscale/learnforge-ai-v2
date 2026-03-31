@@ -194,17 +194,45 @@ func (s *AuthService) GetAccessTokensFromLoginToken(ctx context.Context, loginTo
 		wsID = *defaultWsID
 	}
 
-	// Get member ID
+	// Get member ID and role
+	var memberRole string
 	err = s.pool.QueryRow(ctx,
-		`SELECT id FROM core.user_workspace WHERE user_id = $1 AND workspace_id = $2 AND deleted_at IS NULL`,
+		`SELECT id, role FROM core.user_workspace WHERE user_id = $1 AND workspace_id = $2 AND deleted_at IS NULL`,
 		userID, wsID,
-	).Scan(&memberID)
+	).Scan(&memberID, &memberRole)
 	if err != nil {
 		return auth.TokenPair{}, fmt.Errorf("not a member of workspace: %w", err)
 	}
 
-	// Generate token pair
-	pair, err := s.token.GenerateTokenPair(userID, claims.Email, wsID.String(), memberID.String())
+	// Auto-accept pending invitations for this user's email
+	var userEmail string
+	s.pool.QueryRow(ctx, `SELECT email FROM core."user" WHERE id = $1`, userID).Scan(&userEmail)
+	if userEmail != "" {
+		invRows, _ := s.pool.Query(ctx,
+			`SELECT id, workspace_id, role FROM core.workspace_invitation WHERE email = $1 AND status = 'PENDING' AND expires_at > now()`,
+			userEmail)
+		if invRows != nil {
+			defer invRows.Close()
+			for invRows.Next() {
+				var invID, invWsID uuid.UUID
+				var invRole string
+				if err := invRows.Scan(&invID, &invWsID, &invRole); err != nil {
+					continue
+				}
+				// Create membership
+				s.pool.Exec(ctx, `
+					INSERT INTO core.user_workspace (id, user_id, workspace_id, role, locale, created_at, updated_at)
+					VALUES ($1, $2, $3, $4, 'en', now(), now())
+					ON CONFLICT (user_id, workspace_id) DO NOTHING
+				`, uuid.New(), userID, invWsID, invRole)
+				// Update invitation status
+				s.pool.Exec(ctx, `UPDATE core.workspace_invitation SET status = 'ACCEPTED', updated_at = now() WHERE id = $1`, invID)
+			}
+		}
+	}
+
+	// Generate token pair (with role)
+	pair, err := s.token.GenerateTokenPair(userID, claims.Email, wsID.String(), memberID.String(), memberRole)
 	if err != nil {
 		return auth.TokenPair{}, err
 	}
