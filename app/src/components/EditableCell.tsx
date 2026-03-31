@@ -1,4 +1,6 @@
 import { useState, useRef, useEffect } from 'react'
+import { IconPencil } from '@tabler/icons-react'
+import { useLocale } from '../hooks/useLocale'
 
 export type FieldType = 'TEXT' | 'EMAIL' | 'PHONE' | 'LINK' | 'NUMBER' | 'CURRENCY' | 'PERCENT' | 'RATING' | 'INTEGER' |
   'BOOLEAN' | 'DATE_TIME' | 'DATE' | 'SELECT' | 'MULTI_SELECT' | 'UUID' | 'RELATION' | 'JSON' | string
@@ -14,6 +16,7 @@ interface EditableCellProps {
 }
 
 export default function EditableCell({ value, fieldType = 'TEXT', fieldName, options, onSave, forceEdit, onEditDone }: EditableCellProps) {
+  const { t } = useLocale()
   const [editing, setEditing] = useState(false)
   const [editValue, setEditValue] = useState('')
   const inputRef = useRef<HTMLInputElement | HTMLSelectElement>(null)
@@ -37,20 +40,15 @@ export default function EditableCell({ value, fieldType = 'TEXT', fieldName, opt
     }
   }, [editing])
 
+  // Pencil icon click — enters edit mode for this cell
   const startEdit = (e: React.MouseEvent) => {
     e.stopPropagation()
-    // Boolean toggles immediately, no edit mode
     if (normType(fieldType) === 'BOOLEAN') {
       onSave(value === true || value === 'true' ? false : true)
       return
     }
-
-    // Single click starts edit after a small delay to allow row click propagation to be stopped
-    if (clickTimerRef.current) clearTimeout(clickTimerRef.current)
-    clickTimerRef.current = setTimeout(() => {
-      setEditValue(strValue)
-      setEditing(true)
-    }, 150)
+    setEditValue(strValue)
+    setEditing(true)
   }
 
   // Clean up timer on unmount
@@ -148,15 +146,23 @@ export default function EditableCell({ value, fieldType = 'TEXT', fieldName, opt
   const nt = normType(fieldType)
   const empty = value === null || value === undefined || strValue === ''
 
-  // Boolean -> checkbox toggle
+  // Pencil icon shown on cell hover — clicking it enters edit mode
+  const pencilIcon = !forceEdit ? (
+    <span className="cell-edit-icon" onClick={startEdit} title={t('click_to_edit')}>
+      <IconPencil size={12} stroke={1.5} />
+    </span>
+  ) : null
+
+  // Boolean -> checkbox toggle (pencil icon clicks toggle)
   if (nt === 'BOOLEAN') {
     const checked = value === true || value === 'true'
     return (
-      <span className="cell-display cell-bool" onClick={startEdit}>
+      <span className="cell-display cell-bool">
         <span className={`cell-checkbox ${checked ? 'checked' : ''}`}>
           {checked ? '\u2713' : ''}
         </span>
-        <span style={{ color: 'var(--text-light)', fontSize: 12 }}>{checked ? 'True' : 'False'}</span>
+        <span style={{ color: 'var(--text-light)', fontSize: 12 }}>{checked ? t('true_label') : t('false_label')}</span>
+        {pencilIcon}
       </span>
     )
   }
@@ -165,10 +171,11 @@ export default function EditableCell({ value, fieldType = 'TEXT', fieldName, opt
   if (nt === 'SELECT' && !empty) {
     const tc = tagColor(strValue)
     return (
-      <span className="cell-display" onClick={startEdit}>
+      <span className="cell-display">
         <span className="cell-tag" style={{ background: tc.bg, color: tc.text }}>
           {strValue}
         </span>
+        {pencilIcon}
       </span>
     )
   }
@@ -176,26 +183,29 @@ export default function EditableCell({ value, fieldType = 'TEXT', fieldName, opt
   // EMAIL -> clickable link
   if (nt === 'EMAIL' && !empty) {
     return (
-      <span className="cell-display" onClick={startEdit}>
+      <span className="cell-display">
         <a href={`mailto:${strValue}`} className="cell-link" onClick={e => e.stopPropagation()}>{strValue}</a>
+        {pencilIcon}
       </span>
     )
   }
 
-  // LINK -> clickable URL or avatar thumbnail if it looks like an image
+  // LINK -> clickable URL or avatar thumbnail
   if (nt === 'LINK' && !empty) {
     const isImage = /\.(jpg|jpeg|png|gif|webp|svg)(\?|$)/i.test(strValue) ||
       (fieldName && /avatar|image|photo|logo|picture/i.test(fieldName))
     if (isImage) {
       return (
-        <span className="cell-display cell-avatar" onClick={startEdit}>
+        <span className="cell-display cell-avatar">
           <img src={strValue.startsWith('http') ? strValue : `https://${strValue}`} alt="" className="cell-avatar-img" onError={e => { (e.target as HTMLImageElement).style.display = 'none' }} />
+          {pencilIcon}
         </span>
       )
     }
     return (
-      <span className="cell-display" onClick={startEdit}>
+      <span className="cell-display">
         <a href={strValue.startsWith('http') ? strValue : `https://${strValue}`} target="_blank" rel="noopener noreferrer" className="cell-link" onClick={e => e.stopPropagation()}>{strValue}</a>
+        {pencilIcon}
       </span>
     )
   }
@@ -204,8 +214,9 @@ export default function EditableCell({ value, fieldType = 'TEXT', fieldName, opt
   if (nt === 'CURRENCY' && !empty) {
     const num = parseFloat(strValue)
     return (
-      <span className="cell-display cell-number" onClick={startEdit}>
+      <span className="cell-display cell-number">
         ${isNaN(num) ? strValue : num.toLocaleString()}
+        {pencilIcon}
       </span>
     )
   }
@@ -213,8 +224,9 @@ export default function EditableCell({ value, fieldType = 'TEXT', fieldName, opt
   // PERCENT -> with %
   if (nt === 'PERCENT' && !empty) {
     return (
-      <span className="cell-display cell-number" onClick={startEdit}>
+      <span className="cell-display cell-number">
         {strValue}%
+        {pencilIcon}
       </span>
     )
   }
@@ -222,8 +234,9 @@ export default function EditableCell({ value, fieldType = 'TEXT', fieldName, opt
   // NUMBER / INTEGER / RATING -> right-aligned
   if (['NUMBER', 'INTEGER', 'RATING'].includes(nt) && !empty) {
     return (
-      <span className="cell-display cell-number" onClick={startEdit}>
+      <span className="cell-display cell-number">
         {strValue}
+        {pencilIcon}
       </span>
     )
   }
@@ -233,25 +246,28 @@ export default function EditableCell({ value, fieldType = 'TEXT', fieldName, opt
     const d = new Date(strValue)
     const formatted = isNaN(d.getTime()) ? strValue : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
     return (
-      <span className="cell-display" onClick={startEdit}>
+      <span className="cell-display">
         {formatted}
+        {pencilIcon}
       </span>
     )
   }
 
-  // RELATION (UUID) -> show truncated ID or --
+  // RELATION (UUID) -> show truncated ID
   if ((nt === 'RELATION' || nt === 'UUID') && !empty) {
     return (
-      <span className="cell-display cell-relation" onClick={startEdit}>
+      <span className="cell-display cell-relation">
         {strValue.length > 8 ? strValue.slice(0, 8) + '\u2026' : strValue}
+        {pencilIcon}
       </span>
     )
   }
 
   // Default text
   return (
-    <span className="cell-display" onClick={startEdit} title="Click to edit">
+    <span className="cell-display">
       {empty ? <span style={{ color: 'var(--border)' }}>&mdash;</span> : strValue}
+      {pencilIcon}
     </span>
   )
 }

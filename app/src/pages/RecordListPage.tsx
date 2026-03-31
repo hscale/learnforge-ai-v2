@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback, useRef } from 'react'
+import { useState, useMemo, useCallback, useRef, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { gql } from '@apollo/client'
 import { useQuery, useMutation } from '@apollo/client/react'
@@ -10,6 +10,25 @@ import SidePanel from '../components/SidePanel'
 import EditableCell from '../components/EditableCell'
 import { snakeToLabel, pluralToSingular } from '../utils/strings'
 import { useLocale } from '../hooks/useLocale'
+
+// Convert camelCase field name to snake_case i18n key
+function fieldToKey(s: string): string {
+  return s.replace(/([A-Z])/g, '_$1').toLowerCase().replace(/^_/, '')
+}
+
+// Translate a metadata label: try i18n key first, fallback to snakeToLabel
+function translateField(col: string, t: (k: string) => string): string {
+  const key = fieldToKey(col)
+  const translated = t(key)
+  return translated !== key ? translated : snakeToLabel(col)
+}
+
+// Translate object name from namePlural
+function translateObject(namePlural: string, labelPlural: string, t: (k: string) => string): string {
+  const key = fieldToKey(namePlural)
+  const translated = t(key)
+  return translated !== key ? translated : labelPlural
+}
 import { IconLayoutList, IconLayoutKanban } from '@tabler/icons-react'
 
 const OBJECTS_QUERY = gql`
@@ -50,6 +69,18 @@ export default function RecordListPage() {
   const [columnWidths, setColumnWidths] = useState<Record<string, number>>({})
   const resizingCol = useRef<string | null>(null)
   const resizeStartX = useRef(0)
+
+  // Reset state when navigating between object types
+  useEffect(() => {
+    setViewMode('table')
+    setFilters([])
+    setSort(null)
+    setSelectedRecordId(null)
+    setColumnOrder(null)
+    setInlineAddRow(false)
+    setInlineValues({})
+    setColumnWidths({})
+  }, [plural])
   const resizeStartW = useRef(0)
 
   // Fetch metadata to get field definitions
@@ -271,8 +302,8 @@ export default function RecordListPage() {
     <div className="record-list">
       <div className="record-list-header">
         <div>
-          <h2>{objectMeta?.labelPlural || capitalize(plural || '')}</h2>
-          <span className="record-count">{totalCount} record{totalCount !== 1 ? 's' : ''}</span>
+          <h2>{objectMeta ? translateObject(objectMeta.namePlural, objectMeta.labelPlural, t) : capitalize(plural || '')}</h2>
+          <span className="record-count">{totalCount} {t('record')}{totalCount !== 1 ? 's' : ''}</span>
         </div>
         <div className="record-list-actions">
           {stageField && (
@@ -371,7 +402,7 @@ export default function RecordListPage() {
                         minWidth: columnWidths[col] ? columnWidths[col] : undefined,
                       }}
                     >
-                      {snakeToLabel(col)}
+                      {translateField(col, t)}
                       {sort?.field === col && <span style={{ marginLeft: 4, fontSize: 10 }}>{sort.direction.startsWith('Asc') ? '\u2191' : '\u2193'}</span>}
                       <div
                         className="resize-handle"
@@ -392,7 +423,11 @@ export default function RecordListPage() {
                       <input type="checkbox" style={{ opacity: 0.3 }} onClick={e => e.stopPropagation()} />
                     </td>
                     {visibleCols.map(col => (
-                      <td key={col} style={{ width: columnWidths[col] || undefined, minWidth: columnWidths[col] || undefined }}>
+                      <td
+                        key={col}
+                        style={{ width: columnWidths[col] || undefined, minWidth: columnWidths[col] || undefined }}
+                        onClick={() => setSelectedRecordId(rec.id as string)}
+                      >
                         <EditableCell
                           value={rec[col]}
                           fieldType={fieldTypeMap[col] || 'TEXT'}
@@ -443,7 +478,7 @@ export default function RecordListPage() {
               <span style={{ color: 'var(--text-light)', fontSize: 12 }}>{t('count_all')} <strong>{totalCount}</strong></span>
               {visibleCols.map(col => aggregations[col] ? (
                 <span key={col} style={{ color: 'var(--text-light)', fontSize: 11 }}>
-                  {snakeToLabel(col)}: {aggregations[col]}
+                  {translateField(col, t)}: {aggregations[col]}
                 </span>
               ) : null)}
             </div>

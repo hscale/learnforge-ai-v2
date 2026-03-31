@@ -1,0 +1,574 @@
+{
+  "name": "project",
+  "version": "1.0.0",
+  "description": "Project Management module aligned with PMBOK 8 knowledge areas",
+  "icon": "IconBriefcase",
+  "objects": [
+    {
+      "nameSingular": "project",
+      "namePlural": "projects",
+      "labelSingular": "Project",
+      "labelPlural": "Projects",
+      "description": "A project with scope, schedule, cost, and quality management",
+      "icon": "IconBriefcase",
+      "isSearchable": true,
+      "fields": [
+        {"name": "name", "label": "Name", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "description", "label": "Description", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "status", "label": "Status", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["INITIATING", "PLANNING", "EXECUTING", "MONITORING_CONTROLLING", "CLOSING", "COMPLETED", "CANCELLED"]}},
+        {"name": "startDate", "label": "Start Date", "type": "DATE_TIME", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "endDate", "label": "End Date", "type": "DATE_TIME", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "ownerId", "label": "Owner", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "priority", "label": "Priority", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["LOW", "MEDIUM", "HIGH", "CRITICAL"]}},
+        {"name": "companyId", "label": "Company", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "plannedValue", "label": "Planned Value", "type": "CURRENCY", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "earnedValue", "label": "Earned Value", "type": "CURRENCY", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "actualCost", "label": "Actual Cost", "type": "CURRENCY", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "scheduleVariance", "label": "Schedule Variance", "type": "CURRENCY", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "costVariance", "label": "Cost Variance", "type": "CURRENCY", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "createdBy", "label": "Created By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "modifiedBy", "label": "Modified By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false}
+      ]
+    },
+    {
+      "nameSingular": "phase",
+      "namePlural": "phases",
+      "labelSingular": "Phase",
+      "labelPlural": "Phases",
+      "description": "A project phase representing a PMBOK process group stage",
+      "icon": "IconLayoutList",
+      "isSearchable": false,
+      "fields": [
+        {"name": "name", "label": "Name", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "projectId", "label": "Project", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "startDate", "label": "Start Date", "type": "DATE_TIME", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "endDate", "label": "End Date", "type": "DATE_TIME", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "goal", "label": "Goal", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "status", "label": "Status", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["INITIATION", "PLANNING", "EXECUTION", "MONITORING", "CLOSING"]}},
+        {"name": "createdBy", "label": "Created By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "modifiedBy", "label": "Modified By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false}
+      ]
+    },
+    {
+      "nameSingular": "milestone",
+      "namePlural": "milestones",
+      "labelSingular": "Milestone",
+      "labelPlural": "Milestones",
+      "description": "A key project milestone or deliverable checkpoint",
+      "icon": "IconFlag",
+      "isSearchable": false,
+      "fields": [
+        {"name": "name", "label": "Name", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "projectId", "label": "Project", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "dueDate", "label": "Due Date", "type": "DATE_TIME", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "status", "label": "Status", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["PENDING", "COMPLETED"]}},
+        {"name": "description", "label": "Description", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "createdBy", "label": "Created By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "modifiedBy", "label": "Modified By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false}
+      ]
+    },
+    {
+      "nameSingular": "workPackage",
+      "namePlural": "workPackages",
+      "labelSingular": "Work Package",
+      "labelPlural": "Work Packages",
+      "description": "A work breakdown structure element — deliverable, activity, or task",
+      "icon": "IconSubtask",
+      "isSearchable": true,
+      "fields": [
+        {"name": "title", "label": "Title", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "description", "label": "Description", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "projectId", "label": "Project", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "assigneeId", "label": "Assignee", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "priority", "label": "Priority", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["LOW", "MEDIUM", "HIGH", "CRITICAL"]}},
+        {"name": "status", "label": "Status", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["OPEN", "IN_PROGRESS", "RESOLVED", "CLOSED"]}},
+        {"name": "workPackageType", "label": "Type", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["DELIVERABLE", "ACTIVITY", "TASK", "MILESTONE_TASK"]}},
+        {"name": "phaseId", "label": "Phase", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "parentWorkPackageId", "label": "Parent Work Package", "type": "UUID", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "dependsOnId", "label": "Depends On", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "createdBy", "label": "Created By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "modifiedBy", "label": "Modified By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false}
+      ]
+    },
+    {
+      "nameSingular": "timeEntry",
+      "namePlural": "timeEntries",
+      "labelSingular": "Time Entry",
+      "labelPlural": "Time Entries",
+      "description": "Logged time against a project or work package",
+      "icon": "IconClockHour4",
+      "isSearchable": false,
+      "fields": [
+        {"name": "projectId", "label": "Project", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "workPackageId", "label": "Work Package", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "hours", "label": "Hours", "type": "NUMBER", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "date", "label": "Date", "type": "DATE_TIME", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "description", "label": "Description", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "memberId", "label": "Member", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "createdBy", "label": "Created By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "modifiedBy", "label": "Modified By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false}
+      ]
+    },
+    {
+      "nameSingular": "risk",
+      "namePlural": "risks",
+      "labelSingular": "Risk",
+      "labelPlural": "Risks",
+      "description": "A project risk with probability, impact, and response strategy",
+      "icon": "IconAlertTriangle",
+      "isSearchable": true,
+      "fields": [
+        {"name": "title", "label": "Title", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "description", "label": "Description", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "projectId", "label": "Project", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "probability", "label": "Probability", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["LOW", "MEDIUM", "HIGH", "VERY_HIGH"]}},
+        {"name": "impact", "label": "Impact", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["LOW", "MEDIUM", "HIGH", "VERY_HIGH"]}},
+        {"name": "riskResponse", "label": "Risk Response", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["AVOID", "MITIGATE", "TRANSFER", "ACCEPT"]}},
+        {"name": "status", "label": "Status", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["IDENTIFIED", "ANALYZING", "RESPONDING", "MONITORING", "CLOSED"]}},
+        {"name": "ownerId", "label": "Owner", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "category", "label": "Category", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "createdBy", "label": "Created By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "modifiedBy", "label": "Modified By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false}
+      ]
+    },
+    {
+      "nameSingular": "stakeholder",
+      "namePlural": "stakeholders",
+      "labelSingular": "Stakeholder",
+      "labelPlural": "Stakeholders",
+      "description": "A project stakeholder with influence and engagement tracking",
+      "icon": "IconUsers",
+      "isSearchable": false,
+      "fields": [
+        {"name": "name", "label": "Name", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "projectId", "label": "Project", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "role", "label": "Role", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "influence", "label": "Influence", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["LOW", "MEDIUM", "HIGH"]}},
+        {"name": "engagement", "label": "Engagement", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["UNAWARE", "RESISTANT", "NEUTRAL", "SUPPORTIVE", "LEADING"]}},
+        {"name": "contactPersonId", "label": "Contact Person", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "notes", "label": "Notes", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "createdBy", "label": "Created By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "modifiedBy", "label": "Modified By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false}
+      ]
+    },
+    {
+      "nameSingular": "changeRequest",
+      "namePlural": "changeRequests",
+      "labelSingular": "Change Request",
+      "labelPlural": "Change Requests",
+      "description": "A formal change request for scope, schedule, cost, or quality",
+      "icon": "IconGitPullRequest",
+      "isSearchable": true,
+      "fields": [
+        {"name": "title", "label": "Title", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "description", "label": "Description", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "projectId", "label": "Project", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "requestedById", "label": "Requested By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "priority", "label": "Priority", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["LOW", "MEDIUM", "HIGH", "CRITICAL"]}},
+        {"name": "status", "label": "Status", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["DRAFT", "SUBMITTED", "UNDER_REVIEW", "APPROVED", "REJECTED", "IMPLEMENTED"]}},
+        {"name": "impact", "label": "Impact", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["LOW", "MEDIUM", "HIGH"]}},
+        {"name": "category", "label": "Category", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["SCOPE", "SCHEDULE", "COST", "QUALITY", "RESOURCE"]}},
+        {"name": "approvedById", "label": "Approved By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "approvalDate", "label": "Approval Date", "type": "DATE_TIME", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "implementationDate", "label": "Implementation Date", "type": "DATE_TIME", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "createdBy", "label": "Created By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "modifiedBy", "label": "Modified By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false}
+      ]
+    },
+    {
+      "nameSingular": "resourceAllocation",
+      "namePlural": "resourceAllocations",
+      "labelSingular": "Resource Allocation",
+      "labelPlural": "Resource Allocations",
+      "description": "Resource assignment to a project phase with allocation percentage",
+      "icon": "IconUsersGroup",
+      "isSearchable": false,
+      "fields": [
+        {"name": "projectId", "label": "Project", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "memberId", "label": "Member", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "phaseId", "label": "Phase", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "role", "label": "Role", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "allocationPercent", "label": "Allocation %", "type": "PERCENT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "startDate", "label": "Start Date", "type": "DATE_TIME", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "endDate", "label": "End Date", "type": "DATE_TIME", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "createdBy", "label": "Created By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "modifiedBy", "label": "Modified By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false}
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "project",
+      "sourceField": "ownerId",
+      "targetObject": "member",
+      "crossModule": true
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "project",
+      "sourceField": "companyId",
+      "targetObject": "company",
+      "crossModule": true
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "project",
+      "sourceField": "createdBy",
+      "targetObject": "member",
+      "crossModule": true
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "project",
+      "sourceField": "modifiedBy",
+      "targetObject": "member",
+      "crossModule": true
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "phase",
+      "sourceField": "projectId",
+      "targetObject": "project"
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "phase",
+      "sourceField": "createdBy",
+      "targetObject": "member",
+      "crossModule": true
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "phase",
+      "sourceField": "modifiedBy",
+      "targetObject": "member",
+      "crossModule": true
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "milestone",
+      "sourceField": "projectId",
+      "targetObject": "project"
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "milestone",
+      "sourceField": "createdBy",
+      "targetObject": "member",
+      "crossModule": true
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "milestone",
+      "sourceField": "modifiedBy",
+      "targetObject": "member",
+      "crossModule": true
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "workPackage",
+      "sourceField": "projectId",
+      "targetObject": "project"
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "workPackage",
+      "sourceField": "phaseId",
+      "targetObject": "phase"
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "workPackage",
+      "sourceField": "assigneeId",
+      "targetObject": "member",
+      "crossModule": true
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "workPackage",
+      "sourceField": "dependsOnId",
+      "targetObject": "workPackage"
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "workPackage",
+      "sourceField": "createdBy",
+      "targetObject": "member",
+      "crossModule": true
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "workPackage",
+      "sourceField": "modifiedBy",
+      "targetObject": "member",
+      "crossModule": true
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "timeEntry",
+      "sourceField": "projectId",
+      "targetObject": "project"
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "timeEntry",
+      "sourceField": "workPackageId",
+      "targetObject": "workPackage"
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "timeEntry",
+      "sourceField": "memberId",
+      "targetObject": "member",
+      "crossModule": true
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "timeEntry",
+      "sourceField": "createdBy",
+      "targetObject": "member",
+      "crossModule": true
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "timeEntry",
+      "sourceField": "modifiedBy",
+      "targetObject": "member",
+      "crossModule": true
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "risk",
+      "sourceField": "projectId",
+      "targetObject": "project"
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "risk",
+      "sourceField": "ownerId",
+      "targetObject": "member",
+      "crossModule": true
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "risk",
+      "sourceField": "createdBy",
+      "targetObject": "member",
+      "crossModule": true
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "risk",
+      "sourceField": "modifiedBy",
+      "targetObject": "member",
+      "crossModule": true
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "stakeholder",
+      "sourceField": "projectId",
+      "targetObject": "project"
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "stakeholder",
+      "sourceField": "contactPersonId",
+      "targetObject": "person",
+      "crossModule": true
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "stakeholder",
+      "sourceField": "createdBy",
+      "targetObject": "member",
+      "crossModule": true
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "stakeholder",
+      "sourceField": "modifiedBy",
+      "targetObject": "member",
+      "crossModule": true
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "changeRequest",
+      "sourceField": "projectId",
+      "targetObject": "project"
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "changeRequest",
+      "sourceField": "requestedById",
+      "targetObject": "member",
+      "crossModule": true
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "changeRequest",
+      "sourceField": "approvedById",
+      "targetObject": "member",
+      "crossModule": true
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "changeRequest",
+      "sourceField": "createdBy",
+      "targetObject": "member",
+      "crossModule": true
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "changeRequest",
+      "sourceField": "modifiedBy",
+      "targetObject": "member",
+      "crossModule": true
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "resourceAllocation",
+      "sourceField": "projectId",
+      "targetObject": "project"
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "resourceAllocation",
+      "sourceField": "memberId",
+      "targetObject": "member",
+      "crossModule": true
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "resourceAllocation",
+      "sourceField": "phaseId",
+      "targetObject": "phase"
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "resourceAllocation",
+      "sourceField": "createdBy",
+      "targetObject": "member",
+      "crossModule": true
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "resourceAllocation",
+      "sourceField": "modifiedBy",
+      "targetObject": "member",
+      "crossModule": true
+    }
+  ],
+  "triggers": [
+    {
+      "type": "project.workPackageCreated",
+      "label": "Work Package Created",
+      "description": "Fires when a new work package is created in a project",
+      "icon": "M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z",
+      "category": "trigger",
+      "color": "blue",
+      "colorHex": "#3b82f6",
+      "configSchema": {
+        "properties": {
+          "projectId": {"type": "string", "title": "Project"},
+          "workPackageType": {"type": "string", "title": "Work Package Type", "enum": ["DELIVERABLE", "ACTIVITY", "TASK", "MILESTONE_TASK"]}
+        }
+      }
+    },
+    {
+      "type": "project.milestoneReached",
+      "label": "Milestone Reached",
+      "description": "Fires when a project milestone status changes to COMPLETED",
+      "icon": "M3 21v-4m0 0V5a2 2 0 012-2h6.5l1 1H21l-3 6 3 6h-8.5l-1-1H5a2 2 0 00-2 2z",
+      "category": "trigger",
+      "color": "green",
+      "colorHex": "#22c55e",
+      "configSchema": {
+        "properties": {
+          "projectId": {"type": "string", "title": "Project"},
+          "milestoneId": {"type": "string", "title": "Milestone"}
+        }
+      }
+    },
+    {
+      "type": "project.riskIdentified",
+      "label": "Risk Identified",
+      "description": "Fires when a new risk is added to a project",
+      "icon": "M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z",
+      "category": "trigger",
+      "color": "amber",
+      "colorHex": "#f59e0b",
+      "configSchema": {
+        "properties": {
+          "projectId": {"type": "string", "title": "Project"},
+          "minProbability": {"type": "string", "title": "Min Probability", "enum": ["LOW", "MEDIUM", "HIGH", "VERY_HIGH"]},
+          "minImpact": {"type": "string", "title": "Min Impact", "enum": ["LOW", "MEDIUM", "HIGH", "VERY_HIGH"]}
+        }
+      }
+    },
+    {
+      "type": "project.changeRequestSubmitted",
+      "label": "Change Request Submitted",
+      "description": "Fires when a change request status changes to SUBMITTED",
+      "icon": "M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z",
+      "category": "trigger",
+      "color": "orange",
+      "colorHex": "#f97316",
+      "configSchema": {
+        "properties": {
+          "projectId": {"type": "string", "title": "Project"},
+          "category": {"type": "string", "title": "Category", "enum": ["SCOPE", "SCHEDULE", "COST", "QUALITY", "RESOURCE"]}
+        }
+      }
+    }
+  ],
+  "actions": [
+    {
+      "type": "project.assignWorkPackage",
+      "label": "Assign Work Package",
+      "description": "Assign a work package to a team member",
+      "icon": "M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z",
+      "category": "action",
+      "color": "violet",
+      "colorHex": "#8b5cf6",
+      "configSchema": {
+        "properties": {
+          "workPackageId": {"type": "string", "title": "Work Package"},
+          "assigneeId": {"type": "string", "title": "Assignee"},
+          "notifyAssignee": {"type": "boolean", "title": "Notify Assignee"}
+        }
+      }
+    },
+    {
+      "type": "project.moveWorkPackageTo",
+      "label": "Move Work Package",
+      "description": "Move a work package to a different status",
+      "icon": "M9 5l7 7-7 7",
+      "category": "action",
+      "color": "blue",
+      "colorHex": "#3b82f6",
+      "configSchema": {
+        "properties": {
+          "workPackageId": {"type": "string", "title": "Work Package"},
+          "status": {"type": "string", "title": "New Status", "enum": ["OPEN", "IN_PROGRESS", "RESOLVED", "CLOSED"]}
+        }
+      }
+    },
+    {
+      "type": "project.approveChangeRequest",
+      "label": "Approve Change Request",
+      "description": "Approve a change request and optionally trigger implementation",
+      "icon": "M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z",
+      "category": "action",
+      "color": "green",
+      "colorHex": "#22c55e",
+      "configSchema": {
+        "properties": {
+          "changeRequestId": {"type": "string", "title": "Change Request"},
+          "approvedById": {"type": "string", "title": "Approved By"},
+          "autoImplement": {"type": "boolean", "title": "Auto-Implement"}
+        }
+      }
+    }
+  ]
+}

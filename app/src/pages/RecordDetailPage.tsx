@@ -40,7 +40,7 @@ export default function RecordDetailPage() {
       .then(({ data }) => {
         const rec = data?.[singular!] || null
         setRecord(rec)
-        if (!rec) setError('Record not found')
+        if (!rec) setError(t('record_not_found'))
       })
       .catch(err => setError(err.message))
       .finally(() => setLoading(false))
@@ -92,7 +92,7 @@ export default function RecordDetailPage() {
       }
       navigate(-1)
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Save failed'
+      const msg = err instanceof Error ? err.message : t('save_failed')
       setError(msg)
     } finally {
       setSaving(false)
@@ -100,12 +100,12 @@ export default function RecordDetailPage() {
   }
 
   const handleDelete = async () => {
-    if (!confirm('Delete this record?')) return
+    if (!confirm(t('confirm_delete'))) return
     try {
       await doDelete({ variables: { id } })
       navigate(-1)
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Delete failed'
+      const msg = err instanceof Error ? err.message : t('delete_failed')
       setError(msg)
     }
   }
@@ -119,8 +119,8 @@ export default function RecordDetailPage() {
       </div>
 
       <div className="detail-meta">
-        <span><strong>ID:</strong> {String(record.id)}</span>
-        {record.createdAt && <span><strong>Created:</strong> {String(record.createdAt)}</span>}
+        <span><strong>{t('id_label')}:</strong> {String(record.id)}</span>
+        {record.createdAt && <span><strong>{t('created_label')}:</strong> {String(record.createdAt)}</span>}
       </div>
 
       <div className="record-detail-columns">

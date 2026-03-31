@@ -29,7 +29,9 @@ registerBpmsEditors()
 
 // Pre-configure AI — DuraDX defaults now point to aiproxies.win/gemini-2.5-flash
 // Override via env: VITE_AI_API_KEY, VITE_AI_BASE_URL, VITE_AI_MODEL
-useChatStore.getState().setApiKey(import.meta.env.VITE_AI_API_KEY || 'apwin_prod_7f3k9m2x8n4p1q6w')
+if (import.meta.env.VITE_AI_API_KEY) {
+  useChatStore.getState().setApiKey(import.meta.env.VITE_AI_API_KEY)
+}
 
 export default function WorkflowEditorPage() {
   const { workflowId } = useParams<{ workflowId: string }>()
@@ -117,7 +119,7 @@ export default function WorkflowEditorPage() {
     }
   }, [dbId, status])
 
-  if (!loaded) return <div className="page-loading">Loading...</div>
+  if (!loaded) return <div className="page-loading">{t('loading')}</div>
 
   const statusStyle = STATUS_COLORS[status] || STATUS_COLORS.draft
 
@@ -139,7 +141,7 @@ export default function WorkflowEditorPage() {
           <input
             value={name}
             onChange={e => setName(e.target.value)}
-            placeholder="Workflow name"
+            placeholder={t('workflow_name_placeholder')}
             className="workflow-name-input"
             style={{
               border: '1px solid transparent', fontSize: 14, fontWeight: 500,
@@ -153,7 +155,7 @@ export default function WorkflowEditorPage() {
             <input
               value={description}
               onChange={e => setDescription(e.target.value)}
-              placeholder="Add description..."
+              placeholder={t('add_workflow_desc')}
               style={{
                 border: 'none', fontSize: 11, color: 'var(--text-light)',
                 outline: 'none', background: 'transparent', width: '100%',
@@ -168,7 +170,7 @@ export default function WorkflowEditorPage() {
                 fontSize: 11, color: 'var(--text-light)', padding: '0 6px',
               }}
             >
-              + Add description
+              {t('add_workflow_desc_btn')}
             </button>
           )}
         </div>
@@ -188,12 +190,12 @@ export default function WorkflowEditorPage() {
             className="btn btn-ghost"
             style={{ padding: '4px 8px', display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, flexShrink: 0 }}
             onClick={handleToggleStatus}
-            title={status === 'active' ? 'Pause workflow' : 'Activate workflow'}
+            title={status === 'active' ? t('pause_workflow') : t('activate_workflow')}
           >
             {status === 'active'
               ? <IconPlayerPause size={14} stroke={1.5} />
               : <IconPlayerPlay size={14} stroke={1.5} />}
-            {status === 'active' ? 'Pause' : 'Activate'}
+            {status === 'active' ? t('pause_workflow') : t('activate_workflow')}
           </button>
         )}
 
@@ -202,10 +204,10 @@ export default function WorkflowEditorPage() {
           className={`btn ${showAI ? 'btn-primary' : 'btn-ghost'}`}
           style={{ padding: '4px 8px', display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, flexShrink: 0 }}
           onClick={() => setShowAI(!showAI)}
-          title="AI Assistant"
+          title={t('ai_assistant')}
         >
           <IconRobot size={14} stroke={1.5} />
-          AI
+          {t('ai_label')}
         </button>
 
         <button
@@ -255,7 +257,7 @@ export default function WorkflowEditorPage() {
                     borderBottom: !showAI ? '2px solid var(--accent)' : '2px solid transparent',
                   }}
                 >
-                  Properties
+                  {t('properties_tab')}
                 </button>
                 <button
                   onClick={() => setShowAI(true)}
@@ -266,7 +268,7 @@ export default function WorkflowEditorPage() {
                     borderBottom: showAI ? '2px solid var(--accent)' : '2px solid transparent',
                   }}
                 >
-                  AI Assistant
+                  {t('ai_assistant')}
                 </button>
               </div>
             )}

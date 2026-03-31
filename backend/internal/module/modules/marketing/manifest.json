@@ -1,0 +1,240 @@
+{
+  "name": "marketing",
+  "version": "1.0.0",
+  "description": "Marketing automation module — campaigns, leads, audiences, and conversions",
+  "icon": "IconSpeakerphone",
+  "objects": [
+    {
+      "nameSingular": "campaign",
+      "namePlural": "campaigns",
+      "labelSingular": "Campaign",
+      "labelPlural": "Campaigns",
+      "description": "A marketing campaign",
+      "icon": "IconSpeakerphone",
+      "isSearchable": true,
+      "fields": [
+        {"name": "name", "label": "Name", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "campaignType", "label": "Type", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["EMAIL", "SOCIAL", "ADS", "EVENT"]}},
+        {"name": "status", "label": "Status", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["DRAFT", "ACTIVE", "PAUSED", "COMPLETED"]}},
+        {"name": "startDate", "label": "Start Date", "type": "DATE_TIME", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "endDate", "label": "End Date", "type": "DATE_TIME", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "budget", "label": "Budget", "type": "CURRENCY", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "description", "label": "Description", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "companyId", "label": "Company", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "createdBy", "label": "Created By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "modifiedBy", "label": "Modified By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false}
+      ]
+    },
+    {
+      "nameSingular": "lead",
+      "namePlural": "leads",
+      "labelSingular": "Lead",
+      "labelPlural": "Leads",
+      "description": "A marketing lead or prospect",
+      "icon": "IconUserPlus",
+      "isSearchable": true,
+      "fields": [
+        {"name": "nameFirstName", "label": "First Name", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "nameLastName", "label": "Last Name", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "email", "label": "Email", "type": "EMAIL", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "source", "label": "Source", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "campaignId", "label": "Campaign", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "status", "label": "Status", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["NEW", "CONTACTED", "QUALIFIED", "CONVERTED", "LOST"]}},
+        {"name": "score", "label": "Score", "type": "INTEGER", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "assignedTo", "label": "Assigned To", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "classification", "label": "Classification", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["PUBLIC", "INTERNAL", "CONFIDENTIAL", "RESTRICTED"]}},
+        {"name": "createdBy", "label": "Created By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "modifiedBy", "label": "Modified By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false}
+      ]
+    },
+    {
+      "nameSingular": "emailTemplate",
+      "namePlural": "emailTemplates",
+      "labelSingular": "Email Template",
+      "labelPlural": "Email Templates",
+      "description": "A reusable email template",
+      "icon": "IconMail",
+      "isSearchable": false,
+      "fields": [
+        {"name": "name", "label": "Name", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "subject", "label": "Subject", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "body", "label": "Body", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "category", "label": "Category", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "status", "label": "Status", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["DRAFT", "ACTIVE"]}}
+      ]
+    },
+    {
+      "nameSingular": "audience",
+      "namePlural": "audiences",
+      "labelSingular": "Audience",
+      "labelPlural": "Audiences",
+      "description": "A target audience segment",
+      "icon": "IconUsersGroup",
+      "isSearchable": false,
+      "fields": [
+        {"name": "name", "label": "Name", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "description", "label": "Description", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "criteria", "label": "Criteria", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "size", "label": "Size", "type": "INTEGER", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "status", "label": "Status", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["ACTIVE", "ARCHIVED"]}}
+      ]
+    },
+    {
+      "nameSingular": "conversion",
+      "namePlural": "conversions",
+      "labelSingular": "Conversion",
+      "labelPlural": "Conversions",
+      "description": "A lead conversion event",
+      "icon": "IconTrendingUp",
+      "isSearchable": false,
+      "fields": [
+        {"name": "leadId", "label": "Lead", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "campaignId", "label": "Campaign", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "conversionType", "label": "Type", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["SIGNUP", "PURCHASE", "SUBSCRIPTION"]}},
+        {"name": "date", "label": "Date", "type": "DATE_TIME", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "value", "label": "Value", "type": "CURRENCY", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "createdBy", "label": "Created By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "modifiedBy", "label": "Modified By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false}
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "lead",
+      "sourceField": "campaignId",
+      "targetObject": "campaign"
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "lead",
+      "sourceField": "assignedTo",
+      "targetObject": "member",
+      "crossModule": true
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "conversion",
+      "sourceField": "leadId",
+      "targetObject": "lead"
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "conversion",
+      "sourceField": "campaignId",
+      "targetObject": "campaign"
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "campaign",
+      "sourceField": "companyId",
+      "targetObject": "company",
+      "crossModule": true
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "campaign",
+      "sourceField": "createdBy",
+      "targetObject": "member",
+      "crossModule": true
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "campaign",
+      "sourceField": "modifiedBy",
+      "targetObject": "member",
+      "crossModule": true
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "lead",
+      "sourceField": "createdBy",
+      "targetObject": "member",
+      "crossModule": true
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "lead",
+      "sourceField": "modifiedBy",
+      "targetObject": "member",
+      "crossModule": true
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "conversion",
+      "sourceField": "createdBy",
+      "targetObject": "member",
+      "crossModule": true
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "conversion",
+      "sourceField": "modifiedBy",
+      "targetObject": "member",
+      "crossModule": true
+    }
+  ],
+  "triggers": [
+    {
+      "type": "marketing.leadCaptured",
+      "label": "Lead Captured",
+      "description": "Fires when a new lead is captured",
+      "icon": "M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z",
+      "category": "trigger",
+      "color": "green",
+      "colorHex": "#22c55e",
+      "configSchema": {
+        "properties": {
+          "source": {"type": "string", "title": "Source Filter (optional)"},
+          "campaignId": {"type": "string", "title": "Campaign Filter (optional)"}
+        }
+      }
+    },
+    {
+      "type": "marketing.campaignCompleted",
+      "label": "Campaign Completed",
+      "description": "Fires when a campaign status changes to COMPLETED",
+      "icon": "M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z",
+      "category": "trigger",
+      "color": "blue",
+      "colorHex": "#3b82f6",
+      "configSchema": {
+        "properties": {
+          "campaignType": {"type": "string", "title": "Campaign Type Filter (optional)", "enum": ["EMAIL", "SOCIAL", "ADS", "EVENT"]}
+        }
+      }
+    }
+  ],
+  "actions": [
+    {
+      "type": "marketing.sendCampaignEmail",
+      "label": "Send Campaign Email",
+      "description": "Send an email using a campaign email template",
+      "icon": "M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z",
+      "category": "action",
+      "color": "violet",
+      "colorHex": "#8b5cf6",
+      "configSchema": {
+        "properties": {
+          "templateId": {"type": "string", "title": "Email Template"},
+          "audienceId": {"type": "string", "title": "Target Audience (optional)"}
+        }
+      }
+    },
+    {
+      "type": "marketing.updateLeadScore",
+      "label": "Update Lead Score",
+      "description": "Adjust a lead's score based on activity or criteria",
+      "icon": "M13 7h8m0 0v8m0-8l-8 8-4-4-6 6",
+      "category": "action",
+      "color": "amber",
+      "colorHex": "#f59e0b",
+      "configSchema": {
+        "properties": {
+          "scoreChange": {"type": "number", "title": "Score Change (+/-)"},
+          "reason": {"type": "string", "title": "Reason"}
+        }
+      }
+    }
+  ]
+}

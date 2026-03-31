@@ -347,3 +347,10 @@ This creates the metadata AND the real DB table. Immediately queryable at `/grap
 - **RecordListPage state reset:** `useEffect` on `plural` param resets viewMode, filters, sort, columns when navigating between object types (prevents kanban state leaking to non-kanban objects).
 - **DuraDX Vite aliases:** DuraDX source lives outside `app/` — must alias `react`, `zustand`, `@xyflow/react` in `vite.config.ts` to resolve from local node_modules.
 - **Tag/badge colors in dark mode:** Use CSS variables (`--success-bg/text`, `--info-bg/text`, etc.) not hardcoded hex. The `tagColor()` function in EditableCell returns `{bg, text}` objects.
+
+## Active Technologies
+- Go 1.25 (backend), React 18 + TypeScript (frontend) + Chi v5, pgx v5, Apollo Client, Vite (001-bpms-modules)
+- PostgreSQL 14+ with multi-tenant workspace schemas (001-bpms-modules)
+
+## Recent Changes
+- 001-bpms-modules: Added Go 1.25 (backend), React 18 + TypeScript (frontend) + Chi v5, pgx v5, Apollo Client, Vite

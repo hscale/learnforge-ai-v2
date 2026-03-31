@@ -87,6 +87,7 @@ func main() {
 	graphqlHandler := gql.NewHandler(pool, entityEngine, authSvc, tokenSvc)
 	graphqlHandler.SetProcessResolver(gql.NewProcessResolver(processEngine))
 	metadataHandler := gql.NewMetadataHandler(metaSvc, viewEngine)
+	metadataHandler.SetRegistry(registry)
 	workflowHandler := gql.NewWorkflowHandler(workflowSvc)
 	metadataHandler.SetWorkflowHandler(workflowHandler)
 	sseHandler := realtime.NewHandler(pool)

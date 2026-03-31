@@ -1,0 +1,255 @@
+{
+  "name": "finance",
+  "version": "1.0.0",
+  "description": "Finance module — invoicing, payments, expenses, accounts, and budgets",
+  "icon": "IconFileInvoice",
+  "objects": [
+    {
+      "nameSingular": "invoice",
+      "namePlural": "invoices",
+      "labelSingular": "Invoice",
+      "labelPlural": "Invoices",
+      "description": "A bill issued to a customer",
+      "icon": "IconFileInvoice",
+      "isSearchable": true,
+      "fields": [
+        {"name": "invoiceNumber", "label": "Invoice Number", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "companyId", "label": "Company", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "amount", "label": "Amount", "type": "CURRENCY", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "tax", "label": "Tax", "type": "CURRENCY", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "total", "label": "Total", "type": "CURRENCY", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "status", "label": "Status", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["DRAFT", "SENT", "PARTIALLY_PAID", "PAID", "OVERDUE", "CANCELLED"]}},
+        {"name": "dueDate", "label": "Due Date", "type": "DATE_TIME", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "issuedDate", "label": "Issued Date", "type": "DATE_TIME", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "description", "label": "Description", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "classification", "label": "Classification", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["PUBLIC", "INTERNAL", "CONFIDENTIAL", "RESTRICTED"]}},
+        {"name": "createdBy", "label": "Created By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "modifiedBy", "label": "Modified By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false}
+      ]
+    },
+    {
+      "nameSingular": "payment",
+      "namePlural": "payments",
+      "labelSingular": "Payment",
+      "labelPlural": "Payments",
+      "description": "A payment received against an invoice",
+      "icon": "IconCreditCard",
+      "isSearchable": false,
+      "fields": [
+        {"name": "invoiceId", "label": "Invoice", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "amount", "label": "Amount", "type": "CURRENCY", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "date", "label": "Date", "type": "DATE_TIME", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "method", "label": "Method", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["BANK_TRANSFER", "CREDIT_CARD", "CASH", "CHECK"]}},
+        {"name": "referenceNumber", "label": "Reference Number", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "createdBy", "label": "Created By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "modifiedBy", "label": "Modified By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false}
+      ]
+    },
+    {
+      "nameSingular": "expense",
+      "namePlural": "expenses",
+      "labelSingular": "Expense",
+      "labelPlural": "Expenses",
+      "description": "A business expense to be tracked or reimbursed",
+      "icon": "IconReceipt",
+      "isSearchable": true,
+      "fields": [
+        {"name": "title", "label": "Title", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "amount", "label": "Amount", "type": "CURRENCY", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "category", "label": "Category", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["TRAVEL", "OFFICE", "SOFTWARE", "EQUIPMENT", "MARKETING", "OTHER"]}},
+        {"name": "date", "label": "Date", "type": "DATE_TIME", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "status", "label": "Status", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["PENDING", "APPROVED", "REJECTED", "REIMBURSED"]}},
+        {"name": "description", "label": "Description", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "receipt", "label": "Receipt", "type": "LINK", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "projectId", "label": "Project", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "createdBy", "label": "Created By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "modifiedBy", "label": "Modified By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false}
+      ]
+    },
+    {
+      "nameSingular": "account",
+      "namePlural": "accounts",
+      "labelSingular": "Account",
+      "labelPlural": "Accounts",
+      "description": "A financial ledger account",
+      "icon": "IconBuildingBank",
+      "isSearchable": false,
+      "fields": [
+        {"name": "name", "label": "Name", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "accountType", "label": "Account Type", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["ASSET", "LIABILITY", "EQUITY", "REVENUE", "EXPENSE"]}},
+        {"name": "balance", "label": "Balance", "type": "CURRENCY", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "currency", "label": "Currency", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "status", "label": "Status", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["ACTIVE", "INACTIVE"]}},
+        {"name": "description", "label": "Description", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "createdBy", "label": "Created By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "modifiedBy", "label": "Modified By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false}
+      ]
+    },
+    {
+      "nameSingular": "budget",
+      "namePlural": "budgets",
+      "labelSingular": "Budget",
+      "labelPlural": "Budgets",
+      "description": "A departmental or project budget allocation",
+      "icon": "IconChartPie",
+      "isSearchable": false,
+      "fields": [
+        {"name": "name", "label": "Name", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "departmentId", "label": "Department", "type": "UUID", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "fiscalYear", "label": "Fiscal Year", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "totalAmount", "label": "Total Amount", "type": "CURRENCY", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "spentAmount", "label": "Spent Amount", "type": "CURRENCY", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "remainingAmount", "label": "Remaining Amount", "type": "CURRENCY", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "status", "label": "Status", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["DRAFT", "ACTIVE", "CLOSED"]}},
+        {"name": "classification", "label": "Classification", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["PUBLIC", "INTERNAL", "CONFIDENTIAL", "RESTRICTED"]}},
+        {"name": "createdBy", "label": "Created By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "modifiedBy", "label": "Modified By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false}
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "invoice",
+      "sourceField": "companyId",
+      "targetObject": "company"
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "payment",
+      "sourceField": "invoiceId",
+      "targetObject": "invoice"
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "expense",
+      "sourceField": "projectId",
+      "targetObject": "project"
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "invoice",
+      "sourceField": "createdBy",
+      "targetObject": "member"
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "invoice",
+      "sourceField": "modifiedBy",
+      "targetObject": "member"
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "payment",
+      "sourceField": "createdBy",
+      "targetObject": "member"
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "payment",
+      "sourceField": "modifiedBy",
+      "targetObject": "member"
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "expense",
+      "sourceField": "createdBy",
+      "targetObject": "member"
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "expense",
+      "sourceField": "modifiedBy",
+      "targetObject": "member"
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "account",
+      "sourceField": "createdBy",
+      "targetObject": "member"
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "account",
+      "sourceField": "modifiedBy",
+      "targetObject": "member"
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "budget",
+      "sourceField": "createdBy",
+      "targetObject": "member"
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "budget",
+      "sourceField": "modifiedBy",
+      "targetObject": "member"
+    }
+  ],
+  "triggers": [
+    {
+      "type": "finance.invoiceOverdue",
+      "label": "Invoice Overdue",
+      "description": "Fires when an invoice passes its due date without full payment",
+      "icon": "M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z",
+      "category": "trigger",
+      "color": "red",
+      "colorHex": "#ef4444",
+      "configSchema": {
+        "properties": {
+          "gracePeriodDays": {"type": "number", "title": "Grace Period (days)"},
+          "status": {"type": "string", "title": "Invoice Status Filter", "enum": ["SENT", "PARTIALLY_PAID"]}
+        }
+      }
+    },
+    {
+      "type": "finance.paymentReceived",
+      "label": "Payment Received",
+      "description": "Fires when a payment is recorded against an invoice",
+      "icon": "M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z",
+      "category": "trigger",
+      "color": "green",
+      "colorHex": "#22c55e",
+      "configSchema": {
+        "properties": {
+          "method": {"type": "string", "title": "Payment Method Filter", "enum": ["BANK_TRANSFER", "CREDIT_CARD", "CASH", "CHECK"]},
+          "minAmount": {"type": "number", "title": "Minimum Amount"}
+        }
+      }
+    }
+  ],
+  "actions": [
+    {
+      "type": "finance.updateInvoiceStatus",
+      "label": "Update Invoice Status",
+      "description": "Change the status of an invoice",
+      "icon": "M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2",
+      "category": "action",
+      "color": "blue",
+      "colorHex": "#3b82f6",
+      "configSchema": {
+        "properties": {
+          "status": {"type": "string", "title": "New Status", "enum": ["DRAFT", "SENT", "PARTIALLY_PAID", "PAID", "OVERDUE", "CANCELLED"]},
+          "invoiceId": {"type": "string", "title": "Invoice ID (or {{record.id}})"}
+        }
+      }
+    },
+    {
+      "type": "finance.createExpense",
+      "label": "Create Expense",
+      "description": "Automatically create an expense record",
+      "icon": "M12 6v6m0 0v6m0-6h6m-6 0H6",
+      "category": "action",
+      "color": "violet",
+      "colorHex": "#8b5cf6",
+      "configSchema": {
+        "properties": {
+          "title": {"type": "string", "title": "Expense Title"},
+          "amount": {"type": "number", "title": "Amount"},
+          "category": {"type": "string", "title": "Category", "enum": ["TRAVEL", "OFFICE", "SOFTWARE", "EQUIPMENT", "MARKETING", "OTHER"]}
+        }
+      }
+    }
+  ]
+}

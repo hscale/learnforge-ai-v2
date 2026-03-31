@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useLocale } from '../hooks/useLocale'
 import {
   IconAlignLeft,
   IconHash,
@@ -41,6 +42,7 @@ const RELATION_TYPES = [
 ]
 
 export default function FieldTypePicker({ onSelect, onCancel }: FieldTypePickerProps) {
+  const { t } = useLocale()
   const [search, setSearch] = useState('')
 
   const filterTypes = (types: typeof BASIC_TYPES) =>
@@ -54,8 +56,8 @@ export default function FieldTypePicker({ onSelect, onCancel }: FieldTypePickerP
   return (
     <div className="field-type-picker">
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
-        <h3 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>Select a field type</h3>
-        <button className="btn btn-ghost" style={{ fontSize: 12, padding: '4px 10px' }} onClick={onCancel}>Cancel</button>
+        <h3 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>{t('select_field_type')}</h3>
+        <button className="btn btn-ghost" style={{ fontSize: 12, padding: '4px 10px' }} onClick={onCancel}>{t('cancel')}</button>
       </div>
 
       <div style={{ position: 'relative', marginBottom: 20 }}>
@@ -63,7 +65,7 @@ export default function FieldTypePicker({ onSelect, onCancel }: FieldTypePickerP
         <input
           type="text"
           style={{ width: '100%', paddingLeft: 30, padding: '8px 12px 8px 30px', border: '1px solid var(--border)', borderRadius: 6, fontSize: 13, outline: 'none' }}
-          placeholder="Search a type..."
+          placeholder={t('search_type')}
           value={search}
           onChange={e => setSearch(e.target.value)}
           autoFocus
@@ -72,7 +74,7 @@ export default function FieldTypePicker({ onSelect, onCancel }: FieldTypePickerP
 
       {filteredBasic.length > 0 && (
         <>
-          <div style={{ fontSize: 11, fontWeight: 500, textTransform: 'uppercase', letterSpacing: 0.5, color: 'var(--text-light)', marginBottom: 8 }}>Basic</div>
+          <div style={{ fontSize: 11, fontWeight: 500, textTransform: 'uppercase', letterSpacing: 0.5, color: 'var(--text-light)', marginBottom: 8 }}>{t('basic_types')}</div>
           <div className="field-type-grid">
             {filteredBasic.map(ft => (
               <button key={ft.type} className="field-type-card" onClick={() => onSelect(ft.type)}>
@@ -86,7 +88,7 @@ export default function FieldTypePicker({ onSelect, onCancel }: FieldTypePickerP
 
       {filteredRelation.length > 0 && (
         <>
-          <div style={{ fontSize: 11, fontWeight: 500, textTransform: 'uppercase', letterSpacing: 0.5, color: 'var(--text-light)', marginBottom: 8, marginTop: 20 }}>Relation</div>
+          <div style={{ fontSize: 11, fontWeight: 500, textTransform: 'uppercase', letterSpacing: 0.5, color: 'var(--text-light)', marginBottom: 8, marginTop: 20 }}>{t('relation_types')}</div>
           <div className="field-type-grid">
             {filteredRelation.map(ft => (
               <button key={ft.type} className="field-type-card" onClick={() => onSelect(ft.type)}>
@@ -99,7 +101,7 @@ export default function FieldTypePicker({ onSelect, onCancel }: FieldTypePickerP
       )}
 
       {filteredBasic.length === 0 && filteredRelation.length === 0 && (
-        <div style={{ textAlign: 'center', color: 'var(--text-light)', padding: 24, fontSize: 13 }}>No field types match your search.</div>
+        <div style={{ textAlign: 'center', color: 'var(--text-light)', padding: 24, fontSize: 13 }}>{t('no_types_match')}</div>
       )}
     </div>
   )

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { gql } from '@apollo/client'
 import { client } from '../graphql/client'
 import { IconClock, IconNote, IconMail, IconPhone, IconCalendar } from '@tabler/icons-react'
+import { useLocale } from '../hooks/useLocale'
 
 interface ActivityItem {
   id: string
@@ -25,29 +26,30 @@ function getIcon(type: string) {
   }
 }
 
-function formatDate(dateStr: string): string {
-  try {
-    const d = new Date(dateStr)
-    const now = new Date()
-    const diffMs = now.getTime() - d.getTime()
-    const diffMin = Math.floor(diffMs / 60000)
-    if (diffMin < 1) return 'just now'
-    if (diffMin < 60) return `${diffMin}m ago`
-    const diffHr = Math.floor(diffMin / 60)
-    if (diffHr < 24) return `${diffHr}h ago`
-    const diffDay = Math.floor(diffHr / 24)
-    if (diffDay < 7) return `${diffDay}d ago`
-    return d.toLocaleDateString()
-  } catch {
-    return dateStr
-  }
-}
-
 export default function ActivityTimeline({ singular, recordId }: Props) {
+  const { t } = useLocale()
   const [activities, setActivities] = useState<ActivityItem[]>([])
   const [loading, setLoading] = useState(true)
   const [newNote, setNewNote] = useState('')
   const [adding, setAdding] = useState(false)
+
+  function formatDate(dateStr: string): string {
+    try {
+      const d = new Date(dateStr)
+      const now = new Date()
+      const diffMs = now.getTime() - d.getTime()
+      const diffMin = Math.floor(diffMs / 60000)
+      if (diffMin < 1) return t('time_just_now')
+      if (diffMin < 60) return `${diffMin}${t('time_min_ago')}`
+      const diffHr = Math.floor(diffMin / 60)
+      if (diffHr < 24) return `${diffHr}${t('time_hr_ago')}`
+      const diffDay = Math.floor(diffHr / 24)
+      if (diffDay < 7) return `${diffDay}${t('time_day_ago')}`
+      return d.toLocaleDateString()
+    } catch {
+      return dateStr
+    }
+  }
 
   // Fetch activities/notes related to this record
   useEffect(() => {
@@ -75,7 +77,7 @@ export default function ActivityTimeline({ singular, recordId }: Props) {
           (e: { node: Record<string, unknown> }) => ({
             id: e.node.id as string,
             type: (e.node.type as string) || 'note',
-            title: String(e.node.title || e.node.subject || 'Note'),
+            title: String(e.node.title || e.node.subject || t('note_title')),
             body: String(e.node.body || ''),
             created_at: String(e.node.created_at || ''),
           })
@@ -106,7 +108,7 @@ export default function ActivityTimeline({ singular, recordId }: Props) {
         variables: {
           data: {
             body: newNote.trim(),
-            title: 'Note',
+            title: t('note_title'),
             [filterField]: recordId,
           },
         },
@@ -115,7 +117,7 @@ export default function ActivityTimeline({ singular, recordId }: Props) {
       setActivities(prev => [{
         id: `temp-${Date.now()}`,
         type: 'note',
-        title: 'Note',
+        title: t('note_title'),
         body: newNote.trim(),
         created_at: new Date().toISOString(),
       }, ...prev])
@@ -129,11 +131,11 @@ export default function ActivityTimeline({ singular, recordId }: Props) {
 
   return (
     <div className="activity-timeline-panel">
-      <h3><IconClock size={16} stroke={1.5} /> Activity</h3>
+      <h3><IconClock size={16} stroke={1.5} /> {t('activity_title')}</h3>
 
       <div className="activity-add-note">
         <textarea
-          placeholder="Add a note..."
+          placeholder={t('add_note_placeholder')}
           value={newNote}
           onChange={e => setNewNote(e.target.value)}
           rows={2}
@@ -143,14 +145,14 @@ export default function ActivityTimeline({ singular, recordId }: Props) {
           onClick={handleAddNote}
           disabled={adding || !newNote.trim()}
         >
-          {adding ? 'Adding...' : 'Add Note'}
+          {adding ? t('adding') : t('add_note')}
         </button>
       </div>
 
-      {loading && <div className="activity-loading">Loading activity...</div>}
+      {loading && <div className="activity-loading">{t('loading_activity')}</div>}
 
       {!loading && activities.length === 0 && (
-        <div className="activity-empty">No activity yet</div>
+        <div className="activity-empty">{t('no_activity')}</div>
       )}
 
       {activities.length > 0 && (

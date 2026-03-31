@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { gql } from '@apollo/client'
 import { client, metaClient } from '../graphql/client'
 import { IconLink } from '@tabler/icons-react'
+import { useLocale } from '../hooks/useLocale'
 
 interface Relation {
   fromSingular: string
@@ -37,6 +38,7 @@ const OBJECTS_QUERY = gql`
 `
 
 export default function RelatedRecords({ singular, recordId }: Props) {
+  const { t } = useLocale()
   const [relations, setRelations] = useState<Relation[]>([])
   const [relatedData, setRelatedData] = useState<Record<string, Record<string, unknown>[]>>({})
   const [loading, setLoading] = useState(true)
@@ -120,22 +122,22 @@ export default function RelatedRecords({ singular, recordId }: Props) {
     fetchAll()
   }, [relations, recordId])
 
-  if (loading) return <div className="related-loading">Loading relations...</div>
+  if (loading) return <div className="related-loading">{t('loading_relations')}</div>
   if (relations.length === 0) return null
 
   const nonEmpty = Object.entries(relatedData).filter(([, recs]) => recs.length > 0)
   if (nonEmpty.length === 0 && !loading) {
     return (
       <div className="related-records-panel">
-        <h3><IconLink size={16} stroke={1.5} /> Related Records</h3>
-        <div className="related-empty">No related records found</div>
+        <h3><IconLink size={16} stroke={1.5} /> {t('related_records')}</h3>
+        <div className="related-empty">{t('no_related_records')}</div>
       </div>
     )
   }
 
   return (
     <div className="related-records-panel">
-      <h3><IconLink size={16} stroke={1.5} /> Related Records</h3>
+      <h3><IconLink size={16} stroke={1.5} /> {t('related_records')}</h3>
       {nonEmpty.map(([label, recs]) => (
         <div key={label} className="related-section">
           <div className="related-section-title">{label} ({recs.length})</div>

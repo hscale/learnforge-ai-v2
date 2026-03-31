@@ -61,7 +61,7 @@ export default function CrmDashboard() {
   const { data, loading, error } = useQuery(OBJECTS_QUERY, { client: metaClient })
 
   if (loading) return <div className="page-loading">{t('loading')}</div>
-  if (error) return <div className="error-msg">Failed to load metadata: {error.message}</div>
+  if (error) return <div className="error-msg">{t('metadata_load_error')}: {error.message}</div>
 
   const objects: ObjectNode[] = (data?.objects?.edges || []).map(
     (e: { node: ObjectNode }) => e.node,
@@ -70,7 +70,7 @@ export default function CrmDashboard() {
   return (
     <div className="dashboard">
       <h2>{t('dashboard')}</h2>
-      <p className="dashboard-subtitle">{objects.length} object types available</p>
+      <p className="dashboard-subtitle">{objects.length} {t('object_types_available')}</p>
       <div className="card-grid">
         {objects.map(obj => (
           <div

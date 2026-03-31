@@ -125,6 +125,11 @@ func (s *AuthService) SignUp(ctx context.Context, email, password, workspaceName
 		return nil, nil, auth.Token{}, fmt.Errorf("install CRM module: %w", err)
 	}
 
+	// Create core Member entity (metadata + table + initial record)
+	if err := s.createMemberEntity(ctx, ws.ID, schema, memberID, firstName, lastName, email); err != nil {
+		return nil, nil, auth.Token{}, fmt.Errorf("create member entity: %w", err)
+	}
+
 	// Generate login token
 	loginToken, err := s.token.GenerateLoginToken(user.ID.String(), user.Email)
 	if err != nil {
@@ -311,4 +316,109 @@ func generateTokenValue(length int) string {
 	b := make([]byte, length)
 	rand.Read(b)
 	return hex.EncodeToString(b)
+}
+
+// createMemberEntity creates the core "member" metadata object and table in a workspace.
+// This is NOT a module — it's a platform entity that all modules can RELATION to.
+func (s *AuthService) createMemberEntity(ctx context.Context, workspaceID uuid.UUID, schema string, initialMemberID uuid.UUID, firstName, lastName, email string) error {
+	objID := uuid.New()
+
+	// Insert object_metadata for "member"
+	_, err := s.pool.Exec(ctx, `
+		INSERT INTO metadata.object_metadata
+			(id, workspace_id, name_singular, name_plural, label_singular, label_plural,
+			 description, icon, is_custom, is_active, is_system, is_searchable,
+			 module_name, created_at, updated_at)
+		VALUES ($1, $2, 'member', 'members', 'Member', 'Members',
+			'Workspace member (core entity for assignments and audit trails)',
+			'IconUser', false, true, true, true, '_core', now(), now())
+	`, objID, workspaceID)
+	if err != nil {
+		return fmt.Errorf("insert member object metadata: %w", err)
+	}
+
+	// Insert system "id" field (needed as relation target)
+	_, err = s.pool.Exec(ctx, `
+		INSERT INTO metadata.field_metadata
+			(id, workspace_id, object_metadata_id, name, label, type,
+			 is_custom, is_active, is_system, is_nullable, is_unique,
+			 module_name, created_at, updated_at)
+		VALUES ($1, $2, $3, 'id', 'ID', 'UUID', false, true, true, false, true, '_core', now(), now())
+	`, uuid.New(), workspaceID, objID)
+	if err != nil {
+		return fmt.Errorf("insert member id field: %w", err)
+	}
+
+	// Define member fields
+	type fieldDef struct {
+		name    string
+		label   string
+		ftype   string
+		options map[string]interface{}
+	}
+	fields := []fieldDef{
+		{name: "name", label: "Name", ftype: "TEXT"},
+		{name: "email", label: "Email", ftype: "EMAIL"},
+		{name: "avatarUrl", label: "Avatar", ftype: "LINK"},
+		{name: "role", label: "Role", ftype: "TEXT"},
+		{name: "status", label: "Status", ftype: "SELECT", options: map[string]interface{}{"values": []string{"ACTIVE", "INACTIVE"}}},
+	}
+
+	for _, f := range fields {
+		var opts interface{}
+		if f.options != nil {
+			opts = f.options
+		}
+		_, err := s.pool.Exec(ctx, `
+			INSERT INTO metadata.field_metadata
+				(id, workspace_id, object_metadata_id, name, label, type,
+				 is_custom, is_active, is_system, is_nullable, is_unique,
+				 options, module_name, created_at, updated_at)
+			VALUES ($1, $2, $3, $4, $5, $6, false, true, true, true, false, $7, '_core', now(), now())
+		`, uuid.New(), workspaceID, objID, f.name, f.label, f.ftype, opts)
+		if err != nil {
+			return fmt.Errorf("insert member field %s: %w", f.name, err)
+		}
+	}
+
+	// Create the member table in workspace schema
+	memberTable := fmt.Sprintf("%q.%q", schema, "member")
+	createSQL := fmt.Sprintf(`CREATE TABLE IF NOT EXISTS %s (
+		id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+		name TEXT,
+		email TEXT,
+		avatar_url TEXT,
+		role TEXT,
+		status TEXT DEFAULT 'ACTIVE',
+		position FLOAT DEFAULT 0,
+		created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+		updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+		deleted_at TIMESTAMPTZ
+	)`, memberTable)
+	if _, err := s.pool.Exec(ctx, createSQL); err != nil {
+		return fmt.Errorf("create member table: %w", err)
+	}
+
+	// Sync the initial workspace member
+	displayName := ""
+	if firstName != "" {
+		displayName = firstName
+		if lastName != "" {
+			displayName += " " + lastName
+		}
+	}
+	insertSQL := fmt.Sprintf(`INSERT INTO %s (id, name, email, role, status) VALUES ($1, $2, $3, 'admin', 'ACTIVE')`, memberTable)
+	if _, err := s.pool.Exec(ctx, insertSQL, initialMemberID, displayName, email); err != nil {
+		return fmt.Errorf("insert initial member: %w", err)
+	}
+
+	// Bump metadata version
+	_, err = s.pool.Exec(ctx,
+		"UPDATE core.workspace SET metadata_version = metadata_version + 1, updated_at = now() WHERE id = $1",
+		workspaceID)
+	if err != nil {
+		return fmt.Errorf("bump metadata version: %w", err)
+	}
+
+	return nil
 }

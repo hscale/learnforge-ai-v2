@@ -1,0 +1,192 @@
+{
+  "name": "document",
+  "version": "1.0.0",
+  "description": "Document Management module with ISO 9001 compliance, folder hierarchy, approvals, and templates",
+  "icon": "IconFileText",
+  "objects": [
+    {
+      "nameSingular": "document",
+      "namePlural": "documents",
+      "labelSingular": "Document",
+      "labelPlural": "Documents",
+      "description": "A managed document with version control and classification",
+      "icon": "IconFileText",
+      "isSearchable": true,
+      "fields": [
+        {"name": "title", "label": "Title", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "folderId", "label": "Folder", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "version", "label": "Version", "type": "INTEGER", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "status", "label": "Status", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["DRAFT", "PUBLISHED", "ARCHIVED"]}},
+        {"name": "authorId", "label": "Author", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "fileType", "label": "File Type", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "fileUrl", "label": "File URL", "type": "LINK", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "description", "label": "Description", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "documentNumber", "label": "Document Number", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "revisionNumber", "label": "Revision Number", "type": "INTEGER", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "companyId", "label": "Company", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "projectId", "label": "Project", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "classification", "label": "Classification", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["PUBLIC", "INTERNAL", "CONFIDENTIAL", "RESTRICTED"]}},
+        {"name": "createdBy", "label": "Created By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "modifiedBy", "label": "Modified By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false}
+      ]
+    },
+    {
+      "nameSingular": "folder",
+      "namePlural": "folders",
+      "labelSingular": "Folder",
+      "labelPlural": "Folders",
+      "description": "A folder for organizing documents",
+      "icon": "IconFolder",
+      "isSearchable": false,
+      "fields": [
+        {"name": "name", "label": "Name", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "parentFolderId", "label": "Parent Folder", "type": "UUID", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "description", "label": "Description", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false}
+      ]
+    },
+    {
+      "nameSingular": "documentApproval",
+      "namePlural": "documentApprovals",
+      "labelSingular": "Document Approval",
+      "labelPlural": "Document Approvals",
+      "description": "An approval request for a document",
+      "icon": "IconCircleCheck",
+      "isSearchable": false,
+      "fields": [
+        {"name": "documentId", "label": "Document", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "approverId", "label": "Approver", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "status", "label": "Status", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["PENDING", "APPROVED", "REJECTED"]}},
+        {"name": "comments", "label": "Comments", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "date", "label": "Date", "type": "DATE_TIME", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "createdBy", "label": "Created By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "modifiedBy", "label": "Modified By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false}
+      ]
+    },
+    {
+      "nameSingular": "documentTemplate",
+      "namePlural": "documentTemplates",
+      "labelSingular": "Document Template",
+      "labelPlural": "Document Templates",
+      "description": "A reusable document template",
+      "icon": "IconTemplate",
+      "isSearchable": false,
+      "fields": [
+        {"name": "name", "label": "Name", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "description", "label": "Description", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "content", "label": "Content", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "category", "label": "Category", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false}
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "document",
+      "sourceField": "folderId",
+      "targetObject": "folder"
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "document",
+      "sourceField": "companyId",
+      "targetObject": "company"
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "document",
+      "sourceField": "projectId",
+      "targetObject": "project"
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "document",
+      "sourceField": "authorId",
+      "targetObject": "member"
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "document",
+      "sourceField": "createdBy",
+      "targetObject": "member"
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "document",
+      "sourceField": "modifiedBy",
+      "targetObject": "member"
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "documentApproval",
+      "sourceField": "documentId",
+      "targetObject": "document"
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "documentApproval",
+      "sourceField": "approverId",
+      "targetObject": "member"
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "documentApproval",
+      "sourceField": "createdBy",
+      "targetObject": "member"
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "documentApproval",
+      "sourceField": "modifiedBy",
+      "targetObject": "member"
+    }
+  ],
+  "triggers": [
+    {
+      "type": "document.approvalRequested",
+      "label": "Approval Requested",
+      "description": "Fires when a document approval is requested",
+      "icon": "M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z",
+      "category": "trigger",
+      "color": "amber",
+      "colorHex": "#f59e0b",
+      "configSchema": {
+        "properties": {
+          "documentId": {"type": "string", "title": "Document ID"},
+          "classification": {"type": "string", "title": "Classification Filter", "enum": ["PUBLIC", "INTERNAL", "CONFIDENTIAL", "RESTRICTED"]}
+        }
+      }
+    },
+    {
+      "type": "document.published",
+      "label": "Document Published",
+      "description": "Fires when a document status changes to PUBLISHED",
+      "icon": "M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z",
+      "category": "trigger",
+      "color": "green",
+      "colorHex": "#22c55e",
+      "configSchema": {
+        "properties": {
+          "folderId": {"type": "string", "title": "Folder Filter (optional)"},
+          "classification": {"type": "string", "title": "Classification Filter", "enum": ["PUBLIC", "INTERNAL", "CONFIDENTIAL", "RESTRICTED"]}
+        }
+      }
+    }
+  ],
+  "actions": [
+    {
+      "type": "document.createApproval",
+      "label": "Create Approval Request",
+      "description": "Create an approval request for a document",
+      "icon": "M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4",
+      "category": "action",
+      "color": "violet",
+      "colorHex": "#8b5cf6",
+      "configSchema": {
+        "properties": {
+          "approverId": {"type": "string", "title": "Approver"},
+          "comments": {"type": "string", "title": "Comments"}
+        }
+      }
+    }
+  ]
+}

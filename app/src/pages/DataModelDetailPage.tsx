@@ -166,7 +166,7 @@ export default function DataModelDetailPage() {
         </div>
         <div style={{ maxWidth: 480, display: 'flex', flexDirection: 'column', gap: 16 }}>
           <div>
-            <div style={{ fontSize: 12, color: 'var(--text-light)', marginBottom: 4 }}>Label</div>
+            <div style={{ fontSize: 12, color: 'var(--text-light)', marginBottom: 4 }}>{t('label')}</div>
             <input
               type="text"
               style={{ width: '100%', padding: '8px 12px', border: '1px solid var(--border)', borderRadius: 6, fontSize: 14, outline: 'none' }}
@@ -180,7 +180,7 @@ export default function DataModelDetailPage() {
             />
           </div>
           <div>
-            <div style={{ fontSize: 12, color: 'var(--text-light)', marginBottom: 4 }}>API Name</div>
+            <div style={{ fontSize: 12, color: 'var(--text-light)', marginBottom: 4 }}>{t('api_name_label')}</div>
             <input
               type="text"
               style={{ width: '100%', padding: '8px 12px', border: '1px solid var(--border)', borderRadius: 6, fontSize: 14, outline: 'none' }}
@@ -189,17 +189,17 @@ export default function DataModelDetailPage() {
             />
           </div>
           <div>
-            <div style={{ fontSize: 12, color: 'var(--text-light)', marginBottom: 4 }}>Description</div>
+            <div style={{ fontSize: 12, color: 'var(--text-light)', marginBottom: 4 }}>{t('description')}</div>
             <textarea
               style={{ width: '100%', padding: '8px 12px', border: '1px solid var(--border)', borderRadius: 6, fontSize: 13, outline: 'none', resize: 'vertical', minHeight: 60, fontFamily: 'inherit' }}
               value={newField.description}
               onChange={e => setNewField({ ...newField, description: e.target.value })}
-              placeholder="Describe this field..."
+              placeholder={t('describe_field')}
             />
           </div>
           <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-            <button className="btn btn-ghost" onClick={goBackToList}>Cancel</button>
-            <button className="btn btn-primary" onClick={handleAddField} disabled={!newField.name || !newField.label}>Create Field</button>
+            <button className="btn btn-ghost" onClick={goBackToList}>{t('cancel')}</button>
+            <button className="btn btn-primary" onClick={handleAddField} disabled={!newField.name || !newField.label}>{t('create_field')}</button>
           </div>
         </div>
       </div>
@@ -252,7 +252,7 @@ export default function DataModelDetailPage() {
 
         <div style={{ maxWidth: 480, display: 'flex', flexDirection: 'column', gap: 16 }}>
           <div>
-            <div style={{ fontSize: 12, color: 'var(--text-light)', marginBottom: 4 }}>Label</div>
+            <div style={{ fontSize: 12, color: 'var(--text-light)', marginBottom: 4 }}>{t('label')}</div>
             <input
               type="text"
               style={{ width: '100%', padding: '8px 12px', border: '1px solid var(--border)', borderRadius: 6, fontSize: 14, outline: 'none', opacity: editingField.isCustom ? 1 : 0.6 }}
@@ -261,7 +261,7 @@ export default function DataModelDetailPage() {
             />
           </div>
           <div>
-            <div style={{ fontSize: 12, color: 'var(--text-light)', marginBottom: 4 }}>API Name</div>
+            <div style={{ fontSize: 12, color: 'var(--text-light)', marginBottom: 4 }}>{t('api_name_label')}</div>
             <input
               type="text"
               style={{ width: '100%', padding: '8px 12px', border: '1px solid var(--border)', borderRadius: 6, fontSize: 14, outline: 'none', opacity: 0.5 }}
@@ -270,34 +270,34 @@ export default function DataModelDetailPage() {
             />
           </div>
           <div>
-            <div style={{ fontSize: 12, color: 'var(--text-light)', marginBottom: 4 }}>Type</div>
+            <div style={{ fontSize: 12, color: 'var(--text-light)', marginBottom: 4 }}>{t('type')}</div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <span style={{ color: TYPE_COLORS[editingField.type] || '#888', background: (TYPE_COLORS[editingField.type] || '#888') + '15', padding: '2px 10px', borderRadius: 10, fontSize: 12, fontWeight: 500 }}>
+              <span style={{ color: TYPE_COLORS[editingField.type] || 'var(--text-light)', background: 'var(--primary-light)', padding: '2px 10px', borderRadius: 10, fontSize: 12, fontWeight: 500 }}>
                 {editingField.type}
               </span>
             </div>
           </div>
           <div>
-            <div style={{ fontSize: 12, color: 'var(--text-light)', marginBottom: 4 }}>Description</div>
+            <div style={{ fontSize: 12, color: 'var(--text-light)', marginBottom: 4 }}>{t('description')}</div>
             <textarea
               style={{ width: '100%', padding: '8px 12px', border: '1px solid var(--border)', borderRadius: 6, fontSize: 13, outline: 'none', resize: 'vertical', minHeight: 60, fontFamily: 'inherit', opacity: editingField.isCustom ? 1 : 0.6 }}
-              placeholder="Add a description..."
+              placeholder={t('add_description')}
               disabled={!editingField.isCustom}
             />
           </div>
           <div style={{ display: 'flex', gap: 16, fontSize: 13 }}>
             <label style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 0 }}>
-              <input type="checkbox" checked={editingField.isNullable} disabled /> Nullable
+              <input type="checkbox" checked={editingField.isNullable} disabled /> {t('nullable')}
             </label>
             <label style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 0 }}>
-              <input type="checkbox" checked={editingField.isUnique} disabled /> Unique
+              <input type="checkbox" checked={editingField.isUnique} disabled /> {t('unique_label')}
             </label>
             <label style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 0 }}>
-              <input type="checkbox" checked={editingField.isSystem} disabled /> System
+              <input type="checkbox" checked={editingField.isSystem} disabled /> {t('system_label')}
             </label>
           </div>
           <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-            <button className="btn btn-ghost" onClick={goBackToList}>Back to fields</button>
+            <button className="btn btn-ghost" onClick={goBackToList}>{t('back_to_fields')}</button>
           </div>
         </div>
       </div>
@@ -314,17 +314,17 @@ export default function DataModelDetailPage() {
         </button>
         <IconTable size={20} stroke={1.5} style={{ color: 'var(--text-light)' }} />
         <h2 style={{ fontSize: 20, fontWeight: 500, margin: 0 }}>{obj.labelPlural}</h2>
-        {obj.isCustom && <span style={{ background: '#f3e8ff', color: '#7c3aed', fontSize: 11, padding: '1px 6px', borderRadius: 3 }}>Custom</span>}
+        {obj.isCustom && <span style={{ background: 'var(--purple-bg)', color: 'var(--purple-text)', fontSize: 11, padding: '1px 6px', borderRadius: 3 }}>{t('custom')}</span>}
       </div>
       <div style={{ fontSize: 12, color: 'var(--text-light)', marginBottom: 20, marginLeft: 44 }}>
         API: <code style={{ background: 'var(--primary-light)', padding: '1px 4px', borderRadius: 2 }}>{obj.nameSingular}</code>
-        &nbsp;·&nbsp; {allFields.length} fields &nbsp;·&nbsp; Module: {obj.moduleName || 'custom'}
+        &nbsp;·&nbsp; {allFields.length} {t('fields_tab')} &nbsp;·&nbsp; {t('module_label')}: {obj.moduleName || t('custom')}
       </div>
 
       {/* Tabs */}
       <div style={{ borderBottom: '1px solid var(--border)', marginBottom: 16, display: 'flex' }}>
         {(['fields', 'settings'] as const).map(tab => (
-          <button key={tab} onClick={() => setActiveTab(tab)} style={{ padding: '8px 16px', border: 'none', background: 'none', borderBottom: activeTab === tab ? '2px solid var(--text-heading)' : '2px solid transparent', fontWeight: activeTab === tab ? 500 : 400, fontSize: 13, color: activeTab === tab ? 'var(--text-heading)' : 'var(--text-light)', cursor: 'pointer' }}>{t(tab)}</button>
+          <button key={tab} onClick={() => setActiveTab(tab)} style={{ padding: '8px 16px', border: 'none', background: 'none', borderBottom: activeTab === tab ? '2px solid var(--text-heading)' : '2px solid transparent', fontWeight: activeTab === tab ? 500 : 400, fontSize: 13, color: activeTab === tab ? 'var(--text-heading)' : 'var(--text-light)', cursor: 'pointer' }}>{t(tab === 'fields' ? 'fields_tab' : 'settings_tab')}</button>
         ))}
       </div>
 
@@ -339,17 +339,17 @@ export default function DataModelDetailPage() {
                 <IconPlus size={12} stroke={2} /> {t('add_relation')}
               </button>
             </div>
-            <div style={{ fontSize: 12, color: 'var(--text-light)', marginBottom: 12 }}>Relations between this object and other objects</div>
+            <div style={{ fontSize: 12, color: 'var(--text-light)', marginBottom: 12 }}>{t('relations_desc')}</div>
 
             {relationFields.length === 0 ? (
-              <div style={{ padding: 16, textAlign: 'center', color: 'var(--border)', fontSize: 13, border: '1px solid var(--border)', borderRadius: 8 }}>No relations defined</div>
+              <div style={{ padding: 16, textAlign: 'center', color: 'var(--border)', fontSize: 13, border: '1px solid var(--border)', borderRadius: 8 }}>{t('no_relations')}</div>
             ) : (
               <div style={{ border: '1px solid var(--border)', borderRadius: 8, overflow: 'hidden' }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                   <thead><tr style={{ background: 'var(--bg-sidebar)', borderBottom: '1px solid var(--border)' }}>
-                    <th style={{ textAlign: 'left', padding: '6px 12px', fontSize: 11, fontWeight: 500, color: 'var(--text-light)' }}>Name</th>
-                    <th style={{ textAlign: 'left', padding: '6px 12px', fontSize: 11, fontWeight: 500, color: 'var(--text-light)' }}>Target</th>
-                    <th style={{ textAlign: 'left', padding: '6px 12px', fontSize: 11, fontWeight: 500, color: 'var(--text-light)' }}>Type</th>
+                    <th style={{ textAlign: 'left', padding: '6px 12px', fontSize: 11, fontWeight: 500, color: 'var(--text-light)' }}>{t('name_col')}</th>
+                    <th style={{ textAlign: 'left', padding: '6px 12px', fontSize: 11, fontWeight: 500, color: 'var(--text-light)' }}>{t('target_col')}</th>
+                    <th style={{ textAlign: 'left', padding: '6px 12px', fontSize: 11, fontWeight: 500, color: 'var(--text-light)' }}>{t('type')}</th>
                   </tr></thead>
                   <tbody>
                     {relationFields.map(f => {
@@ -364,8 +364,8 @@ export default function DataModelDetailPage() {
                             <code style={{ background: 'var(--primary-light)', padding: '1px 4px', borderRadius: 2 }}>{target}</code>
                           </td>
                           <td style={{ padding: '8px 12px' }}>
-                            <span style={{ color: '#ef4444', background: '#fef2f2', padding: '1px 8px', borderRadius: 10, fontSize: 11, fontWeight: 500 }}>
-                              {f.isNullable ? 'Belongs to one' : 'Has many'}
+                            <span style={{ color: 'var(--error-text)', background: 'var(--error-bg)', padding: '1px 8px', borderRadius: 10, fontSize: 11, fontWeight: 500 }}>
+                              {f.isNullable ? t('belongs_to_one') : t('has_many')}
                             </span>
                           </td>
                         </tr>
@@ -381,7 +381,7 @@ export default function DataModelDetailPage() {
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
             <div>
               <div style={{ fontSize: 14, fontWeight: 500, marginBottom: 2 }}>{t('fields')}</div>
-              <div style={{ fontSize: 12, color: 'var(--text-light)' }}>Customise the fields and their display order</div>
+              <div style={{ fontSize: 12, color: 'var(--text-light)' }}>{t('customize_fields_desc')}</div>
             </div>
             <button className="btn btn-primary" style={{ fontSize: 12, padding: '6px 12px' }} onClick={() => setViewMode('pick-type')}>{t('new_field')}</button>
           </div>
@@ -400,10 +400,10 @@ export default function DataModelDetailPage() {
           <div style={{ border: '1px solid var(--border)', borderRadius: 8, overflow: 'hidden' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead><tr style={{ background: 'var(--bg-sidebar)', borderBottom: '1px solid var(--border)' }}>
-                <th style={{ textAlign: 'left', padding: '8px 12px', fontSize: 11, fontWeight: 500, color: 'var(--text-light)' }}>Name</th>
-                <th style={{ textAlign: 'left', padding: '8px 12px', fontSize: 11, fontWeight: 500, color: 'var(--text-light)' }}>API Name</th>
-                <th style={{ textAlign: 'left', padding: '8px 12px', fontSize: 11, fontWeight: 500, color: 'var(--text-light)' }}>Type</th>
-                <th style={{ textAlign: 'left', padding: '8px 12px', fontSize: 11, fontWeight: 500, color: 'var(--text-light)' }}>Source</th>
+                <th style={{ textAlign: 'left', padding: '8px 12px', fontSize: 11, fontWeight: 500, color: 'var(--text-light)' }}>{t('name_col')}</th>
+                <th style={{ textAlign: 'left', padding: '8px 12px', fontSize: 11, fontWeight: 500, color: 'var(--text-light)' }}>{t('api_name_label')}</th>
+                <th style={{ textAlign: 'left', padding: '8px 12px', fontSize: 11, fontWeight: 500, color: 'var(--text-light)' }}>{t('type')}</th>
+                <th style={{ textAlign: 'left', padding: '8px 12px', fontSize: 11, fontWeight: 500, color: 'var(--text-light)' }}>{t('source')}</th>
                 <th style={{ width: 40 }}></th>
               </tr></thead>
               <tbody>
@@ -412,10 +412,10 @@ export default function DataModelDetailPage() {
                     <td style={{ padding: '8px 12px', fontSize: 13 }}>{f.label}</td>
                     <td style={{ padding: '8px 12px', fontSize: 12 }}><code style={{ background: 'var(--primary-light)', padding: '1px 4px', borderRadius: 2, color: 'var(--text)' }}>{f.name}</code></td>
                     <td style={{ padding: '8px 12px' }}>
-                      <span style={{ color: TYPE_COLORS[f.type] || '#888', background: (TYPE_COLORS[f.type] || '#888') + '15', padding: '1px 8px', borderRadius: 10, fontSize: 11, fontWeight: 500 }}>{f.type}</span>
+                      <span style={{ color: TYPE_COLORS[f.type] || 'var(--text-light)', background: 'var(--primary-light)', padding: '1px 8px', borderRadius: 10, fontSize: 11, fontWeight: 500 }}>{f.type}</span>
                     </td>
                     <td style={{ padding: '8px 12px', fontSize: 12 }}>
-                      {f.isCustom ? <span style={{ color: '#7c3aed' }}>{t('custom')}</span> : <span style={{ color: '#2563eb' }}>{t('managed')}</span>}
+                      {f.isCustom ? <span style={{ color: 'var(--purple-text)' }}>{t('custom')}</span> : <span style={{ color: 'var(--info-text)' }}>{t('managed')}</span>}
                     </td>
                     <td style={{ padding: '8px 12px' }}>
                       <IconPencil size={13} stroke={1.5} style={{ color: 'var(--border)' }} />
@@ -431,22 +431,22 @@ export default function DataModelDetailPage() {
       {/* SETTINGS TAB */}
       {activeTab === 'settings' && settings && (
         <div style={{ maxWidth: 500 }}>
-          <div style={{ fontSize: 14, fontWeight: 500, marginBottom: 16 }}>General</div>
+          <div style={{ fontSize: 14, fontWeight: 500, marginBottom: 16 }}>{t('general')}</div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
             <div>
-              <label style={{ fontSize: 12, color: 'var(--text-light)', display: 'block', marginBottom: 4 }}>Label (Singular)</label>
+              <label style={{ fontSize: 12, color: 'var(--text-light)', display: 'block', marginBottom: 4 }}>{t('label_singular')}</label>
               <input type="text" style={{ width: '100%', padding: '8px 12px', border: '1px solid var(--border)', borderRadius: 6, fontSize: 14, outline: 'none' }} value={settings.labelSingular} onChange={e => setSettings({ ...settings, labelSingular: e.target.value })} />
             </div>
             <div>
-              <label style={{ fontSize: 12, color: 'var(--text-light)', display: 'block', marginBottom: 4 }}>Label (Plural)</label>
+              <label style={{ fontSize: 12, color: 'var(--text-light)', display: 'block', marginBottom: 4 }}>{t('label_plural')}</label>
               <input type="text" style={{ width: '100%', padding: '8px 12px', border: '1px solid var(--border)', borderRadius: 6, fontSize: 14, outline: 'none' }} value={settings.labelPlural} onChange={e => setSettings({ ...settings, labelPlural: e.target.value })} />
             </div>
             <div>
-              <label style={{ fontSize: 12, color: 'var(--text-light)', display: 'block', marginBottom: 4 }}>Description</label>
-              <input type="text" style={{ width: '100%', padding: '8px 12px', border: '1px solid var(--border)', borderRadius: 6, fontSize: 14, outline: 'none' }} value={settings.description} onChange={e => setSettings({ ...settings, description: e.target.value })} placeholder="Describe this object..." />
+              <label style={{ fontSize: 12, color: 'var(--text-light)', display: 'block', marginBottom: 4 }}>{t('description')}</label>
+              <input type="text" style={{ width: '100%', padding: '8px 12px', border: '1px solid var(--border)', borderRadius: 6, fontSize: 14, outline: 'none' }} value={settings.description} onChange={e => setSettings({ ...settings, description: e.target.value })} placeholder={t('describe_object')} />
             </div>
             <div>
-              <label style={{ fontSize: 12, color: 'var(--text-light)', display: 'block', marginBottom: 4 }}>API Name (read-only)</label>
+              <label style={{ fontSize: 12, color: 'var(--text-light)', display: 'block', marginBottom: 4 }}>{t('api_name_readonly')}</label>
               <input type="text" style={{ width: '100%', padding: '8px 12px', border: '1px solid var(--border)', borderRadius: 6, fontSize: 14, outline: 'none', opacity: 0.5 }} value={obj.nameSingular} disabled />
             </div>
           </div>
@@ -459,11 +459,11 @@ export default function DataModelDetailPage() {
 
           {/* Danger zone */}
           <div style={{ marginTop: 32, paddingTop: 20, borderTop: '1px solid var(--border)' }}>
-            <div style={{ fontSize: 14, fontWeight: 500, marginBottom: 4, color: '#dc2626' }}>{t('danger_zone')}</div>
+            <div style={{ fontSize: 14, fontWeight: 500, marginBottom: 4, color: 'var(--danger)' }}>{t('danger_zone')}</div>
             <p style={{ fontSize: 12, color: 'var(--text-light)', marginBottom: 12 }}>
               {obj.isCustom
-                ? 'Deleting this object will permanently remove the database table and all records.'
-                : 'Standard objects cannot be deleted. You can deactivate them or remove custom fields.'}
+                ? t('delete_object_warning')
+                : t('delete_standard_warning')}
             </p>
             <button className="btn btn-danger" style={{ fontSize: 12 }} onClick={handleDeleteObject} disabled={!obj.isCustom}>
               <IconTrash size={14} stroke={1.5} /> {t('delete_object')}

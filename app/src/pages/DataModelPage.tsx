@@ -101,10 +101,10 @@ export default function DataModelPage() {
       {showAdd && (
         <div className="modal-overlay" onClick={() => setShowAdd(false)}>
           <div className="modal" onClick={e => e.stopPropagation()} style={{ maxWidth: 420 }}>
-            <h3 style={{ marginBottom: 16 }}>Create New Object</h3>
+            <h3 style={{ marginBottom: 16 }}>{t('create_new_object')}</h3>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               <div>
-                <label style={{ fontSize: 12, color: 'var(--text-light)', display: 'block', marginBottom: 4 }}>Label (Singular)</label>
+                <label style={{ fontSize: 12, color: 'var(--text-light)', display: 'block', marginBottom: 4 }}>{t('label_singular')}</label>
                 <input className="input" value={newObj.labelSingular} onChange={e => {
                   const label = e.target.value
                   const name = label.toLowerCase().replace(/\s+/g, '_')
@@ -112,7 +112,7 @@ export default function DataModelPage() {
                 }} placeholder="e.g. Invoice" />
               </div>
               <div>
-                <label style={{ fontSize: 12, color: 'var(--text-light)', display: 'block', marginBottom: 4 }}>Label (Plural)</label>
+                <label style={{ fontSize: 12, color: 'var(--text-light)', display: 'block', marginBottom: 4 }}>{t('label_plural')}</label>
                 <input className="input" value={newObj.labelPlural} onChange={e => {
                   const label = e.target.value
                   const name = label.toLowerCase().replace(/\s+/g, '_')
@@ -120,11 +120,11 @@ export default function DataModelPage() {
                 }} placeholder="e.g. Invoices" />
               </div>
               <div>
-                <label style={{ fontSize: 12, color: 'var(--text-light)', display: 'block', marginBottom: 4 }}>API Name (Singular)</label>
+                <label style={{ fontSize: 12, color: 'var(--text-light)', display: 'block', marginBottom: 4 }}>{t('api_name_singular')}</label>
                 <input className="input" value={newObj.nameSingular} onChange={e => setNewObj({ ...newObj, nameSingular: e.target.value })} placeholder="e.g. invoice" />
               </div>
               <div>
-                <label style={{ fontSize: 12, color: 'var(--text-light)', display: 'block', marginBottom: 4 }}>API Name (Plural)</label>
+                <label style={{ fontSize: 12, color: 'var(--text-light)', display: 'block', marginBottom: 4 }}>{t('api_name_plural')}</label>
                 <input className="input" value={newObj.namePlural} onChange={e => setNewObj({ ...newObj, namePlural: e.target.value })} placeholder="e.g. invoices" />
               </div>
             </div>
@@ -156,9 +156,9 @@ export default function DataModelPage() {
         <table style={{ width: '100%', borderCollapse: 'collapse' }}>
           <thead>
             <tr style={{ background: 'var(--bg-sidebar)', borderBottom: '1px solid var(--border)' }}>
-              <th style={{ textAlign: 'left', padding: '8px 12px', fontSize: 12, fontWeight: 500, color: 'var(--text-light)' }}>Name</th>
-              <th style={{ textAlign: 'left', padding: '8px 12px', fontSize: 12, fontWeight: 500, color: 'var(--text-light)' }}>App</th>
-              <th style={{ textAlign: 'left', padding: '8px 12px', fontSize: 12, fontWeight: 500, color: 'var(--text-light)' }}>Fields</th>
+              <th style={{ textAlign: 'left', padding: '8px 12px', fontSize: 12, fontWeight: 500, color: 'var(--text-light)' }}>{t('name_col')}</th>
+              <th style={{ textAlign: 'left', padding: '8px 12px', fontSize: 12, fontWeight: 500, color: 'var(--text-light)' }}>{t('app_col')}</th>
+              <th style={{ textAlign: 'left', padding: '8px 12px', fontSize: 12, fontWeight: 500, color: 'var(--text-light)' }}>{t('fields_col')}</th>
               <th style={{ textAlign: 'left', padding: '8px 12px', fontSize: 12, fontWeight: 500, color: 'var(--text-light)' }}></th>
             </tr>
           </thead>
@@ -176,11 +176,11 @@ export default function DataModelPage() {
                 </td>
                 <td style={{ padding: '10px 12px', fontSize: 12 }}>
                   <span style={{
-                    background: obj.moduleName ? '#dbeafe' : '#f3e8ff',
-                    color: obj.moduleName ? '#2563eb' : '#7c3aed',
+                    background: obj.moduleName ? 'var(--info-bg)' : 'var(--purple-bg)',
+                    color: obj.moduleName ? 'var(--info-text)' : 'var(--purple-text)',
                     padding: '1px 6px', borderRadius: 3, fontSize: 11, fontWeight: 500
                   }}>
-                    {obj.moduleName || 'Custom'}
+                    {obj.moduleName || t('custom')}
                   </span>
                 </td>
                 <td style={{ padding: '10px 12px', fontSize: 13, color: 'var(--text)' }}>{obj.fields.edges.length}</td>
