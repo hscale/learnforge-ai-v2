@@ -120,6 +120,10 @@ var authRoutes = map[string]bool{
 	"currentUser":                   true,
 	"currentWorkspace":              true,
 	"currentWorkspaceMember":        true,
+	"inviteMember":                  true,
+	"removeMember":                  true,
+	"updateMemberRole":              true,
+	"listWorkspaceMembers":          true,
 }
 
 func (h *Handler) execute(ctx context.Context, req *Request) (interface{}, error) {
@@ -168,6 +172,14 @@ func (h *Handler) executeAuth(ctx context.Context, op string, vars map[string]in
 		return h.resolveCurrentWorkspace(ctx)
 	case "currentWorkspaceMember":
 		return h.resolveCurrentWorkspaceMember(ctx)
+	case "inviteMember":
+		return h.resolveInviteMember(ctx, vars)
+	case "removeMember":
+		return h.resolveRemoveMember(ctx, vars)
+	case "updateMemberRole":
+		return h.resolveUpdateMemberRole(ctx, vars)
+	case "listWorkspaceMembers":
+		return h.resolveListWorkspaceMembers(ctx)
 	default:
 		return nil, fmt.Errorf("unknown auth operation: %s", op)
 	}
@@ -199,6 +211,17 @@ func (h *Handler) executeEntity(ctx context.Context, op string, vars map[string]
 	action, objectName := parseEntityOp(op, pluralMap, singularSet)
 	if objectName == "" {
 		return nil, fmt.Errorf("unknown operation: %s", op)
+	}
+
+	// Permission enforcement based on role
+	role := auth.RoleFromCtx(ctx)
+	if isMutationAction(action) {
+		if role == "viewer" {
+			return nil, fmt.Errorf("permission denied: viewers cannot modify records")
+		}
+		if isDeleteAction(action) && role == "editor" {
+			return nil, fmt.Errorf("permission denied: editors cannot delete records")
+		}
 	}
 
 	switch action {
@@ -288,6 +311,20 @@ func (ol *objectCacheLookup) load(ctx context.Context, wsID uuid.UUID) (map[stri
 	}
 
 	return pluralMap, singularSet, rows.Err()
+}
+
+// Permission helpers
+
+func isMutationAction(action string) bool {
+	switch action {
+	case "create", "update", "delete", "destroy", "restore":
+		return true
+	}
+	return false
+}
+
+func isDeleteAction(action string) bool {
+	return action == "delete" || action == "destroy"
 }
 
 // Helpers shared across handler files

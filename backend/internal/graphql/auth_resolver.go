@@ -200,3 +200,192 @@ func (h *Handler) resolveCurrentWorkspaceMember(ctx context.Context) (interface{
 		},
 	}, nil
 }
+
+// =========================================================================
+// Workspace Member Management
+// =========================================================================
+
+func (h *Handler) resolveInviteMember(ctx context.Context, vars map[string]interface{}) (interface{}, error) {
+	wsIDStr := auth.WorkspaceIDFromCtx(ctx)
+	userIDStr := auth.UserIDFromCtx(ctx)
+	if wsIDStr == "" || userIDStr == "" {
+		return nil, fmt.Errorf("authentication required")
+	}
+	wsID, err := uuid.Parse(wsIDStr)
+	if err != nil {
+		return nil, fmt.Errorf("invalid workspace ID")
+	}
+	userID, err := uuid.Parse(userIDStr)
+	if err != nil {
+		return nil, fmt.Errorf("invalid user ID")
+	}
+
+	email, _ := vars["email"].(string)
+	if email == "" {
+		return nil, fmt.Errorf("email is required")
+	}
+	role, _ := vars["role"].(string)
+	if role == "" {
+		role = "member"
+	}
+
+	validRoles := map[string]bool{"admin": true, "editor": true, "viewer": true, "member": true}
+	if !validRoles[role] {
+		return nil, fmt.Errorf("invalid role: %s", role)
+	}
+
+	id := uuid.New()
+	_, err = h.pool.Exec(ctx, `
+		INSERT INTO core.workspace_invitation (id, workspace_id, email, role, invited_by)
+		VALUES ($1, $2, $3, $4, $5)
+	`, id, wsID, email, role, userID)
+	if err != nil {
+		return nil, fmt.Errorf("invite member: %w", err)
+	}
+
+	return map[string]interface{}{
+		"inviteMember": map[string]interface{}{
+			"id":     id,
+			"email":  email,
+			"role":   role,
+			"status": "PENDING",
+		},
+	}, nil
+}
+
+func (h *Handler) resolveRemoveMember(ctx context.Context, vars map[string]interface{}) (interface{}, error) {
+	wsIDStr := auth.WorkspaceIDFromCtx(ctx)
+	if wsIDStr == "" {
+		return nil, fmt.Errorf("authentication required")
+	}
+	wsID, err := uuid.Parse(wsIDStr)
+	if err != nil {
+		return nil, fmt.Errorf("invalid workspace ID")
+	}
+
+	memberIDStr, _ := vars["memberId"].(string)
+	if memberIDStr == "" {
+		return nil, fmt.Errorf("memberId is required")
+	}
+	memberID, err := uuid.Parse(memberIDStr)
+	if err != nil {
+		return nil, fmt.Errorf("invalid member ID")
+	}
+
+	_, err = h.pool.Exec(ctx, `
+		UPDATE core.user_workspace SET deleted_at = now(), updated_at = now()
+		WHERE id = $1 AND workspace_id = $2 AND deleted_at IS NULL
+	`, memberID, wsID)
+	if err != nil {
+		return nil, fmt.Errorf("remove member: %w", err)
+	}
+
+	return map[string]interface{}{
+		"removeMember": map[string]interface{}{
+			"success": true,
+		},
+	}, nil
+}
+
+func (h *Handler) resolveUpdateMemberRole(ctx context.Context, vars map[string]interface{}) (interface{}, error) {
+	wsIDStr := auth.WorkspaceIDFromCtx(ctx)
+	if wsIDStr == "" {
+		return nil, fmt.Errorf("authentication required")
+	}
+	wsID, err := uuid.Parse(wsIDStr)
+	if err != nil {
+		return nil, fmt.Errorf("invalid workspace ID")
+	}
+
+	memberIDStr, _ := vars["memberId"].(string)
+	if memberIDStr == "" {
+		return nil, fmt.Errorf("memberId is required")
+	}
+	memberID, err := uuid.Parse(memberIDStr)
+	if err != nil {
+		return nil, fmt.Errorf("invalid member ID")
+	}
+
+	role, _ := vars["role"].(string)
+	validRoles := map[string]bool{"admin": true, "editor": true, "viewer": true, "member": true}
+	if !validRoles[role] {
+		return nil, fmt.Errorf("invalid role: %s", role)
+	}
+
+	_, err = h.pool.Exec(ctx, `
+		UPDATE core.user_workspace SET role = $1, updated_at = now()
+		WHERE id = $2 AND workspace_id = $3 AND deleted_at IS NULL
+	`, role, memberID, wsID)
+	if err != nil {
+		return nil, fmt.Errorf("update member role: %w", err)
+	}
+
+	return map[string]interface{}{
+		"updateMemberRole": map[string]interface{}{
+			"id":   memberID,
+			"role": role,
+		},
+	}, nil
+}
+
+func (h *Handler) resolveListWorkspaceMembers(ctx context.Context) (interface{}, error) {
+	wsIDStr := auth.WorkspaceIDFromCtx(ctx)
+	if wsIDStr == "" {
+		return nil, fmt.Errorf("authentication required")
+	}
+	wsID, err := uuid.Parse(wsIDStr)
+	if err != nil {
+		return nil, fmt.Errorf("invalid workspace ID")
+	}
+
+	rows, err := h.pool.Query(ctx, `
+		SELECT uw.id, uw.user_id, uw.role, uw.locale, uw.avatar_url,
+		       uw.name_first_name, uw.name_last_name, uw.created_at, uw.updated_at,
+		       u.email
+		FROM core.user_workspace uw
+		JOIN core."user" u ON u.id = uw.user_id
+		WHERE uw.workspace_id = $1 AND uw.deleted_at IS NULL AND u.deleted_at IS NULL
+		ORDER BY uw.created_at
+	`, wsID)
+	if err != nil {
+		return nil, fmt.Errorf("list members: %w", err)
+	}
+	defer rows.Close()
+
+	var members []map[string]interface{}
+	for rows.Next() {
+		var (
+			id                          uuid.UUID
+			userID                      uuid.UUID
+			role, locale                string
+			avatarUrl                   *string
+			nameFirst, nameLast, email  *string
+			createdAt, updatedAt        interface{}
+		)
+		if err := rows.Scan(&id, &userID, &role, &locale, &avatarUrl, &nameFirst, &nameLast, &createdAt, &updatedAt, &email); err != nil {
+			return nil, fmt.Errorf("scan member: %w", err)
+		}
+		members = append(members, map[string]interface{}{
+			"id":     id,
+			"userId": userID,
+			"email":  email,
+			"name": map[string]interface{}{
+				"firstName": strOr(nameFirst, ""),
+				"lastName":  strOr(nameLast, ""),
+			},
+			"role":      role,
+			"locale":    locale,
+			"avatarUrl": avatarUrl,
+			"createdAt": createdAt,
+			"updatedAt": updatedAt,
+		})
+	}
+
+	if members == nil {
+		members = []map[string]interface{}{}
+	}
+
+	return map[string]interface{}{
+		"listWorkspaceMembers": members,
+	}, nil
+}

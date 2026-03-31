@@ -14,6 +14,8 @@ import WorkflowEditorPage from './pages/WorkflowEditorPage'
 import CommandPalette from './components/CommandPalette'
 import Layout from './components/Layout'
 import SettingsLayout from './components/SettingsLayout'
+import SettingsModulesPage from './pages/SettingsModulesPage'
+import SettingsMembersPageNew from './pages/SettingsMembersPage'
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated } = useAuth()
@@ -88,73 +90,6 @@ function SettingsGeneralPage() {
           <div className="settings-field-value">{user?.email || '—'}</div>
         </div>
       </div>
-    </div>
-  )
-}
-
-function SettingsMembersPage() {
-  const { t } = useLocale()
-  const [members, setMembers] = useState<any[]>([])
-  const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:9090'
-    const tokens = localStorage.getItem('bpms_tokens')
-    if (!tokens) return
-    let token = ''
-    try { token = JSON.parse(tokens).accessToken?.token || '' } catch { return }
-    fetch(`${API_URL}/graphql`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ query: '{ member { edges { node { id name email role status } } } }' }),
-    })
-      .then(r => r.json())
-      .then(d => {
-        const edges = d?.data?.member?.edges || []
-        setMembers(edges.map((e: any) => e.node))
-        // If response is a single object (not edges), handle that too
-        if (!edges.length && d?.data?.member?.id) {
-          setMembers([d.data.member])
-        }
-        setLoading(false)
-      })
-      .catch(() => setLoading(false))
-  }, [])
-
-  return (
-    <div>
-      <h2 style={{ fontSize: 20, fontWeight: 600, marginBottom: 16 }}>{t('members_title')}</h2>
-      <p style={{ color: 'var(--text-light)', fontSize: 13, marginBottom: 20 }}>{t('team_members_desc')}</p>
-      {loading ? (
-        <div style={{ color: 'var(--text-light)', fontSize: 13 }}>{t('loading_members')}</div>
-      ) : members.length === 0 ? (
-        <div style={{ color: 'var(--text-light)', fontSize: 13 }}>{t('no_members_found')}</div>
-      ) : (
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
-          <thead>
-            <tr style={{ borderBottom: '1px solid var(--border)', textAlign: 'left' }}>
-              <th style={{ padding: '8px 12px', color: 'var(--text-light)', fontWeight: 500 }}>{t('name_col')}</th>
-              <th style={{ padding: '8px 12px', color: 'var(--text-light)', fontWeight: 500 }}>{t('email_col')}</th>
-              <th style={{ padding: '8px 12px', color: 'var(--text-light)', fontWeight: 500 }}>{t('role_col')}</th>
-              <th style={{ padding: '8px 12px', color: 'var(--text-light)', fontWeight: 500 }}>{t('status_col')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {members.map(m => (
-              <tr key={m.id} style={{ borderBottom: '1px solid var(--border)' }}>
-                <td style={{ padding: '8px 12px' }}>{m.name || '—'}</td>
-                <td style={{ padding: '8px 12px', color: 'var(--text-light)' }}>{m.email || '—'}</td>
-                <td style={{ padding: '8px 12px' }}>
-                  <span style={{ background: 'var(--primary-light)', color: 'var(--primary)', padding: '2px 8px', borderRadius: 4, fontSize: 11 }}>{m.role || 'member'}</span>
-                </td>
-                <td style={{ padding: '8px 12px' }}>
-                  <span style={{ background: m.status === 'ACTIVE' ? 'var(--success-bg)' : 'var(--neutral-bg)', color: m.status === 'ACTIVE' ? 'var(--success-text)' : 'var(--neutral-text)', padding: '2px 8px', borderRadius: 4, fontSize: 11 }}>{m.status || '—'}</span>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
     </div>
   )
 }
@@ -245,7 +180,8 @@ export default function App() {
         <Route path="general" element={<SettingsGeneralPage />} />
         <Route path="data-model" element={<DataModelPage />} />
         <Route path="data-model/:objectName" element={<DataModelDetailPage />} />
-        <Route path="members" element={<SettingsMembersPage />} />
+        <Route path="members" element={<SettingsMembersPageNew />} />
+        <Route path="modules" element={<SettingsModulesPage />} />
         <Route path="apis" element={<SettingsApisPage />} />
       </Route>
 
