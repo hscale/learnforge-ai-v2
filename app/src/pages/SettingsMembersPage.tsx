@@ -40,13 +40,23 @@ export default function SettingsMembersPage() {
 
   const fetchMembers = useCallback(async () => {
     try {
-      const data = await apiFetch('{ member { edges { node { id name email role status createdAt avatarUrl } } } }')
-      const edges = data?.data?.member?.edges || []
-      let mems = edges.map((e: { node: Member }) => e.node)
-      // If response is a single object (not edges), handle that too
-      if (!mems.length && data?.data?.member?.id) {
-        mems = [data.data.member]
-      }
+      const data = await apiFetch('{ listWorkspaceMembers { id email role locale avatarUrl createdAt updatedAt name { firstName lastName } } }')
+      const raw = data?.data?.listWorkspaceMembers || []
+      const mems: Member[] = raw.map((m: Record<string, unknown>) => {
+        const nameObj = m.name as { firstName?: string; lastName?: string } | null
+        const fullName = nameObj
+          ? [nameObj.firstName, nameObj.lastName].filter(Boolean).join(' ')
+          : ''
+        return {
+          id: m.id as string,
+          name: fullName,
+          email: m.email as string,
+          role: (m.role as string) || 'member',
+          status: 'ACTIVE',
+          createdAt: m.createdAt as string | undefined,
+          avatarUrl: m.avatarUrl as string | undefined,
+        }
+      })
       setMembers(mems)
     } catch { /* ignore */ }
     setLoading(false)

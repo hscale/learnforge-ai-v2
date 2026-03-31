@@ -134,6 +134,10 @@ func (h *MetadataHandler) resolveDeactivateModule(ctx context.Context, wsID uuid
 	if err != nil {
 		return nil, err
 	}
+	// Also update module_installation.is_active
+	h.meta.Pool().Exec(ctx,
+		`UPDATE metadata.module_installation SET is_active = false, updated_at = now() WHERE workspace_id = $1 AND module_name = $2`,
+		wsID, moduleName)
 	// Bump metadata version
 	h.meta.Pool().Exec(ctx, "UPDATE core.workspace SET metadata_version = metadata_version + 1, updated_at = now() WHERE id = $1", wsID)
 	return map[string]interface{}{"deactivateModule": map[string]interface{}{"success": true}}, nil
@@ -150,6 +154,10 @@ func (h *MetadataHandler) resolveReactivateModule(ctx context.Context, wsID uuid
 	if err != nil {
 		return nil, err
 	}
+	// Also update module_installation.is_active
+	h.meta.Pool().Exec(ctx,
+		`UPDATE metadata.module_installation SET is_active = true, updated_at = now() WHERE workspace_id = $1 AND module_name = $2`,
+		wsID, moduleName)
 	// Bump metadata version
 	h.meta.Pool().Exec(ctx, "UPDATE core.workspace SET metadata_version = metadata_version + 1, updated_at = now() WHERE id = $1", wsID)
 	return map[string]interface{}{"reactivateModule": map[string]interface{}{"success": true}}, nil
@@ -158,45 +166,34 @@ func (h *MetadataHandler) resolveReactivateModule(ctx context.Context, wsID uuid
 func (h *MetadataHandler) resolveAvailableModules(ctx context.Context, wsID uuid.UUID) (interface{}, error) {
 	allModules := []string{"crm", "hrm", "project", "finance", "inventory", "document", "helpdesk", "procurement", "marketing"}
 
-	// Get installed modules
-	installedSet := make(map[string]bool)
+	// Get installed modules with their is_active status from module_installation
+	type moduleStatus struct {
+		isActive bool
+	}
+	installedMap := make(map[string]moduleStatus)
 	rows, err := h.meta.Pool().Query(ctx,
-		`SELECT module_name FROM metadata.module_installation WHERE workspace_id = $1`, wsID)
+		`SELECT module_name, is_active FROM metadata.module_installation WHERE workspace_id = $1`, wsID)
 	if err != nil {
 		return nil, fmt.Errorf("query installed modules: %w", err)
 	}
 	defer rows.Close()
 	for rows.Next() {
 		var name string
-		if err := rows.Scan(&name); err != nil {
+		var isActive bool
+		if err := rows.Scan(&name, &isActive); err != nil {
 			return nil, err
 		}
-		installedSet[name] = true
-	}
-
-	// Get deactivated modules (installed but is_active=false)
-	deactivatedSet := make(map[string]bool)
-	deactivatedRows, err := h.meta.Pool().Query(ctx,
-		`SELECT DISTINCT module_name FROM metadata.object_metadata WHERE workspace_id = $1 AND is_active = false AND module_name IS NOT NULL`, wsID)
-	if err != nil {
-		return nil, fmt.Errorf("query deactivated modules: %w", err)
-	}
-	defer deactivatedRows.Close()
-	for deactivatedRows.Next() {
-		var name string
-		if err := deactivatedRows.Scan(&name); err != nil {
-			return nil, err
-		}
-		deactivatedSet[name] = true
+		installedMap[name] = moduleStatus{isActive: isActive}
 	}
 
 	// Build result array with status for each module
 	modules := make([]map[string]interface{}, len(allModules))
 	for i, name := range allModules {
 		status := "available"
-		if installedSet[name] {
-			status = "installed"
-			if deactivatedSet[name] {
+		if ms, ok := installedMap[name]; ok {
+			if ms.isActive {
+				status = "installed"
+			} else {
 				status = "deactivated"
 			}
 		}

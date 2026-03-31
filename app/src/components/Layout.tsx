@@ -93,6 +93,15 @@ function getIcon(iconName: string | null): React.ComponentType<{ size?: number; 
   return IconDatabase
 }
 
+const BREADCRUMB_LABELS: Record<string, string> = {
+  'settings': 'Settings',
+  'data-model': 'Data Model',
+  'apis': 'APIs & Webhooks',
+  'crm': 'Dashboard',
+  'objects': 'Objects',
+  'workflows': 'Workflows',
+}
+
 // Convert camelCase to snake_case for i18n key lookup
 function camelToSnakeKey(s: string): string {
   return s.replace(/([A-Z])/g, '_$1').toLowerCase().replace(/^_/, '')
@@ -182,7 +191,7 @@ export default function Layout({ children }: { children: ReactNode }) {
     } else if (part === 'new') {
       breadcrumbSegments.push({ label: t('new_item'), path: accPath })
     } else {
-      const label = part.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
+      const label = BREADCRUMB_LABELS[part] || part.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
       breadcrumbSegments.push({ label, path: accPath })
     }
   }

@@ -253,11 +253,26 @@ export default function EditableCell({ value, fieldType = 'TEXT', fieldName, opt
     )
   }
 
-  // RELATION (UUID) -> show truncated ID
+  // RELATION (UUID) -> show link icon + truncated ID
   if ((nt === 'RELATION' || nt === 'UUID') && !empty) {
+    const isRelationId = fieldName && /Id$/.test(fieldName)
     return (
-      <span className="cell-display cell-relation">
-        {strValue.length > 8 ? strValue.slice(0, 8) + '\u2026' : strValue}
+      <span className="cell-display cell-relation-id">
+        {isRelationId ? (
+          <><span className="cell-relation-icon" title={strValue}>&#x1F517;</span>{strValue.slice(0, 6)}</>
+        ) : (
+          strValue.length > 8 ? strValue.slice(0, 8) + '\u2026' : strValue
+        )}
+        {pencilIcon}
+      </span>
+    )
+  }
+
+  // RELATION (UUID) empty -> dash
+  if ((nt === 'RELATION' || nt === 'UUID') && empty) {
+    return (
+      <span className="cell-display cell-relation-id">
+        <span style={{ color: 'var(--border)' }}>&mdash;</span>
         {pencilIcon}
       </span>
     )
