@@ -99,7 +99,7 @@ export default function CommandPalette() {
         allResults.push({
           id: `nav-${obj.namePlural}`,
           label: obj.labelPlural,
-          subtitle: 'Go to list',
+          subtitle: t('go_to_list'),
           singular: obj.nameSingular,
           type: 'navigation',
         })
@@ -146,7 +146,7 @@ export default function CommandPalette() {
     setResults(allResults.slice(0, 20))
     setSelectedIdx(0)
     setLoading(false)
-  }, [objects])
+  }, [objects, t])
 
   // Debounced search
   useEffect(() => {
@@ -201,7 +201,7 @@ export default function CommandPalette() {
           <kbd className="command-kbd">ESC</kbd>
         </div>
 
-        {loading && <div className="command-loading">Searching...</div>}
+        {loading && <div className="command-loading">{t('searching')}</div>}
 
         {results.length > 0 && (
           <div className="command-results">
@@ -223,7 +223,7 @@ export default function CommandPalette() {
         )}
 
         {!loading && query.trim() && results.length === 0 && (
-          <div className="command-empty">No results found</div>
+          <div className="command-empty">{t('no_results')}</div>
         )}
       </div>
     </div>

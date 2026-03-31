@@ -21,14 +21,14 @@ interface Props {
   onSortChange: (sort: SortCondition | null) => void
 }
 
-const OPERATORS = [
-  { value: 'eq', label: 'equals' },
-  { value: 'neq', label: 'not equals' },
-  { value: 'like', label: 'contains' },
-  { value: 'gt', label: 'greater than' },
-  { value: 'lt', label: 'less than' },
-  { value: 'gte', label: '>=' },
-  { value: 'lte', label: '<=' },
+const OPERATOR_KEYS: { value: string; key: string }[] = [
+  { value: 'eq', key: 'op_equals' },
+  { value: 'neq', key: 'op_not_equals' },
+  { value: 'like', key: 'op_contains' },
+  { value: 'gt', key: 'op_greater' },
+  { value: 'lt', key: 'op_less' },
+  { value: 'gte', key: 'op_gte' },
+  { value: 'lte', key: 'op_lte' },
 ]
 
 function snakeToLabel(s: string): string {
@@ -37,6 +37,8 @@ function snakeToLabel(s: string): string {
 
 export default function FilterBar({ columns, filters, sort, onFiltersChange, onSortChange }: Props) {
   const { t } = useLocale()
+
+  const OPERATORS = OPERATOR_KEYS.map(o => ({ value: o.value, label: t(o.key) }))
   const [showFilterMenu, setShowFilterMenu] = useState(false)
   const [showSortMenu, setShowSortMenu] = useState(false)
   const filterRef = useRef<HTMLDivElement>(null)
@@ -95,12 +97,12 @@ export default function FilterBar({ columns, filters, sort, onFiltersChange, onS
                 </select>
                 <input
                   type="text"
-                  placeholder="Value..."
+                  placeholder={t('filter_value')}
                   value={draftValue}
                   onChange={e => setDraftValue(e.target.value)}
                   onKeyDown={e => { if (e.key === 'Enter') addFilter() }}
                 />
-                <button className="btn btn-primary btn-sm" onClick={addFilter}>Add</button>
+                <button className="btn btn-primary btn-sm" onClick={addFilter}>{t('add_btn')}</button>
               </div>
             </div>
           )}
@@ -119,17 +121,17 @@ export default function FilterBar({ columns, filters, sort, onFiltersChange, onS
                     <button
                       className={`btn btn-ghost btn-xs${sort?.field === c && sort.direction === 'AscNullsLast' ? ' active' : ''}`}
                       onClick={() => setSort(c, 'AscNullsLast')}
-                    >Asc</button>
+                    >{t('ascending')}</button>
                     <button
                       className={`btn btn-ghost btn-xs${sort?.field === c && sort.direction === 'DescNullsLast' ? ' active' : ''}`}
                       onClick={() => setSort(c, 'DescNullsLast')}
-                    >Desc</button>
+                    >{t('descending')}</button>
                   </div>
                 </div>
               ))}
               {sort && (
                 <button className="btn btn-ghost btn-sm sort-clear" onClick={() => { onSortChange(null); setShowSortMenu(false) }}>
-                  Clear sort
+                  {t('clear_sort')}
                 </button>
               )}
             </div>
@@ -147,7 +149,7 @@ export default function FilterBar({ columns, filters, sort, onFiltersChange, onS
           ))}
           {sort && (
             <span className="filter-chip sort-chip">
-              Sort: {snakeToLabel(sort.field)} {sort.direction === 'AscNullsLast' ? 'Asc' : 'Desc'}
+              {t('sort')}: {snakeToLabel(sort.field)} {sort.direction === 'AscNullsLast' ? t('ascending') : t('descending')}
               <button className="chip-remove" onClick={() => onSortChange(null)}><IconX size={12} /></button>
             </span>
           )}

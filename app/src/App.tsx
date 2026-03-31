@@ -1,5 +1,7 @@
+import { useState, useEffect } from 'react'
 import { Routes, Route, Navigate } from 'react-router-dom'
 import { useAuth } from './hooks/useAuth'
+import { useLocale } from './hooks/useLocale'
 import LoginPage from './pages/LoginPage'
 import SignupPage from './pages/SignupPage'
 import CrmDashboard from './pages/CrmDashboard'
@@ -26,18 +28,24 @@ function GuestRoute({ children }: { children: React.ReactNode }) {
 }
 
 function SettingsProfilePage() {
+  const { user } = useAuth()
+  const { t } = useLocale()
   return (
     <div style={{ maxWidth: 500 }}>
-      <h2 style={{ fontSize: 20, fontWeight: 600, marginBottom: 16 }}>Profile</h2>
-      <p style={{ color: 'var(--text-light)', fontSize: 13 }}>Manage your personal profile settings.</p>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 16, marginTop: 20 }}>
+      <h2 style={{ fontSize: 20, fontWeight: 600, marginBottom: 16 }}>{t('profile_title')}</h2>
+      <p style={{ color: 'var(--text-light)', fontSize: 13, marginBottom: 20 }}>{t('profile_description')}</p>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
         <div>
-          <div style={{ fontSize: 12, color: 'var(--text-light)', marginBottom: 4 }}>Display Name</div>
-          <input type="text" style={{ width: '100%', padding: '8px 12px', border: '1px solid var(--border)', borderRadius: 6, fontSize: 14, outline: 'none' }} placeholder="Your name" />
+          <div style={{ fontSize: 12, color: 'var(--text-light)', marginBottom: 4 }}>{t('first_name_label')}</div>
+          <div className="settings-field-value">{user?.firstName || '—'}</div>
         </div>
         <div>
-          <div style={{ fontSize: 12, color: 'var(--text-light)', marginBottom: 4 }}>Email</div>
-          <input type="email" style={{ width: '100%', padding: '8px 12px', border: '1px solid var(--border)', borderRadius: 6, fontSize: 14, outline: 'none' }} placeholder="your@email.com" />
+          <div style={{ fontSize: 12, color: 'var(--text-light)', marginBottom: 4 }}>{t('last_name_label')}</div>
+          <div className="settings-field-value">{user?.lastName || '—'}</div>
+        </div>
+        <div>
+          <div style={{ fontSize: 12, color: 'var(--text-light)', marginBottom: 4 }}>{t('email_label')}</div>
+          <div className="settings-field-value">{user?.email || '—'}</div>
         </div>
       </div>
     </div>
@@ -45,24 +53,145 @@ function SettingsProfilePage() {
 }
 
 function SettingsGeneralPage() {
+  const { user } = useAuth()
+  const { t } = useLocale()
+  const [wsName, setWsName] = useState('')
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:9090'
+    const tokens = localStorage.getItem('bpms_tokens')
+    if (!tokens) return
+    let token = ''
+    try { token = JSON.parse(tokens).accessToken?.token || '' } catch { return }
+    fetch(`${API_URL}/graphql`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ query: '{ currentWorkspace { id displayName } }' }),
+    })
+      .then(r => r.json())
+      .then(d => { setWsName(d?.data?.currentWorkspace?.displayName || ''); setLoading(false) })
+      .catch(() => setLoading(false))
+  }, [])
+
   return (
     <div style={{ maxWidth: 500 }}>
-      <h2 style={{ fontSize: 20, fontWeight: 600, marginBottom: 16 }}>General</h2>
-      <p style={{ color: 'var(--text-light)', fontSize: 13 }}>Workspace-level settings.</p>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 16, marginTop: 20 }}>
+      <h2 style={{ fontSize: 20, fontWeight: 600, marginBottom: 16 }}>{t('general_title')}</h2>
+      <p style={{ color: 'var(--text-light)', fontSize: 13, marginBottom: 20 }}>{t('workspace_info')}</p>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
         <div>
-          <div style={{ fontSize: 12, color: 'var(--text-light)', marginBottom: 4 }}>Workspace Name</div>
-          <input type="text" style={{ width: '100%', padding: '8px 12px', border: '1px solid var(--border)', borderRadius: 6, fontSize: 14, outline: 'none' }} placeholder="My Workspace" />
+          <div style={{ fontSize: 12, color: 'var(--text-light)', marginBottom: 4 }}>{t('workspace_name_label')}</div>
+          <div className="settings-field-value">{loading ? t('loading') : wsName || '—'}</div>
         </div>
         <div>
-          <div style={{ fontSize: 12, color: 'var(--text-light)', marginBottom: 4 }}>Timezone</div>
-          <select style={{ width: '100%', padding: '8px 12px', border: '1px solid var(--border)', borderRadius: 6, fontSize: 14, outline: 'none', background: 'var(--bg-card)' }}>
-            <option>UTC</option>
-            <option>America/New_York</option>
-            <option>America/Los_Angeles</option>
-            <option>Europe/London</option>
-            <option>Asia/Tokyo</option>
-          </select>
+          <div style={{ fontSize: 12, color: 'var(--text-light)', marginBottom: 4 }}>{t('user_label')}</div>
+          <div className="settings-field-value">{user?.email || '—'}</div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function SettingsMembersPage() {
+  const { t } = useLocale()
+  const [members, setMembers] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:9090'
+    const tokens = localStorage.getItem('bpms_tokens')
+    if (!tokens) return
+    let token = ''
+    try { token = JSON.parse(tokens).accessToken?.token || '' } catch { return }
+    fetch(`${API_URL}/graphql`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ query: '{ member { edges { node { id name email role status } } } }' }),
+    })
+      .then(r => r.json())
+      .then(d => {
+        const edges = d?.data?.member?.edges || []
+        setMembers(edges.map((e: any) => e.node))
+        // If response is a single object (not edges), handle that too
+        if (!edges.length && d?.data?.member?.id) {
+          setMembers([d.data.member])
+        }
+        setLoading(false)
+      })
+      .catch(() => setLoading(false))
+  }, [])
+
+  return (
+    <div>
+      <h2 style={{ fontSize: 20, fontWeight: 600, marginBottom: 16 }}>{t('members_title')}</h2>
+      <p style={{ color: 'var(--text-light)', fontSize: 13, marginBottom: 20 }}>{t('team_members_desc')}</p>
+      {loading ? (
+        <div style={{ color: 'var(--text-light)', fontSize: 13 }}>{t('loading_members')}</div>
+      ) : members.length === 0 ? (
+        <div style={{ color: 'var(--text-light)', fontSize: 13 }}>{t('no_members_found')}</div>
+      ) : (
+        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+          <thead>
+            <tr style={{ borderBottom: '1px solid var(--border)', textAlign: 'left' }}>
+              <th style={{ padding: '8px 12px', color: 'var(--text-light)', fontWeight: 500 }}>{t('name_col')}</th>
+              <th style={{ padding: '8px 12px', color: 'var(--text-light)', fontWeight: 500 }}>{t('email_col')}</th>
+              <th style={{ padding: '8px 12px', color: 'var(--text-light)', fontWeight: 500 }}>{t('role_col')}</th>
+              <th style={{ padding: '8px 12px', color: 'var(--text-light)', fontWeight: 500 }}>{t('status_col')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {members.map(m => (
+              <tr key={m.id} style={{ borderBottom: '1px solid var(--border)' }}>
+                <td style={{ padding: '8px 12px' }}>{m.name || '—'}</td>
+                <td style={{ padding: '8px 12px', color: 'var(--text-light)' }}>{m.email || '—'}</td>
+                <td style={{ padding: '8px 12px' }}>
+                  <span style={{ background: 'var(--primary-light)', color: 'var(--primary)', padding: '2px 8px', borderRadius: 4, fontSize: 11 }}>{m.role || 'member'}</span>
+                </td>
+                <td style={{ padding: '8px 12px' }}>
+                  <span style={{ background: m.status === 'ACTIVE' ? 'var(--success-bg)' : 'var(--neutral-bg)', color: m.status === 'ACTIVE' ? 'var(--success-text)' : 'var(--neutral-text)', padding: '2px 8px', borderRadius: 4, fontSize: 11 }}>{m.status || '—'}</span>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </div>
+  )
+}
+
+function SettingsApisPage() {
+  const { t } = useLocale()
+  return (
+    <div>
+      <h2 style={{ fontSize: 20, fontWeight: 600, marginBottom: 16 }}>{t('apis_title')}</h2>
+      <p style={{ color: 'var(--text-light)', fontSize: 13, marginBottom: 20 }}>{t('api_access_desc')}</p>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+        <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 8, padding: 16 }}>
+          <h3 style={{ fontSize: 14, fontWeight: 600, marginBottom: 8 }}>{t('graphql_api')}</h3>
+          <div style={{ fontSize: 12, color: 'var(--text-light)', marginBottom: 8 }}>{t('graphql_desc')}</div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div>
+              <span style={{ fontSize: 11, color: 'var(--text-light)' }}>{t('entity_endpoint')}</span>
+              <code style={{ display: 'block', background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 4, padding: '6px 10px', fontSize: 12, marginTop: 2 }}>POST /graphql</code>
+            </div>
+            <div>
+              <span style={{ fontSize: 11, color: 'var(--text-light)' }}>{t('metadata_endpoint')}</span>
+              <code style={{ display: 'block', background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 4, padding: '6px 10px', fontSize: 12, marginTop: 2 }}>POST /metadata</code>
+            </div>
+            <div>
+              <span style={{ fontSize: 11, color: 'var(--text-light)' }}>{t('sse_events')}</span>
+              <code style={{ display: 'block', background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 4, padding: '6px 10px', fontSize: 12, marginTop: 2 }}>GET /events</code>
+            </div>
+          </div>
+        </div>
+        <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 8, padding: 16 }}>
+          <h3 style={{ fontSize: 14, fontWeight: 600, marginBottom: 8 }}>{t('authentication')}</h3>
+          <div style={{ fontSize: 12, color: 'var(--text-light)', marginBottom: 8 }}>{t('auth_desc')}</div>
+          <div style={{ fontSize: 12, color: 'var(--text-light)' }}>
+            <strong>Step 1:</strong> <code>getLoginTokenFromCredentials(email, password)</code><br />
+            <strong>Step 2:</strong> <code>getAccessTokensFromLoginToken(loginToken)</code><br />
+            <strong>Step 3:</strong> Use <code>Authorization: Bearer &lt;accessToken&gt;</code>
+          </div>
         </div>
       </div>
     </div>
@@ -116,8 +245,8 @@ export default function App() {
         <Route path="general" element={<SettingsGeneralPage />} />
         <Route path="data-model" element={<DataModelPage />} />
         <Route path="data-model/:objectName" element={<DataModelDetailPage />} />
-        <Route path="members" element={<div style={{ color: 'var(--text-light)', fontSize: 13 }}>Members settings coming soon.</div>} />
-        <Route path="apis" element={<div style={{ color: 'var(--text-light)', fontSize: 13 }}>APIs & Webhooks settings coming soon.</div>} />
+        <Route path="members" element={<SettingsMembersPage />} />
+        <Route path="apis" element={<SettingsApisPage />} />
       </Route>
 
       <Route

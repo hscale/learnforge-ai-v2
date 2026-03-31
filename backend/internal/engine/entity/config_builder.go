@@ -70,7 +70,7 @@ func (cb *ConfigBuilder) buildFromDB(ctx context.Context, workspaceID uuid.UUID,
 	defer rows.Close()
 
 	config := &repository.ObjectConfig{
-		TableName: objectName,
+		TableName: camelToSnake(objectName),
 	}
 
 	// Auto-columns present on every entity table

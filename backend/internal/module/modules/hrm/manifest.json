@@ -1,0 +1,264 @@
+{
+  "name": "hrm",
+  "version": "1.0.0",
+  "description": "Human Resource Management module",
+  "icon": "IconUsers",
+  "objects": [
+    {
+      "nameSingular": "employee",
+      "namePlural": "employees",
+      "labelSingular": "Employee",
+      "labelPlural": "Employees",
+      "description": "An employee in the organization",
+      "icon": "IconUser",
+      "isSearchable": true,
+      "fields": [
+        {"name": "nameFirstName", "label": "First Name", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "nameLastName", "label": "Last Name", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "emailsPrimaryEmail", "label": "Email", "type": "EMAIL", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "phonePrimaryPhoneNumber", "label": "Phone", "type": "PHONE", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "jobTitle", "label": "Job Title", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "departmentId", "label": "Department", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "hireDate", "label": "Hire Date", "type": "DATE_TIME", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "salary", "label": "Salary", "type": "CURRENCY", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "status", "label": "Status", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["ACTIVE", "ON_LEAVE", "TERMINATED"]}},
+        {"name": "avatarUrl", "label": "Avatar", "type": "LINK", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "companyId", "label": "Company", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "classification", "label": "Classification", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["PUBLIC", "INTERNAL", "CONFIDENTIAL", "RESTRICTED"]}},
+        {"name": "createdBy", "label": "Created By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "modifiedBy", "label": "Modified By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false}
+      ]
+    },
+    {
+      "nameSingular": "department",
+      "namePlural": "departments",
+      "labelSingular": "Department",
+      "labelPlural": "Departments",
+      "description": "An organizational department",
+      "icon": "IconBuilding",
+      "isSearchable": false,
+      "fields": [
+        {"name": "name", "label": "Name", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "description", "label": "Description", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "headId", "label": "Department Head", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "parentDepartmentId", "label": "Parent Department", "type": "UUID", "isNullable": true, "isUnique": false, "isSystem": false}
+      ]
+    },
+    {
+      "nameSingular": "leaveRequest",
+      "namePlural": "leaveRequests",
+      "labelSingular": "Leave Request",
+      "labelPlural": "Leave Requests",
+      "description": "An employee leave request",
+      "icon": "IconCalendarOff",
+      "isSearchable": false,
+      "fields": [
+        {"name": "employeeId", "label": "Employee", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "leaveType", "label": "Leave Type", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["ANNUAL", "SICK", "PERSONAL", "UNPAID"]}},
+        {"name": "startDate", "label": "Start Date", "type": "DATE_TIME", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "endDate", "label": "End Date", "type": "DATE_TIME", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "status", "label": "Status", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["PENDING", "APPROVED", "REJECTED", "CANCELLED"]}},
+        {"name": "reason", "label": "Reason", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "approverId", "label": "Approver", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "createdBy", "label": "Created By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "modifiedBy", "label": "Modified By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false}
+      ]
+    },
+    {
+      "nameSingular": "attendance",
+      "namePlural": "attendances",
+      "labelSingular": "Attendance",
+      "labelPlural": "Attendances",
+      "description": "An employee attendance record",
+      "icon": "IconClock",
+      "isSearchable": false,
+      "fields": [
+        {"name": "employeeId", "label": "Employee", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "date", "label": "Date", "type": "DATE_TIME", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "checkIn", "label": "Check In", "type": "DATE_TIME", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "checkOut", "label": "Check Out", "type": "DATE_TIME", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "hoursWorked", "label": "Hours Worked", "type": "NUMBER", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "status", "label": "Status", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["PRESENT", "ABSENT", "LATE", "HALF_DAY"]}},
+        {"name": "createdBy", "label": "Created By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "modifiedBy", "label": "Modified By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false}
+      ]
+    },
+    {
+      "nameSingular": "payroll",
+      "namePlural": "payrolls",
+      "labelSingular": "Payroll",
+      "labelPlural": "Payrolls",
+      "description": "An employee payroll record",
+      "icon": "IconCash",
+      "isSearchable": false,
+      "fields": [
+        {"name": "employeeId", "label": "Employee", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "period", "label": "Period", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "baseSalary", "label": "Base Salary", "type": "CURRENCY", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "deductions", "label": "Deductions", "type": "CURRENCY", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "bonuses", "label": "Bonuses", "type": "CURRENCY", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "netPay", "label": "Net Pay", "type": "CURRENCY", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "status", "label": "Status", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["DRAFT", "PROCESSED", "PAID"]}},
+        {"name": "classification", "label": "Classification", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["PUBLIC", "INTERNAL", "CONFIDENTIAL", "RESTRICTED"]}},
+        {"name": "createdBy", "label": "Created By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "modifiedBy", "label": "Modified By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false}
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "employee",
+      "sourceField": "departmentId",
+      "targetObject": "department"
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "department",
+      "sourceField": "headId",
+      "targetObject": "employee"
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "leaveRequest",
+      "sourceField": "employeeId",
+      "targetObject": "employee"
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "leaveRequest",
+      "sourceField": "approverId",
+      "targetObject": "member"
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "attendance",
+      "sourceField": "employeeId",
+      "targetObject": "employee"
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "payroll",
+      "sourceField": "employeeId",
+      "targetObject": "employee"
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "employee",
+      "sourceField": "companyId",
+      "targetObject": "company"
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "employee",
+      "sourceField": "createdBy",
+      "targetObject": "member"
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "employee",
+      "sourceField": "modifiedBy",
+      "targetObject": "member"
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "leaveRequest",
+      "sourceField": "createdBy",
+      "targetObject": "member"
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "leaveRequest",
+      "sourceField": "modifiedBy",
+      "targetObject": "member"
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "attendance",
+      "sourceField": "createdBy",
+      "targetObject": "member"
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "attendance",
+      "sourceField": "modifiedBy",
+      "targetObject": "member"
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "payroll",
+      "sourceField": "createdBy",
+      "targetObject": "member"
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "payroll",
+      "sourceField": "modifiedBy",
+      "targetObject": "member"
+    }
+  ],
+  "triggers": [
+    {
+      "type": "hrm.leaveRequested",
+      "label": "Leave Requested",
+      "description": "Fires when a leave request is created with PENDING status",
+      "icon": "M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z",
+      "category": "trigger",
+      "color": "blue",
+      "colorHex": "#3b82f6",
+      "configSchema": {
+        "properties": {
+          "leaveType": {"type": "string", "title": "Leave Type", "enum": ["ANNUAL", "SICK", "PERSONAL", "UNPAID"]},
+          "employeeId": {"type": "string", "title": "Employee (optional)"}
+        }
+      }
+    },
+    {
+      "type": "hrm.employeeStatusChanged",
+      "label": "Employee Status Changed",
+      "description": "Fires when an employee status changes",
+      "icon": "M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z",
+      "category": "trigger",
+      "color": "green",
+      "colorHex": "#22c55e",
+      "configSchema": {
+        "properties": {
+          "fromStatus": {"type": "string", "title": "From Status", "enum": ["ACTIVE", "ON_LEAVE", "TERMINATED"]},
+          "toStatus": {"type": "string", "title": "To Status", "enum": ["ACTIVE", "ON_LEAVE", "TERMINATED"]}
+        }
+      }
+    }
+  ],
+  "actions": [
+    {
+      "type": "hrm.approveLeave",
+      "label": "Approve Leave Request",
+      "description": "Updates leave request status to APPROVED",
+      "icon": "M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z",
+      "category": "action",
+      "color": "violet",
+      "colorHex": "#8b5cf6",
+      "configSchema": {
+        "properties": {
+          "leaveRequestId": {"type": "string", "title": "Leave Request ID"},
+          "notifyEmployee": {"type": "boolean", "title": "Notify Employee"}
+        }
+      }
+    },
+    {
+      "type": "hrm.createAttendanceRecord",
+      "label": "Create Attendance Record",
+      "description": "Creates an attendance record for an employee",
+      "icon": "M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z",
+      "category": "action",
+      "color": "blue",
+      "colorHex": "#3b82f6",
+      "configSchema": {
+        "properties": {
+          "employeeId": {"type": "string", "title": "Employee ID"},
+          "status": {"type": "string", "title": "Status", "enum": ["PRESENT", "ABSENT", "LATE", "HALF_DAY"]}
+        }
+      }
+    }
+  ]
+}

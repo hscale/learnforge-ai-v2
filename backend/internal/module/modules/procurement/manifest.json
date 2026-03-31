@@ -1,0 +1,218 @@
+{
+  "name": "procurement",
+  "version": "1.0.0",
+  "description": "Procurement and vendor management module",
+  "icon": "IconShoppingCart",
+  "objects": [
+    {
+      "nameSingular": "purchaseRequest",
+      "namePlural": "purchaseRequests",
+      "labelSingular": "Purchase Request",
+      "labelPlural": "Purchase Requests",
+      "description": "A request to purchase goods or services",
+      "icon": "IconShoppingCart",
+      "isSearchable": true,
+      "fields": [
+        {"name": "title", "label": "Title", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "requesterId", "label": "Requester", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "departmentId", "label": "Department", "type": "UUID", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "total", "label": "Total", "type": "CURRENCY", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "status", "label": "Status", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["DRAFT", "SUBMITTED", "APPROVED", "ORDERED", "RECEIVED", "CANCELLED"]}},
+        {"name": "description", "label": "Description", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "requestDate", "label": "Request Date", "type": "DATE_TIME", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "companyId", "label": "Company", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "projectId", "label": "Project", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "classification", "label": "Classification", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["PUBLIC", "INTERNAL", "CONFIDENTIAL", "RESTRICTED"]}},
+        {"name": "createdBy", "label": "Created By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "modifiedBy", "label": "Modified By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false}
+      ]
+    },
+    {
+      "nameSingular": "vendor",
+      "namePlural": "vendors",
+      "labelSingular": "Vendor",
+      "labelPlural": "Vendors",
+      "description": "A supplier or vendor organization",
+      "icon": "IconBuildingStore",
+      "isSearchable": true,
+      "fields": [
+        {"name": "name", "label": "Name", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "contactName", "label": "Contact Name", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "contactEmail", "label": "Contact Email", "type": "EMAIL", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "contactPhone", "label": "Contact Phone", "type": "PHONE", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "category", "label": "Category", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "rating", "label": "Rating", "type": "RATING", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "status", "label": "Status", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["ACTIVE", "INACTIVE", "BLACKLISTED"]}},
+        {"name": "address", "label": "Address", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "createdBy", "label": "Created By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "modifiedBy", "label": "Modified By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false}
+      ]
+    },
+    {
+      "nameSingular": "contract",
+      "namePlural": "contracts",
+      "labelSingular": "Contract",
+      "labelPlural": "Contracts",
+      "description": "A vendor contract or agreement",
+      "icon": "IconFileSignature",
+      "isSearchable": true,
+      "fields": [
+        {"name": "vendorId", "label": "Vendor", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "title", "label": "Title", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "startDate", "label": "Start Date", "type": "DATE_TIME", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "endDate", "label": "End Date", "type": "DATE_TIME", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "value", "label": "Value", "type": "CURRENCY", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "status", "label": "Status", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["DRAFT", "ACTIVE", "EXPIRED", "TERMINATED"]}},
+        {"name": "autoRenew", "label": "Auto Renew", "type": "BOOLEAN", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "description", "label": "Description", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "classification", "label": "Classification", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["PUBLIC", "INTERNAL", "CONFIDENTIAL", "RESTRICTED"]}},
+        {"name": "createdBy", "label": "Created By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "modifiedBy", "label": "Modified By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false}
+      ]
+    },
+    {
+      "nameSingular": "rfq",
+      "namePlural": "rfqs",
+      "labelSingular": "RFQ",
+      "labelPlural": "RFQs",
+      "description": "A request for quotation from vendors",
+      "icon": "IconFileQuestion",
+      "isSearchable": false,
+      "fields": [
+        {"name": "title", "label": "Title", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "description", "label": "Description", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "deadline", "label": "Deadline", "type": "DATE_TIME", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "status", "label": "Status", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["DRAFT", "SENT", "CLOSED"]}},
+        {"name": "itemsRequested", "label": "Items Requested", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "classification", "label": "Classification", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["PUBLIC", "INTERNAL", "CONFIDENTIAL", "RESTRICTED"]}},
+        {"name": "createdBy", "label": "Created By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "modifiedBy", "label": "Modified By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false}
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "contract",
+      "sourceField": "vendorId",
+      "targetObject": "vendor"
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "purchaseRequest",
+      "sourceField": "companyId",
+      "targetObject": "company"
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "purchaseRequest",
+      "sourceField": "projectId",
+      "targetObject": "project"
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "purchaseRequest",
+      "sourceField": "requesterId",
+      "targetObject": "member"
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "purchaseRequest",
+      "sourceField": "createdBy",
+      "targetObject": "member"
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "purchaseRequest",
+      "sourceField": "modifiedBy",
+      "targetObject": "member"
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "vendor",
+      "sourceField": "createdBy",
+      "targetObject": "member"
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "vendor",
+      "sourceField": "modifiedBy",
+      "targetObject": "member"
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "contract",
+      "sourceField": "createdBy",
+      "targetObject": "member"
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "contract",
+      "sourceField": "modifiedBy",
+      "targetObject": "member"
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "rfq",
+      "sourceField": "createdBy",
+      "targetObject": "member"
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "rfq",
+      "sourceField": "modifiedBy",
+      "targetObject": "member"
+    }
+  ],
+  "triggers": [
+    {
+      "type": "procurement.contractExpiring",
+      "label": "Contract Expiring",
+      "description": "Fires when a contract is approaching its end date",
+      "icon": "M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z",
+      "category": "trigger",
+      "color": "amber",
+      "colorHex": "#f59e0b",
+      "configSchema": {
+        "properties": {
+          "daysBeforeExpiry": {"type": "number", "title": "Days Before Expiry"},
+          "contractStatus": {"type": "string", "title": "Contract Status", "enum": ["ACTIVE"]}
+        }
+      }
+    }
+  ],
+  "actions": [
+    {
+      "type": "procurement.approvePurchaseRequest",
+      "label": "Approve Purchase Request",
+      "description": "Approve a purchase request and update its status",
+      "icon": "M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z",
+      "category": "action",
+      "color": "green",
+      "colorHex": "#22c55e",
+      "configSchema": {
+        "properties": {
+          "purchaseRequestId": {"type": "string", "title": "Purchase Request ID"},
+          "approverNotes": {"type": "string", "title": "Approver Notes"}
+        }
+      }
+    },
+    {
+      "type": "procurement.createContract",
+      "label": "Create Contract",
+      "description": "Create a new vendor contract",
+      "icon": "M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z",
+      "category": "action",
+      "color": "violet",
+      "colorHex": "#8b5cf6",
+      "configSchema": {
+        "properties": {
+          "vendorId": {"type": "string", "title": "Vendor"},
+          "title": {"type": "string", "title": "Contract Title"},
+          "value": {"type": "number", "title": "Contract Value"},
+          "durationMonths": {"type": "number", "title": "Duration (months)"}
+        }
+      }
+    }
+  ]
+}

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { IconTable, IconArrowRight } from '@tabler/icons-react'
+import { useLocale } from '../hooks/useLocale'
 
 interface RelationData {
   name: string
@@ -18,20 +19,23 @@ interface RelationEditorProps {
   onCancel: () => void
 }
 
-const RELATION_TYPES = [
-  { value: 'HAS_MANY', label: 'Has many' },
-  { value: 'BELONGS_TO_ONE', label: 'Belongs to one' },
-  { value: 'MANY_TO_MANY', label: 'Many to many' },
+const RELATION_TYPE_KEYS = [
+  { value: 'HAS_MANY', key: 'has_many' },
+  { value: 'BELONGS_TO_ONE', key: 'belongs_to_one' },
+  { value: 'MANY_TO_MANY', key: 'many_to_many' },
 ]
 
 export default function RelationEditor({ objectName, objectLabel, allObjects, initialData, onSave, onCancel }: RelationEditorProps) {
+  const { t } = useLocale()
+
+  const RELATION_TYPES = RELATION_TYPE_KEYS.map(rt => ({ value: rt.value, label: t(rt.key) }))
   const [name, setName] = useState(initialData?.name || '')
   const [relationType, setRelationType] = useState(initialData?.relationType || 'HAS_MANY')
   const [targetObject, setTargetObject] = useState(initialData?.targetObject || '')
   const [fieldOnDestination, setFieldOnDestination] = useState(initialData?.fieldOnDestination || objectName)
   const [description, setDescription] = useState(initialData?.description || '')
 
-  const targetLabel = allObjects.find(o => o.nameSingular === targetObject)?.labelPlural || targetObject || '(select target)'
+  const targetLabel = allObjects.find(o => o.nameSingular === targetObject)?.labelPlural || targetObject || t('select_target')
   const relationLabel = RELATION_TYPES.find(r => r.value === relationType)?.label || relationType
 
   const handleSave = () => {
@@ -44,17 +48,17 @@ export default function RelationEditor({ objectName, objectLabel, allObjects, in
       {/* Top bar with Cancel / Save */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24 }}>
         <h3 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>
-          {initialData?.name ? 'Edit Relation' : 'New Relation'}
+          {initialData?.name ? t('edit_relation') : t('new_relation')}
         </h3>
         <div style={{ display: 'flex', gap: 8 }}>
-          <button className="btn btn-ghost" style={{ fontSize: 12, padding: '6px 12px' }} onClick={onCancel}>Cancel</button>
-          <button className="btn btn-primary" style={{ fontSize: 12, padding: '6px 12px' }} onClick={handleSave} disabled={!name || !targetObject}>Save</button>
+          <button className="btn btn-ghost" style={{ fontSize: 12, padding: '6px 12px' }} onClick={onCancel}>{t('cancel')}</button>
+          <button className="btn btn-primary" style={{ fontSize: 12, padding: '6px 12px' }} onClick={handleSave} disabled={!name || !targetObject}>{t('save')}</button>
         </div>
       </div>
 
       {/* Icon and Name */}
       <div style={{ marginBottom: 24 }}>
-        <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-light)', marginBottom: 8 }}>Icon and Name</div>
+        <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-light)', marginBottom: 8 }}>{t('icon_and_name')}</div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <div style={{ width: 36, height: 36, background: 'var(--primary-light)', borderRadius: 6, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <IconTable size={18} stroke={1.5} style={{ color: 'var(--text-light)' }} />
@@ -69,7 +73,7 @@ export default function RelationEditor({ objectName, objectLabel, allObjects, in
                 setFieldOnDestination(e.target.value.replace(/\s+/g, '').replace(/^./, c => c.toLowerCase()))
               }
             }}
-            placeholder="Relation name..."
+            placeholder={t('relation_name_placeholder')}
             autoFocus
           />
         </div>
@@ -77,13 +81,13 @@ export default function RelationEditor({ objectName, objectLabel, allObjects, in
 
       {/* Preview */}
       <div style={{ marginBottom: 24 }}>
-        <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-light)', marginBottom: 8 }}>Preview</div>
+        <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-light)', marginBottom: 8 }}>{t('preview_label')}</div>
         <div className="relation-preview">
           <div className="relation-preview-card">
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
               <IconTable size={16} stroke={1.5} style={{ color: 'var(--text-light)' }} />
               <span style={{ fontWeight: 600, fontSize: 13 }}>{objectLabel}</span>
-              <span style={{ fontSize: 10, background: '#dbeafe', color: '#1d4ed8', padding: '1px 6px', borderRadius: 10 }}>Source</span>
+              <span style={{ fontSize: 10, background: 'var(--info-bg)', color: 'var(--info-text)', padding: '1px 6px', borderRadius: 10 }}>{t('source_label')}</span>
             </div>
             <div style={{ fontSize: 12, color: 'var(--text-light)', padding: '4px 8px', background: 'var(--bg-sidebar)', borderRadius: 4 }}>
               {name || 'field_name'} <span style={{ color: 'var(--border)' }}>({relationLabel})</span>
@@ -98,10 +102,10 @@ export default function RelationEditor({ objectName, objectLabel, allObjects, in
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
               <IconTable size={16} stroke={1.5} style={{ color: 'var(--text-light)' }} />
               <span style={{ fontWeight: 600, fontSize: 13 }}>{targetLabel}</span>
-              <span style={{ fontSize: 10, background: '#d1fae5', color: '#065f46', padding: '1px 6px', borderRadius: 10 }}>Target</span>
+              <span style={{ fontSize: 10, background: 'var(--success-bg)', color: 'var(--success-text)', padding: '1px 6px', borderRadius: 10 }}>{t('target_label')}</span>
             </div>
             <div style={{ fontSize: 12, color: 'var(--text-light)', padding: '4px 8px', background: 'var(--bg-sidebar)', borderRadius: 4 }}>
-              {fieldOnDestination || 'field_name'} <span style={{ color: 'var(--border)' }}>(inverse)</span>
+              {fieldOnDestination || 'field_name'} <span style={{ color: 'var(--border)' }}>{t('inverse_label')}</span>
             </div>
           </div>
         </div>
@@ -109,7 +113,7 @@ export default function RelationEditor({ objectName, objectLabel, allObjects, in
 
       {/* Relation type */}
       <div style={{ marginBottom: 16 }}>
-        <div style={{ fontSize: 12, color: 'var(--text-light)', marginBottom: 4 }}>Relation type</div>
+        <div style={{ fontSize: 12, color: 'var(--text-light)', marginBottom: 4 }}>{t('relation_type_label')}</div>
         <select
           style={{ width: '100%', padding: '8px 12px', border: '1px solid var(--border)', borderRadius: 6, fontSize: 13, outline: 'none', background: 'var(--bg-card)' }}
           value={relationType}
@@ -123,13 +127,13 @@ export default function RelationEditor({ objectName, objectLabel, allObjects, in
 
       {/* Object destination */}
       <div style={{ marginBottom: 16 }}>
-        <div style={{ fontSize: 12, color: 'var(--text-light)', marginBottom: 4 }}>Object destination</div>
+        <div style={{ fontSize: 12, color: 'var(--text-light)', marginBottom: 4 }}>{t('object_destination')}</div>
         <select
           style={{ width: '100%', padding: '8px 12px', border: '1px solid var(--border)', borderRadius: 6, fontSize: 13, outline: 'none', background: 'var(--bg-card)' }}
           value={targetObject}
           onChange={e => setTargetObject(e.target.value)}
         >
-          <option value="">Select target object...</option>
+          <option value="">{t('select_target')}</option>
           {allObjects.filter(o => o.nameSingular !== objectName).map(o => (
             <option key={o.nameSingular} value={o.nameSingular}>{o.labelPlural}</option>
           ))}
@@ -138,7 +142,7 @@ export default function RelationEditor({ objectName, objectLabel, allObjects, in
 
       {/* Field on destination */}
       <div style={{ marginBottom: 16 }}>
-        <div style={{ fontSize: 12, color: 'var(--text-light)', marginBottom: 4 }}>Field on destination</div>
+        <div style={{ fontSize: 12, color: 'var(--text-light)', marginBottom: 4 }}>{t('field_on_destination')}</div>
         <input
           type="text"
           style={{ width: '100%', padding: '8px 12px', border: '1px solid var(--border)', borderRadius: 6, fontSize: 13, outline: 'none' }}
@@ -150,12 +154,12 @@ export default function RelationEditor({ objectName, objectLabel, allObjects, in
 
       {/* Description */}
       <div style={{ marginBottom: 16 }}>
-        <div style={{ fontSize: 12, color: 'var(--text-light)', marginBottom: 4 }}>Description</div>
+        <div style={{ fontSize: 12, color: 'var(--text-light)', marginBottom: 4 }}>{t('description')}</div>
         <textarea
           style={{ width: '100%', padding: '8px 12px', border: '1px solid var(--border)', borderRadius: 6, fontSize: 13, outline: 'none', resize: 'vertical', minHeight: 60, fontFamily: 'inherit' }}
           value={description}
           onChange={e => setDescription(e.target.value)}
-          placeholder="Describe this relation..."
+          placeholder={t('describe_relation')}
         />
       </div>
     </div>

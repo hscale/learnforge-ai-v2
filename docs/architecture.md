@@ -201,3 +201,79 @@ Migrations are embedded via `go:embed` and tracked in `public.schema_migrations`
 Workspace-specific tables are NOT created by migrations. They are created dynamically by:
 - **Module installer** (on signup: CRM module → 5 entity tables + base tables)
 - **Metadata API** (createOneObject → new table, createOneField → new column)
+
+## Frontend Architecture
+
+### Stack
+
+React 18 + Vite + Apollo Client + Tabler Icons. No CSS framework — single `index.css` with CSS custom properties.
+
+### Theming System
+
+All colors defined as CSS variables in `:root` (light) and `[data-theme="dark"]` (dark). The `useTheme()` hook toggles `document.documentElement.dataset.theme` and persists to localStorage.
+
+```
+Semantic variable categories:
+  --bg-*             Backgrounds (page, card, sidebar, topbar, input)
+  --text-*           Text colors (body, light, heading, sidebar)
+  --primary-*        Primary actions (button, hover, light bg)
+  --accent-*         Interactive elements (links, checkboxes, focus rings)
+  --danger-*         Destructive actions
+  --border-*         Borders and focus rings
+  --{status}-bg/text Badge colors (success, warning, error, info, purple, neutral)
+  --overlay          Modal/command palette backdrops
+  --text-on-primary  White text on solid buttons
+  --highlight-*      Inline add row
+  --kanban-*         Kanban card accent colors
+  --shadow-*         Box shadows
+```
+
+**Rule:** Never hardcode hex/rgb in inline styles or CSS. Always use `var(--name)`.
+
+### i18n
+
+Simple JSON dictionaries (`en.json`, `vi.json`) with a React context. `useLocale()` provides `t(key)` function. ~80 translatable keys. No external i18n library.
+
+### Component Architecture
+
+```
+Layout.tsx (sidebar + topbar + breadcrumb)
+  ├── CommandPalette.tsx (Cmd+K global search)
+  ├── RecordListPage.tsx
+  │     ├── FilterBar.tsx (filter/sort chips)
+  │     ├── EditableCell.tsx (16 field types, single-click edit)
+  │     ├── KanbanBoard.tsx (drag-drop pipeline board)
+  │     └── SidePanel.tsx (record detail, Twenty-style)
+  ├── DataModelPage.tsx → DataModelDetailPage.tsx
+  │     ├── FieldTypePicker.tsx (visual type grid)
+  │     └── RelationEditor.tsx (config + preview diagram)
+  ├── WorkflowListPage.tsx → WorkflowEditorPage.tsx
+  │     └── DuraDX: BuilderCanvas + NodePalette + PropertyPanel
+  └── SettingsLayout.tsx (settings sidebar wrapper)
+```
+
+### Data Flow
+
+```
+React Component
+  → useQuery(gql`{ ${plural} { edges { node } } }`, { client })
+  → Apollo Client POST /graphql (Bearer token)
+  → Go handler: parseEntityOp → EntityResolver → EntityEngine → GenericRepo → SQL
+  → Response: { data: { ${singular}: { edges: [{ node: {...} }], totalCount } } }
+```
+
+Two Apollo clients:
+- `client` → `/graphql` (entity CRUD, auth, process operations)
+- `metaClient` → `/metadata` (object/field/view metadata CRUD)
+
+### RecordListPage State Management
+
+State resets via `useEffect` on `plural` param change to prevent leaking across object types (e.g., kanban viewMode from Opportunities shouldn't persist to Notes).
+
+### DuraDX Workflow Builder Integration
+
+- Source at `../duradx/packages/workflow-builder-react/`
+- Vite aliases in `app/vite.config.ts` resolve peer deps from local node_modules
+- Wrapped in `<ReactFlowProvider>` (required by DuraDX)
+- Dark theme via `.dark` CSS class toggle on wrapper div
+- Workflow persistence via localStorage (future: backend API)

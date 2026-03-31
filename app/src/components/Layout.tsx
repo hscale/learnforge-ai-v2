@@ -2,31 +2,110 @@ import { NavLink, useNavigate, useLocation, Link } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { useLocale } from '../hooks/useLocale'
 import { useTheme } from '../hooks/useTheme'
+import { useState, useEffect, useMemo } from 'react'
 import type { ReactNode } from 'react'
 import {
   IconSearch,
   IconSettings,
+  IconBolt,
+  IconChevronDown,
+  IconChevronRight,
+  IconSun,
+  IconMoon,
+  IconDatabase,
   IconUser,
   IconBuildingSkyscraper,
   IconTargetArrow,
   IconCheckbox,
   IconNotes,
-  IconBolt,
-  IconDatabase,
-  IconChevronDown,
-  IconSun,
-  IconMoon,
-  IconLanguage,
+  IconUsers,
+  IconBuilding,
+  IconCalendarOff,
+  IconClock,
+  IconCash,
+  IconBriefcase,
+  IconLayoutList,
+  IconFlag,
+  IconSubtask,
+  IconClockHour4,
+  IconAlertTriangle,
+  IconUsersGroup,
+  IconGitPullRequest,
+  IconFileInvoice,
+  IconCreditCard,
+  IconReceipt,
+  IconBuildingBank,
+  IconChartPie,
+  IconPackage,
+  IconBuildingWarehouse,
+  IconArrowsExchange,
+  IconShoppingCart,
+  IconTruck,
+  IconFileText,
+  IconFolder,
+  IconCircleCheck,
+  IconTemplate,
+  IconTicket,
+  IconBook,
+  IconStar,
+  IconBuildingStore,
+  IconFileCheck,
+  IconFileSearch,
+  IconSpeakerphone,
+  IconUserPlus,
+  IconMail,
+  IconTrendingUp,
 } from '@tabler/icons-react'
 
-const WORKSPACE_NAV = [
-  { labelKey: 'people', path: '/objects/people', icon: IconUser },
-  { labelKey: 'companies', path: '/objects/companies', icon: IconBuildingSkyscraper },
-  { labelKey: 'opportunities', path: '/objects/opportunities', icon: IconTargetArrow },
-  { labelKey: 'tasks', path: '/objects/tasks', icon: IconCheckbox },
-  { labelKey: 'notes', path: '/objects/notes', icon: IconNotes },
-  { labelKey: 'workflows', path: '/workflows', icon: IconBolt },
-]
+// Module display order and labels
+const MODULE_ORDER = ['crm', 'hrm', 'project', 'finance', 'inventory', 'document', 'helpdesk', 'procurement', 'marketing']
+const MODULE_LABELS: Record<string, string> = {
+  crm: 'CRM',
+  hrm: 'HRM',
+  project: 'Projects',
+  finance: 'Finance',
+  inventory: 'Inventory',
+  document: 'Documents',
+  helpdesk: 'Helpdesk',
+  procurement: 'Procurement',
+  marketing: 'Marketing',
+}
+
+// Map icon names to components (only icons used by module manifests)
+const ICON_MAP: Record<string, React.ComponentType<{ size?: number; stroke?: number }>> = {
+  IconUser, IconBuildingSkyscraper, IconTargetArrow, IconCheckbox, IconNotes,
+  IconUsers, IconBuilding, IconCalendarOff, IconClock, IconCash,
+  IconBriefcase, IconLayoutList, IconFlag, IconSubtask, IconClockHour4,
+  IconAlertTriangle, IconUsersGroup, IconGitPullRequest,
+  IconFileInvoice, IconCreditCard, IconReceipt, IconBuildingBank, IconChartPie,
+  IconPackage, IconBuildingWarehouse, IconArrowsExchange, IconShoppingCart, IconTruck,
+  IconFileText, IconFolder, IconCircleCheck, IconTemplate,
+  IconTicket, IconBook, IconStar,
+  IconBuildingStore, IconFileCheck, IconFileSearch,
+  IconSpeakerphone, IconUserPlus, IconMail, IconTrendingUp,
+  // Aliases for manifest icon names that don't exist in this Tabler version
+  IconFileSignature: IconFileCheck,
+  IconFileQuestion: IconFileSearch,
+}
+
+function getIcon(iconName: string | null): React.ComponentType<{ size?: number; stroke?: number }> {
+  if (iconName && ICON_MAP[iconName]) return ICON_MAP[iconName]
+  return IconDatabase
+}
+
+// Convert camelCase to snake_case for i18n key lookup
+function camelToSnakeKey(s: string): string {
+  return s.replace(/([A-Z])/g, '_$1').toLowerCase().replace(/^_/, '')
+}
+
+interface MetaObject {
+  nameSingular: string
+  namePlural: string
+  labelPlural: string
+  icon: string | null
+  moduleName: string | null
+  isActive: boolean
+}
 
 const OTHER_NAV = [
   { labelKey: 'settings', path: '/settings/data-model', icon: IconSettings },
@@ -40,6 +119,56 @@ export default function Layout({ children }: { children: ReactNode }) {
   const navigate = useNavigate()
   const location = useLocation()
 
+  // Dynamic sidebar: fetch objects from metadata
+  const [objects, setObjects] = useState<MetaObject[]>([])
+  const [collapsedModules, setCollapsedModules] = useState<Set<string>>(new Set())
+
+  useEffect(() => {
+    const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:9090'
+    const tokens = localStorage.getItem('bpms_tokens')
+    if (!tokens) return
+    let token = ''
+    try { token = JSON.parse(tokens).accessToken?.token || '' } catch { return }
+    if (!token) return
+
+    fetch(`${API_URL}/metadata`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ query: '{ objects { edges { node { nameSingular namePlural labelPlural icon moduleName isActive } } } }' }),
+    })
+      .then(r => r.json())
+      .then(d => {
+        const objs = (d?.data?.objects?.edges || [])
+          .map((e: any) => e.node as MetaObject)
+          .filter((o: MetaObject) => o.isActive && o.nameSingular !== 'member')
+        setObjects(objs)
+      })
+      .catch(() => {})
+  }, [location.pathname]) // refetch when navigating (catches post-install)
+
+  // Group objects by module
+  const moduleGroups = useMemo(() => {
+    const groups: Record<string, MetaObject[]> = {}
+    for (const obj of objects) {
+      const mod = obj.moduleName || '_custom'
+      if (!groups[mod]) groups[mod] = []
+      groups[mod].push(obj)
+    }
+    // Sort modules by predefined order, unknowns at end
+    const sorted = MODULE_ORDER.filter(m => groups[m])
+    const custom = Object.keys(groups).filter(m => !MODULE_ORDER.includes(m))
+    return [...sorted, ...custom].map(m => ({ module: m, label: MODULE_LABELS[m] || m, objects: groups[m] }))
+  }, [objects])
+
+  const toggleModule = (mod: string) => {
+    setCollapsedModules(prev => {
+      const next = new Set(prev)
+      if (next.has(mod)) next.delete(mod)
+      else next.add(mod)
+      return next
+    })
+  }
+
   // Build clickable breadcrumb segments
   const isUUID = (s: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(s)
   const pathParts = location.pathname.split('/').filter(Boolean)
@@ -49,9 +178,9 @@ export default function Layout({ children }: { children: ReactNode }) {
     accPath += '/' + part
     // Hide UUID segments (workflow IDs, record IDs) — show "Edit" instead
     if (isUUID(part)) {
-      breadcrumbSegments.push({ label: 'Edit', path: accPath })
+      breadcrumbSegments.push({ label: t('edit'), path: accPath })
     } else if (part === 'new') {
-      breadcrumbSegments.push({ label: 'New', path: accPath })
+      breadcrumbSegments.push({ label: t('new_item'), path: accPath })
     } else {
       const label = part.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
       breadcrumbSegments.push({ label, path: accPath })
@@ -85,17 +214,51 @@ export default function Layout({ children }: { children: ReactNode }) {
         </div>
 
         <nav className="sidebar-nav">
-          <div className="sidebar-section">{t('workspace')}</div>
-          {WORKSPACE_NAV.map(item => (
-            <NavLink
-              key={item.path}
-              to={item.path}
-              className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}
-            >
-              <item.icon size={16} stroke={1.5} />
-              {t(item.labelKey)}
-            </NavLink>
-          ))}
+          {/* Dynamic module sections from metadata */}
+          {moduleGroups.map(group => {
+            const isCollapsed = collapsedModules.has(group.module)
+            return (
+              <div key={group.module}>
+                <div
+                  className="sidebar-section"
+                  onClick={() => toggleModule(group.module)}
+                  style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px', userSelect: 'none' }}
+                >
+                  {isCollapsed ? <IconChevronRight size={10} stroke={2} style={{ flexShrink: 0 }} /> : <IconChevronDown size={10} stroke={2} style={{ flexShrink: 0 }} />}
+                  <span style={{ opacity: 0.5, fontSize: '8px', lineHeight: 1 }}>&bull;</span>
+                  {t(`module_${group.module}`) || group.label}
+                </div>
+                {!isCollapsed && group.objects.map(obj => {
+                  const ObjIcon = getIcon(obj.icon)
+                  const snakeKey = camelToSnakeKey(obj.namePlural)
+                  const translated = t(snakeKey)
+                  // Use translated label if available, fallback to metadata labelPlural
+                  const label = (translated !== snakeKey) ? translated : obj.labelPlural
+                  return (
+                    <NavLink
+                      key={obj.namePlural}
+                      to={`/objects/${obj.namePlural}`}
+                      className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}
+                      title={label}
+                    >
+                      <ObjIcon size={16} stroke={1.5} style={{ flexShrink: 0 }} />
+                      <span className="nav-label">{label}</span>
+                    </NavLink>
+                  )
+                })}
+              </div>
+            )
+          })}
+
+          {/* Workflows (always visible) */}
+          <NavLink
+            to="/workflows"
+            className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}
+            title={t('workflows')}
+          >
+            <IconBolt size={16} stroke={1.5} style={{ flexShrink: 0 }} />
+            <span className="nav-label">{t('workflows')}</span>
+          </NavLink>
 
           <div className="sidebar-section">{t('other')}</div>
           {OTHER_NAV.map(item => (
@@ -103,9 +266,10 @@ export default function Layout({ children }: { children: ReactNode }) {
               key={item.path}
               to={item.path}
               className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}
+              title={t(item.labelKey)}
             >
-              <item.icon size={16} stroke={1.5} />
-              {t(item.labelKey)}
+              <item.icon size={16} stroke={1.5} style={{ flexShrink: 0 }} />
+              <span className="nav-label">{t(item.labelKey)}</span>
             </NavLink>
           ))}
         </nav>
@@ -113,7 +277,7 @@ export default function Layout({ children }: { children: ReactNode }) {
         <div className="sidebar-footer">
           <button className="theme-toggle" onClick={toggleTheme}>
             {theme === 'light' ? <IconMoon size={14} stroke={1.5} /> : <IconSun size={14} stroke={1.5} />}
-            {theme === 'light' ? 'Dark' : 'Light'}
+            {theme === 'light' ? t('theme_dark') : t('theme_light')}
           </button>
           <select
             className="locale-select"

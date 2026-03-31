@@ -31,6 +31,18 @@ func NewRegistry(pool *pgxpool.Pool, tableManager *entity.TableManager) *Registr
 func (r *Registry) Install(ctx context.Context, workspaceID uuid.UUID, schema string, manifest *ModuleManifest) error {
 	log.Printf("Installing module %s v%s into workspace %s", manifest.Name, manifest.Version, workspaceID)
 
+	// Check for duplicate installation
+	var existingCount int
+	err := r.pool.QueryRow(ctx,
+		`SELECT COUNT(*) FROM metadata.module_installation WHERE workspace_id = $1 AND module_name = $2`,
+		workspaceID, manifest.Name).Scan(&existingCount)
+	if err != nil {
+		return fmt.Errorf("check existing installation: %w", err)
+	}
+	if existingCount > 0 {
+		return fmt.Errorf("module %s is already installed in this workspace", manifest.Name)
+	}
+
 	// Create workspace schema if needed
 	if err := r.tableManager.CreateSchema(ctx, schema); err != nil {
 		return fmt.Errorf("create schema: %w", err)
@@ -103,8 +115,8 @@ func (r *Registry) Install(ctx context.Context, workspaceID uuid.UUID, schema st
 			})
 		}
 
-		// Create the real DB table
-		if err := r.tableManager.CreateTable(ctx, schema, obj.NameSingular, tableDefs); err != nil {
+		// Create the real DB table (snake_case table name)
+		if err := r.tableManager.CreateTable(ctx, schema, camelToSnake(obj.NameSingular), tableDefs); err != nil {
 			return fmt.Errorf("create table %s: %w", obj.NameSingular, err)
 		}
 
@@ -112,14 +124,29 @@ func (r *Registry) Install(ctx context.Context, workspaceID uuid.UUID, schema st
 	}
 
 	// Phase 2: Create relations (FK constraints + metadata)
+	// Cross-module relations are gracefully skipped if the target object is not installed.
 	for _, rel := range manifest.Relations {
 		sourceObjID, ok := objectIDs[rel.SourceObject]
 		if !ok {
 			return fmt.Errorf("relation source object %s not found", rel.SourceObject)
 		}
+
+		// Check if target object exists in this module's objects
 		targetObjID, ok := objectIDs[rel.TargetObject]
 		if !ok {
-			return fmt.Errorf("relation target object %s not found", rel.TargetObject)
+			// Cross-module relation: check if target exists in already-installed metadata
+			var existingObjID uuid.UUID
+			err := r.pool.QueryRow(ctx, `
+				SELECT id FROM metadata.object_metadata
+				WHERE workspace_id = $1 AND name_singular = $2 AND is_active = true
+			`, workspaceID, rel.TargetObject).Scan(&existingObjID)
+			if err != nil {
+				// Target module not installed — skip this relation gracefully
+				log.Printf("  Skipping cross-module relation %s.%s → %s (target not installed)",
+					rel.SourceObject, rel.SourceField, rel.TargetObject)
+				continue
+			}
+			targetObjID = existingObjID
 		}
 
 		sourceFieldKey := rel.SourceObject + ":" + rel.SourceField
@@ -132,7 +159,19 @@ func (r *Registry) Install(ctx context.Context, workspaceID uuid.UUID, schema st
 		targetFieldKey := rel.TargetObject + ":id"
 		targetFieldID, ok := fieldIDs[targetFieldKey]
 		if !ok {
-			return fmt.Errorf("relation target field %s not found", targetFieldKey)
+			// Cross-module target: look up the "id" field from existing metadata
+			var existingFieldID uuid.UUID
+			err := r.pool.QueryRow(ctx, `
+				SELECT fm.id FROM metadata.field_metadata fm
+				JOIN metadata.object_metadata om ON fm.object_metadata_id = om.id
+				WHERE om.workspace_id = $1 AND om.name_singular = $2 AND fm.name = 'id'
+			`, workspaceID, rel.TargetObject).Scan(&existingFieldID)
+			if err != nil {
+				log.Printf("  Skipping relation %s.%s → %s (target id field not found)",
+					rel.SourceObject, rel.SourceField, rel.TargetObject)
+				continue
+			}
+			targetFieldID = existingFieldID
 		}
 
 		_, err := r.pool.Exec(ctx, `
@@ -147,9 +186,9 @@ func (r *Registry) Install(ctx context.Context, workspaceID uuid.UUID, schema st
 				rel.SourceObject, rel.SourceField, rel.TargetObject, err)
 		}
 
-		// Add FK constraint on the actual table
+		// Add FK constraint on the actual table (snake_case table names)
 		if err := r.tableManager.AddForeignKey(ctx, schema,
-			rel.SourceObject, camelToSnake(rel.SourceField), rel.TargetObject); err != nil {
+			camelToSnake(rel.SourceObject), camelToSnake(rel.SourceField), camelToSnake(rel.TargetObject)); err != nil {
 			return fmt.Errorf("add FK %s.%s → %s: %w",
 				rel.SourceObject, rel.SourceField, rel.TargetObject, err)
 		}
@@ -183,7 +222,7 @@ func (r *Registry) Install(ctx context.Context, workspaceID uuid.UUID, schema st
 	}
 
 	// Phase 5: Record module installation
-	_, err := r.pool.Exec(ctx, `
+	_, err = r.pool.Exec(ctx, `
 		INSERT INTO metadata.module_installation
 			(id, workspace_id, module_name, module_version, created_at, updated_at)
 		VALUES ($1, $2, $3, $4, now(), now())

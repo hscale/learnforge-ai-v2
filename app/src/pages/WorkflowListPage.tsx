@@ -46,7 +46,7 @@ export default function WorkflowListPage() {
   useEffect(() => { loadWorkflows() }, [loadWorkflows])
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Delete this workflow?')) return
+    if (!confirm(t('confirm_delete_workflow'))) return
     try {
       await workflowApi.deleteWorkflow(id)
       setWorkflows(prev => prev.filter(w => w.id !== id))
@@ -86,20 +86,20 @@ export default function WorkflowListPage() {
       </div>
 
       <p style={{ fontSize: 13, color: 'var(--text-light)', marginBottom: 16 }}>
-        {loading ? 'Loading...' : `${workflows.length} workflow${workflows.length !== 1 ? 's' : ''}`}
+        {loading ? t('loading') : `${workflows.length} workflow${workflows.length !== 1 ? 's' : ''}`}
       </p>
 
       {!loading && workflows.length === 0 ? (
-        <div className="empty-state">No workflows yet. Click "New Workflow" to create your first automation.</div>
+        <div className="empty-state">{t('no_workflows')}</div>
       ) : (
         <div style={{ border: '1px solid var(--border)', borderRadius: 8, overflow: 'hidden' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead>
               <tr style={{ background: 'var(--bg-sidebar)', borderBottom: '1px solid var(--border)' }}>
-                <th style={{ textAlign: 'left', padding: '8px 12px', fontSize: 12, fontWeight: 500, color: 'var(--text-light)' }}>Name</th>
-                <th style={{ textAlign: 'left', padding: '8px 12px', fontSize: 12, fontWeight: 500, color: 'var(--text-light)' }}>Status</th>
-                <th style={{ textAlign: 'left', padding: '8px 12px', fontSize: 12, fontWeight: 500, color: 'var(--text-light)' }}>Trigger</th>
-                <th style={{ textAlign: 'left', padding: '8px 12px', fontSize: 12, fontWeight: 500, color: 'var(--text-light)' }}>Last Updated</th>
+                <th style={{ textAlign: 'left', padding: '8px 12px', fontSize: 12, fontWeight: 500, color: 'var(--text-light)' }}>{t('name_col')}</th>
+                <th style={{ textAlign: 'left', padding: '8px 12px', fontSize: 12, fontWeight: 500, color: 'var(--text-light)' }}>{t('status_col')}</th>
+                <th style={{ textAlign: 'left', padding: '8px 12px', fontSize: 12, fontWeight: 500, color: 'var(--text-light)' }}>{t('trigger_col')}</th>
+                <th style={{ textAlign: 'left', padding: '8px 12px', fontSize: 12, fontWeight: 500, color: 'var(--text-light)' }}>{t('last_updated_col')}</th>
                 <th style={{ width: 120 }}></th>
               </tr>
             </thead>
@@ -110,7 +110,7 @@ export default function WorkflowListPage() {
                   <tr key={w.id} style={{ borderBottom: '1px solid var(--border)', cursor: 'pointer' }} className="clickable-row" onClick={() => navigate(`/workflows/${w.id}`)}>
                     <td style={{ padding: '10px 12px', fontSize: 13 }}>
                       <IconBolt size={14} stroke={1.5} style={{ color: 'var(--warning-text)', marginRight: 8, verticalAlign: 'middle' }} />
-                      {w.name || 'Untitled'}
+                      {w.name || t('untitled')}
                     </td>
                     <td style={{ padding: '10px 12px' }}>
                       <span style={{
@@ -130,17 +130,17 @@ export default function WorkflowListPage() {
                       <button
                         className="btn btn-ghost"
                         style={{ padding: 4 }}
-                        title={w.status === 'active' ? 'Pause' : 'Activate'}
+                        title={w.status === 'active' ? t('pause_workflow') : t('activate_workflow')}
                         onClick={e => { e.stopPropagation(); handleToggleStatus(w.id, w.status) }}
                       >
                         {w.status === 'active'
                           ? <IconPlayerPause size={14} stroke={1.5} style={{ color: 'var(--warning-text)' }} />
                           : <IconPlayerPlay size={14} stroke={1.5} style={{ color: 'var(--success-text)' }} />}
                       </button>
-                      <button className="btn btn-ghost" style={{ padding: 4 }} title="Duplicate" onClick={e => { e.stopPropagation(); handleDuplicate(w) }}>
+                      <button className="btn btn-ghost" style={{ padding: 4 }} title={t('duplicate_workflow')} onClick={e => { e.stopPropagation(); handleDuplicate(w) }}>
                         <IconCopy size={14} stroke={1.5} style={{ color: 'var(--text-light)' }} />
                       </button>
-                      <button className="btn btn-ghost" style={{ padding: 4 }} title="Delete" onClick={e => { e.stopPropagation(); handleDelete(w.id) }}>
+                      <button className="btn btn-ghost" style={{ padding: 4 }} title={t('delete_workflow')} onClick={e => { e.stopPropagation(); handleDelete(w.id) }}>
                         <IconTrash size={14} stroke={1.5} style={{ color: 'var(--danger, #ef4444)' }} />
                       </button>
                     </td>

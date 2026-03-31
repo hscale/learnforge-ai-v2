@@ -3,12 +3,14 @@ package graphql
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 
 	"bpms/internal/auth"
 	"bpms/internal/engine/view"
 	"bpms/internal/graphql/middleware"
 	metasvc "bpms/internal/metadata"
+	"bpms/internal/module"
 
 	"github.com/google/uuid"
 )
@@ -18,11 +20,17 @@ type MetadataHandler struct {
 	meta            *metasvc.Service
 	viewEngine      *view.Engine
 	workflowHandler *WorkflowHandler
+	registry        *module.Registry
 }
 
 // NewMetadataHandler creates a new metadata handler.
 func NewMetadataHandler(meta *metasvc.Service, viewEngine *view.Engine) *MetadataHandler {
 	return &MetadataHandler{meta: meta, viewEngine: viewEngine}
+}
+
+// SetRegistry sets the module registry for install operations.
+func (h *MetadataHandler) SetRegistry(r *module.Registry) {
+	h.registry = r
 }
 
 // SetWorkflowHandler sets the workflow handler for delegating workflow operations.
@@ -100,9 +108,38 @@ func (h *MetadataHandler) execute(ctx context.Context, req *Request) (interface{
 	case "deleteOneView":
 		return h.resolveDeleteView(ctx, req.Variables)
 
+	case "installModule":
+		return h.resolveInstallModule(ctx, wsID, wsSchema, req.Variables)
+
 	default:
 		return nil, nil
 	}
+}
+
+func (h *MetadataHandler) resolveInstallModule(ctx context.Context, wsID uuid.UUID, schema string, vars map[string]interface{}) (interface{}, error) {
+	moduleName, _ := vars["module"].(string)
+	if moduleName == "" {
+		return nil, fmt.Errorf("module name is required")
+	}
+
+	if h.registry == nil {
+		return nil, fmt.Errorf("module registry not configured")
+	}
+
+	manifest, err := module.LoadBuiltinModule(moduleName)
+	if err != nil {
+		return nil, fmt.Errorf("module %s not found: %w", moduleName, err)
+	}
+
+	if err := h.registry.Install(ctx, wsID, schema, manifest); err != nil {
+		return nil, err
+	}
+
+	return map[string]interface{}{
+		"installModule": map[string]interface{}{
+			"success": true,
+		},
+	}, nil
 }
 
 func (h *MetadataHandler) resolveListObjects(ctx context.Context, wsID uuid.UUID) (interface{}, error) {

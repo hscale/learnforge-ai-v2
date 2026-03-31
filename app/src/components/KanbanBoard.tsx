@@ -1,4 +1,5 @@
 import { useNavigate } from 'react-router-dom'
+import { useLocale } from '../hooks/useLocale'
 
 interface Props {
   records: Record<string, unknown>[]
@@ -53,20 +54,21 @@ function getCompany(rec: Record<string, unknown>): string | null {
 }
 
 export default function KanbanBoard({ records, stageField, singular }: Props) {
+  const { t } = useLocale()
   const navigate = useNavigate()
 
   // Group records by stage
   const stages = new Map<string, Record<string, unknown>[]>()
   for (const rec of records) {
-    const stage = String(rec[stageField] || 'No Stage')
+    const stage = String(rec[stageField] || t('no_stage'))
     if (!stages.has(stage)) stages.set(stage, [])
     stages.get(stage)!.push(rec)
   }
 
   // Sort stages alphabetically but keep "No Stage" last
   const stageNames = [...stages.keys()].sort((a, b) => {
-    if (a === 'No Stage') return 1
-    if (b === 'No Stage') return -1
+    if (a === t('no_stage')) return 1
+    if (b === t('no_stage')) return -1
     return a.localeCompare(b)
   })
 
@@ -118,7 +120,7 @@ export default function KanbanBoard({ records, stageField, singular }: Props) {
                 )
               })}
               {items.length === 0 && (
-                <div className="kanban-empty">No items</div>
+                <div className="kanban-empty">{t('no_items')}</div>
               )}
             </div>
           </div>

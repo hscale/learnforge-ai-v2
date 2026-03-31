@@ -1,0 +1,251 @@
+{
+  "name": "inventory",
+  "version": "1.0.0",
+  "description": "Inventory Management module",
+  "icon": "IconPackage",
+  "objects": [
+    {
+      "nameSingular": "product",
+      "namePlural": "products",
+      "labelSingular": "Product",
+      "labelPlural": "Products",
+      "description": "A product or inventory item",
+      "icon": "IconPackage",
+      "isSearchable": true,
+      "fields": [
+        {"name": "name", "label": "Name", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "sku", "label": "SKU", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "description", "label": "Description", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "category", "label": "Category", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "unitPrice", "label": "Unit Price", "type": "CURRENCY", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "unitOfMeasure", "label": "Unit of Measure", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "status", "label": "Status", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["ACTIVE", "DISCONTINUED"]}},
+        {"name": "currentStock", "label": "Current Stock", "type": "INTEGER", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "companyId", "label": "Company", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "createdBy", "label": "Created By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "modifiedBy", "label": "Modified By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false}
+      ]
+    },
+    {
+      "nameSingular": "warehouse",
+      "namePlural": "warehouses",
+      "labelSingular": "Warehouse",
+      "labelPlural": "Warehouses",
+      "description": "A storage location for inventory",
+      "icon": "IconBuildingWarehouse",
+      "isSearchable": false,
+      "fields": [
+        {"name": "name", "label": "Name", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "address", "label": "Address", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "capacity", "label": "Capacity", "type": "INTEGER", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "managerId", "label": "Manager", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "status", "label": "Status", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["ACTIVE", "INACTIVE"]}}
+      ]
+    },
+    {
+      "nameSingular": "stockMovement",
+      "namePlural": "stockMovements",
+      "labelSingular": "Stock Movement",
+      "labelPlural": "Stock Movements",
+      "description": "A record of inventory movement",
+      "icon": "IconArrowsExchange",
+      "isSearchable": false,
+      "fields": [
+        {"name": "productId", "label": "Product", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "warehouseId", "label": "Warehouse", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "movementType", "label": "Movement Type", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["IN", "OUT", "TRANSFER", "ADJUSTMENT"]}},
+        {"name": "quantity", "label": "Quantity", "type": "INTEGER", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "date", "label": "Date", "type": "DATE_TIME", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "reference", "label": "Reference", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "createdBy", "label": "Created By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "modifiedBy", "label": "Modified By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false}
+      ]
+    },
+    {
+      "nameSingular": "purchaseOrder",
+      "namePlural": "purchaseOrders",
+      "labelSingular": "Purchase Order",
+      "labelPlural": "Purchase Orders",
+      "description": "An order to purchase inventory from a supplier",
+      "icon": "IconShoppingCart",
+      "isSearchable": true,
+      "fields": [
+        {"name": "supplierId", "label": "Supplier", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "orderNumber", "label": "Order Number", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "status", "label": "Status", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["DRAFT", "SUBMITTED", "CONFIRMED", "RECEIVED", "CANCELLED"]}},
+        {"name": "total", "label": "Total", "type": "CURRENCY", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "orderDate", "label": "Order Date", "type": "DATE_TIME", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "expectedDate", "label": "Expected Date", "type": "DATE_TIME", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "description", "label": "Description", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "createdBy", "label": "Created By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "modifiedBy", "label": "Modified By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false}
+      ]
+    },
+    {
+      "nameSingular": "supplier",
+      "namePlural": "suppliers",
+      "labelSingular": "Supplier",
+      "labelPlural": "Suppliers",
+      "description": "A vendor or supplier of products",
+      "icon": "IconTruck",
+      "isSearchable": true,
+      "fields": [
+        {"name": "name", "label": "Name", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "contactEmail", "label": "Contact Email", "type": "EMAIL", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "contactPhone", "label": "Contact Phone", "type": "PHONE", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "address", "label": "Address", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "paymentTerms", "label": "Payment Terms", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "status", "label": "Status", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["ACTIVE", "INACTIVE"]}},
+        {"name": "createdBy", "label": "Created By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "modifiedBy", "label": "Modified By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false}
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "stockMovement",
+      "sourceField": "productId",
+      "targetObject": "product"
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "stockMovement",
+      "sourceField": "warehouseId",
+      "targetObject": "warehouse"
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "purchaseOrder",
+      "sourceField": "supplierId",
+      "targetObject": "supplier"
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "product",
+      "sourceField": "companyId",
+      "targetObject": "company"
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "warehouse",
+      "sourceField": "managerId",
+      "targetObject": "member"
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "product",
+      "sourceField": "createdBy",
+      "targetObject": "member"
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "product",
+      "sourceField": "modifiedBy",
+      "targetObject": "member"
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "stockMovement",
+      "sourceField": "createdBy",
+      "targetObject": "member"
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "stockMovement",
+      "sourceField": "modifiedBy",
+      "targetObject": "member"
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "purchaseOrder",
+      "sourceField": "createdBy",
+      "targetObject": "member"
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "purchaseOrder",
+      "sourceField": "modifiedBy",
+      "targetObject": "member"
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "supplier",
+      "sourceField": "createdBy",
+      "targetObject": "member"
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "supplier",
+      "sourceField": "modifiedBy",
+      "targetObject": "member"
+    }
+  ],
+  "triggers": [
+    {
+      "type": "inventory.lowStock",
+      "label": "Low Stock Alert",
+      "description": "Fires when a product's stock falls below a threshold",
+      "icon": "M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4",
+      "category": "trigger",
+      "color": "amber",
+      "colorHex": "#f59e0b",
+      "configSchema": {
+        "properties": {
+          "objectName": {"type": "string", "enum": ["product"]},
+          "threshold": {"type": "number", "title": "Stock Threshold"}
+        }
+      }
+    },
+    {
+      "type": "inventory.orderReceived",
+      "label": "Order Received",
+      "description": "Fires when a purchase order status changes to RECEIVED",
+      "icon": "M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4",
+      "category": "trigger",
+      "color": "green",
+      "colorHex": "#22c55e",
+      "configSchema": {
+        "properties": {
+          "objectName": {"type": "string", "enum": ["purchaseOrder"]},
+          "supplierId": {"type": "string", "title": "Supplier Filter (optional)"}
+        }
+      }
+    }
+  ],
+  "actions": [
+    {
+      "type": "inventory.createStockMovement",
+      "label": "Create Stock Movement",
+      "description": "Create a stock movement record for a product",
+      "icon": "M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4",
+      "category": "action",
+      "color": "blue",
+      "colorHex": "#3b82f6",
+      "configSchema": {
+        "properties": {
+          "productId": {"type": "string", "title": "Product"},
+          "warehouseId": {"type": "string", "title": "Warehouse"},
+          "movementType": {"type": "string", "title": "Movement Type", "enum": ["IN", "OUT", "TRANSFER", "ADJUSTMENT"]},
+          "quantity": {"type": "number", "title": "Quantity"}
+        }
+      }
+    },
+    {
+      "type": "inventory.updateProductStock",
+      "label": "Update Product Stock",
+      "description": "Update the current stock level of a product",
+      "icon": "M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15",
+      "category": "action",
+      "color": "violet",
+      "colorHex": "#8b5cf6",
+      "configSchema": {
+        "properties": {
+          "productId": {"type": "string", "title": "Product"},
+          "adjustment": {"type": "number", "title": "Stock Adjustment (+/-)"},
+          "reason": {"type": "string", "title": "Reason"}
+        }
+      }
+    }
+  ]
+}

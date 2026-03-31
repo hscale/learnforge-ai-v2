@@ -5,6 +5,7 @@ import { client, metaClient } from '../graphql/client'
 import { snakeToLabel } from '../utils/strings'
 import EditableCell from './EditableCell'
 import RelatedRecords from './RelatedRecords'
+import ActivityTimeline from './ActivityTimeline'
 import { IconX, IconExternalLink } from '@tabler/icons-react'
 import { useLocale } from '../hooks/useLocale'
 
@@ -128,7 +129,7 @@ export default function SidePanel({ singular, recordId, onClose, onRecordUpdated
           <span className="side-panel-name">{recordName}</span>
         </div>
         <span className="side-panel-meta">
-          {record?.created_at ? `Created ${timeAgo(record.created_at as string)}` : ''}
+          {record?.created_at ? `${t('created_label')} ${formatTimeAgo(record.created_at as string, t)}` : ''}
         </span>
       </div>
 
@@ -182,9 +183,7 @@ export default function SidePanel({ singular, recordId, onClose, onRecordUpdated
         )}
 
         {!loading && activeTab === 'timeline' && (
-          <div style={{ padding: 16, color: 'var(--text-light)', fontSize: 13 }}>
-            Activity timeline coming soon.
-          </div>
+          <ActivityTimeline singular={singular} recordId={recordId} />
         )}
       </div>
 
@@ -203,15 +202,15 @@ export default function SidePanel({ singular, recordId, onClose, onRecordUpdated
   )
 }
 
-function timeAgo(dateStr: string): string {
+function formatTimeAgo(dateStr: string, t: (key: string) => string): string {
   const now = Date.now()
   const then = new Date(dateStr).getTime()
   const diff = now - then
   const mins = Math.floor(diff / 60000)
-  if (mins < 1) return 'just now'
-  if (mins < 60) return `${mins} min ago`
+  if (mins < 1) return t('time_just_now')
+  if (mins < 60) return `${mins}${t('time_min_ago')}`
   const hours = Math.floor(mins / 60)
-  if (hours < 24) return `about ${hours} hour${hours > 1 ? 's' : ''} ago`
+  if (hours < 24) return `${hours}${t('time_hr_ago')}`
   const days = Math.floor(hours / 24)
-  return `${days} day${days > 1 ? 's' : ''} ago`
+  return `${days}${t('time_day_ago')}`
 }
