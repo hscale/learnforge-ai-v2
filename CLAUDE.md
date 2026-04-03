@@ -35,7 +35,7 @@ go run ./cmd/api
 cd app
 VITE_API_URL=http://localhost:9090 npx vite --port 3001
 
-# Seed mock data (71 records: 12 companies, 20 people, 16 opportunities, 15 tasks, 8 notes)
+# Seed mock data (300 records across 9 modules)
 python3 backend/seed_data.py
 
 # Twenty comparison (Docker, port 3000 via Colima)
@@ -45,6 +45,74 @@ docker-compose up -d
 ```
 
 **Test credentials:** `demo@bpms.dev` / `Demo1234!`
+
+---
+
+## Production Deployment
+
+| Component | URL | Server |
+|-----------|-----|--------|
+| Frontend | https://app.isobpms.com | 135.181.46.209 (Hetzner ARM64) |
+| API | https://app-api.isobpms.com | 135.181.46.209 (Hetzner ARM64) |
+| Database | PostgreSQL 15 local | 135.181.46.209 |
+
+**Server:** Debian 12 (aarch64), 8GB RAM, SSH via `operations/ssh-scripts/ssh-209.sh`
+**SSL:** Cloudflare Flexible (Cloudflare terminates SSL, origin on port 80)
+
+### Server Layout
+
+```
+/opt/apps/bpms/
+  api/
+    bpms-api          Go binary (linux/arm64)
+    .env              DATABASE_URL, JWT_SECRET, PORT=9090
+  frontend/           Vite build output (static files)
+/var/bpms/storage/    File uploads
+/var/log/bpms/        api.log, api-error.log
+```
+
+### Services
+
+```bash
+# systemd service
+systemctl status bpms-api
+systemctl restart bpms-api
+journalctl -u bpms-api -f
+
+# Nginx sites
+/etc/nginx/sites-available/app.isobpms.com       # Frontend (static SPA)
+/etc/nginx/sites-available/app-api.isobpms.com    # API proxy → :9090
+```
+
+### Deploy Commands
+
+```bash
+# Backend: cross-compile + upload
+cd backend
+GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -ldflags="-s -w" -o bpms-api-linux-arm64 ./cmd/api
+sshpass -p '...' scp bpms-api-linux-arm64 root@135.181.46.209:/opt/apps/bpms/api/bpms-api
+ssh root@135.181.46.209 "chmod +x /opt/apps/bpms/api/bpms-api && systemctl restart bpms-api"
+
+# Frontend: build + upload
+cd app
+VITE_API_URL=https://app-api.isobpms.com npx vite build
+tar czf /tmp/fe.tar.gz -C dist .
+sshpass -p '...' scp /tmp/fe.tar.gz root@135.181.46.209:/tmp/fe.tar.gz
+ssh root@135.181.46.209 "cd /opt/apps/bpms/frontend && rm -rf * && tar xzf /tmp/fe.tar.gz"
+
+# Seed data (run on server)
+sshpass -p '...' scp backend/seed_data.py root@135.181.46.209:/tmp/
+ssh root@135.181.46.209 "python3 /tmp/seed_data.py"
+```
+
+### Database
+
+```bash
+# Connect
+ssh root@135.181.46.209 "su - postgres -c 'psql -d bpms'"
+# User: bpms / Bpms2026Prod!
+# Migrations auto-run on API startup
+```
 
 ---
 
@@ -208,12 +276,16 @@ CRM module ships with: Person (11 fields), Company (15 fields), Opportunity (8 f
 
 ## Seed Data
 
-`backend/seed_data.py` creates 71 realistic mock records via GraphQL API:
-- **12 companies** — tech, finance, healthcare, logistics, energy, design (US + Vietnam)
-- **20 people** — with avatars, emails, phone, city, job title, LinkedIn, linked to companies
-- **16 opportunities** — all 6 pipeline stages (INCOMING/MEETING/PROPOSAL/NEGOTIATION/WON/LOST), $38K–$1.2M
-- **15 tasks** — TODO/IN_PROGRESS/DONE with descriptions and due dates
-- **8 notes** — meeting notes, competitive intel, product feedback, pricing strategy
+`backend/seed_data.py` creates 300 realistic mock records across all 9 modules via GraphQL API:
+- **CRM:** 12 companies, 20 people, 16 opportunities, 15 tasks, 8 notes (71 records)
+- **HRM:** 3 departments, 8 employees, 4 leave requests, 5 attendance, 3 payroll (23 records)
+- **Project:** 3 projects, 5 phases, 6 milestones, 15 work packages, 10 time entries, 5 risks, 4 stakeholders, 3 change requests, 6 resources (57 records)
+- **Finance:** 4 accounts, 6 invoices, 8 payments, 10 expenses, 2 budgets (30 records)
+- **Inventory:** 5 suppliers, 2 warehouses, 8 products, 12 stock movements, 4 purchase orders (31 records)
+- **Document:** 3 folders, 8 documents, 4 approvals, 3 templates (18 records)
+- **Helpdesk:** 3 SLAs, 10 tickets, 5 KB articles, 6 feedback (24 records)
+- **Procurement:** 5 vendors, 6 purchase requests, 4 contracts, 3 RFQs (18 records)
+- **Marketing:** 4 campaigns, 10 leads, 3 email templates, 3 audiences, 8 conversions (28 records)
 
 Run: `python3 backend/seed_data.py` (requires backend running on port 9090)
 
