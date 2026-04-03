@@ -31,6 +31,22 @@ export default function SignupPage() {
   return (
     <div className="auth-page">
       <div className="auth-card">
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', marginBottom: '24px' }}>
+          <svg width="36" height="36" viewBox="0 0 64 64">
+            <circle cx="32" cy="32" r="30" fill="#132f5e"/>
+            <rect x="12" y="24" width="12" height="12" rx="2" fill="#ffffff"/>
+            <rect x="28" y="14" width="12" height="12" rx="2" fill="#7bc03b"/>
+            <rect x="28" y="34" width="12" height="12" rx="2" fill="#ffffff" opacity="0.6"/>
+            <rect x="44" y="24" width="12" height="12" rx="2" fill="#7bc03b"/>
+            <line x1="24" y1="30" x2="28" y2="20" stroke="#ffffff" strokeWidth="1.5" strokeLinecap="round"/>
+            <line x1="24" y1="30" x2="28" y2="40" stroke="#ffffff" strokeWidth="1.5" strokeLinecap="round" opacity="0.6"/>
+            <line x1="40" y1="20" x2="44" y2="30" stroke="#7bc03b" strokeWidth="1.5" strokeLinecap="round"/>
+            <line x1="40" y1="40" x2="44" y2="30" stroke="#7bc03b" strokeWidth="1.5" strokeLinecap="round" opacity="0.6"/>
+          </svg>
+          <span style={{ fontSize: '22px', fontWeight: 700, color: 'var(--text-heading)', letterSpacing: '-0.5px' }}>
+            ISO <span style={{ color: '#7bc03b' }}>BPMS</span>
+          </span>
+        </div>
         <h1>{t('create_account')}</h1>
         <p className="auth-subtitle">{t('get_started')}</p>
         {error && <div className="error-msg">{error}</div>}
