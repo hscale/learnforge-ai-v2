@@ -11,6 +11,9 @@
   },
   "dependencies": {
     "@apollo/client": "^4.1.6",
+    "@dnd-kit/core": "^6.3.1",
+    "@dnd-kit/sortable": "^10.0.0",
+    "@dnd-kit/utilities": "^3.2.2",
     "@duradx/workflow-builder-react": "file:../../duradx/packages/workflow-builder-react",
     "@tabler/icons-react": "^3.41.1",
     "@xyflow/react": "^12.10.2",

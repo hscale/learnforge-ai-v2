@@ -13,6 +13,7 @@ import (
 	"bpms/internal/engine/entity"
 	"bpms/internal/engine/event"
 	"bpms/internal/engine/process"
+	wfengine "bpms/internal/engine/workflow"
 	viewpkg "bpms/internal/engine/view"
 	gql "bpms/internal/graphql"
 	"bpms/internal/metadata"
@@ -83,9 +84,20 @@ func main() {
 	// Workflow service
 	workflowSvc := workflow.NewService(pool)
 
+	// Workflow execution engine
+	actionRegistry := wfengine.NewActionRegistry(pool)
+	wfExecutor := wfengine.NewExecutor(pool, eventBus, actionRegistry, workflowSvc)
+	wfExecutor.RegisterWithBus(eventBus)
+
+	// SLA monitor (background goroutine)
+	slaMonitor := wfengine.NewSLAMonitor(pool, eventBus)
+	go slaMonitor.Start(ctx)
+
 	// GraphQL handlers
 	graphqlHandler := gql.NewHandler(pool, entityEngine, authSvc, tokenSvc)
 	graphqlHandler.SetProcessResolver(gql.NewProcessResolver(processEngine))
+	execResolver := gql.NewExecutionResolver(pool, wfExecutor)
+	graphqlHandler.SetExecutionResolver(execResolver)
 	metadataHandler := gql.NewMetadataHandler(metaSvc, viewEngine)
 	metadataHandler.SetRegistry(registry)
 	workflowHandler := gql.NewWorkflowHandler(workflowSvc)

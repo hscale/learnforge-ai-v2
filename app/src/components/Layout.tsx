@@ -1,5 +1,6 @@
 import { NavLink, useNavigate, useLocation, Link } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
+import { useInboxCount } from '../hooks/useInboxCount'
 import { useLocale } from '../hooks/useLocale'
 import { useTheme } from '../hooks/useTheme'
 import { useState, useEffect, useMemo, useCallback } from 'react'
@@ -57,6 +58,8 @@ import {
   IconUserPlus,
   IconMail,
   IconTrendingUp,
+  IconInbox,
+  IconCheck,
 } from '@tabler/icons-react'
 
 // Module display order and labels
@@ -127,6 +130,7 @@ export default function Layout({ children }: { children: ReactNode }) {
   const { t } = useLocale()
   const { theme, toggleTheme } = useTheme()
   const { locale, setLocale } = useLocale()
+  const inboxCounts = useInboxCount()
   const navigate = useNavigate()
   const location = useLocation()
 
@@ -254,6 +258,34 @@ export default function Layout({ children }: { children: ReactNode }) {
       </div>
 
       <nav className="sidebar-nav">
+        {/* Quick Access section */}
+        {!inboxCounts.loading && inboxCounts.total > 0 && (
+          <div className="sidebar-section">
+            <div className="sidebar-section-label">{t('quick_access')}</div>
+            <NavLink to="/inbox" className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}>
+              <IconInbox size={16} stroke={1.5} style={{ flexShrink: 0 }} />
+              <span className="nav-label">{t('inbox')}</span>
+              {inboxCounts.total > 0 && (
+                <span className="sidebar-badge">{inboxCounts.total}</span>
+              )}
+            </NavLink>
+            {inboxCounts.approvals > 0 && (
+              <NavLink to="/inbox?type=workflow_approval" className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}>
+                <IconCheck size={16} stroke={1.5} style={{ flexShrink: 0 }} />
+                <span className="nav-label">{t('pending_approvals')}</span>
+                <span className="sidebar-badge">{inboxCounts.approvals}</span>
+              </NavLink>
+            )}
+            {inboxCounts.overdue > 0 && (
+              <NavLink to="/inbox?filter=overdue" className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}>
+                <IconAlertTriangle size={16} stroke={1.5} style={{ flexShrink: 0 }} />
+                <span className="nav-label">{t('overdue')}</span>
+                <span className="sidebar-badge sidebar-badge--danger">{inboxCounts.overdue}</span>
+              </NavLink>
+            )}
+          </div>
+        )}
+
         {/* Dynamic module sections from metadata */}
         {moduleGroups.map(group => {
           const isCollapsed = collapsedModules.has(group.module)

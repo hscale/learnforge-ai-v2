@@ -11,6 +11,7 @@ import DataModelPage from './pages/DataModelPage'
 import DataModelDetailPage from './pages/DataModelDetailPage'
 import WorkflowListPage from './pages/WorkflowListPage'
 import WorkflowEditorPage from './pages/WorkflowEditorPage'
+import InboxPage from './pages/InboxPage'
 import CommandPalette from './components/CommandPalette'
 import Layout from './components/Layout'
 import SettingsLayout from './components/SettingsLayout'
@@ -140,6 +141,7 @@ export default function App() {
     <Routes>
       <Route path="/login" element={<GuestRoute><LoginPage /></GuestRoute>} />
       <Route path="/signup" element={<GuestRoute><SignupPage /></GuestRoute>} />
+      <Route path="/auth" element={<GuestRoute><LoginPage /></GuestRoute>} />
       <Route path="/" element={<Navigate to="/crm" replace />} />
       <Route
         path="/crm"
@@ -198,6 +200,14 @@ export default function App() {
         element={
           <ProtectedRoute>
             <Layout><WorkflowEditorPage /></Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/inbox"
+        element={
+          <ProtectedRoute>
+            <Layout><InboxPage /></Layout>
           </ProtectedRoute>
         }
       />

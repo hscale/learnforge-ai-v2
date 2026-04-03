@@ -22,6 +22,7 @@ interface AuthCtx {
   tokens: Tokens | null
   login: (email: string, password: string) => Promise<void>
   signup: (email: string, password: string, wsName: string, firstName: string, lastName: string) => Promise<void>
+  googleLogin: (idToken: string) => Promise<void>
   logout: () => void
 }
 
@@ -39,6 +40,14 @@ const GET_ACCESS_TOKENS = gql`
   mutation($loginToken: String!) {
     getAccessTokensFromLoginToken(loginToken: $loginToken) {
       tokens { accessToken { token expiresAt } refreshToken { token } }
+    }
+  }
+`
+
+const GOOGLE_LOGIN = gql`
+  mutation($idToken: String!) {
+    googleLogin(idToken: $idToken) {
+      loginToken { token }
     }
   }
 `
@@ -109,6 +118,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setTokens(t)
   }, [exchangeLoginToken])
 
+  const googleLogin = useCallback(async (idToken: string) => {
+    const { data } = await client.mutate({
+      mutation: GOOGLE_LOGIN,
+      variables: { idToken },
+    })
+    const loginToken = data.googleLogin.loginToken.token
+    const t = await exchangeLoginToken(loginToken)
+    saveTokens(t)
+    setTokens(t)
+  }, [exchangeLoginToken])
+
   const signup = useCallback(async (
     email: string, password: string, wsName: string, firstName: string, lastName: string,
   ) => {
@@ -132,7 +152,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   return (
-    <AuthContext.Provider value={{ isAuthenticated, user, tokens, login, signup, logout }}>
+    <AuthContext.Provider value={{ isAuthenticated, user, tokens, login, signup, googleLogin, logout }}>
       {children}
     </AuthContext.Provider>
   )

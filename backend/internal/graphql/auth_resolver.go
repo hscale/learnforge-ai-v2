@@ -101,6 +101,27 @@ func (h *Handler) resolveSignUp(ctx context.Context, vars map[string]interface{}
 	}, nil
 }
 
+func (h *Handler) resolveGoogleLogin(ctx context.Context, vars map[string]interface{}) (interface{}, error) {
+	idToken, _ := vars["idToken"].(string)
+	if idToken == "" {
+		return nil, fmt.Errorf("idToken is required")
+	}
+
+	_, loginToken, err := h.authSvc.GoogleLogin(ctx, idToken)
+	if err != nil {
+		return nil, err
+	}
+
+	return map[string]interface{}{
+		"googleLogin": map[string]interface{}{
+			"loginToken": map[string]interface{}{
+				"token":     loginToken.Token,
+				"expiresAt": loginToken.ExpiresAt,
+			},
+		},
+	}, nil
+}
+
 func (h *Handler) resolveGenerateTransientToken(ctx context.Context) (interface{}, error) {
 	userID := auth.UserIDFromCtx(ctx)
 	email := auth.EmailFromCtx(ctx)
@@ -122,7 +143,7 @@ func (h *Handler) resolveClientConfig() (interface{}, error) {
 	return map[string]interface{}{
 		"clientConfig": map[string]interface{}{
 			"authProviders": map[string]interface{}{
-				"google":    false,
+				"google":    true,
 				"microsoft": false,
 				"password":  true,
 				"sso":       false,
