@@ -118,6 +118,8 @@ func main() {
 		toolRegistry.Register("manage_translations", aipkg.NewManageTranslationsExecutor(metaSvc), aipkg.ManageTranslationsDefinition())
 		toolRegistry.Register("analyze_processes", aipkg.NewAnalyzeProcessesExecutor(pool), aipkg.AnalyzeProcessesDefinition())
 		toolRegistry.Register("create_record", aipkg.NewCreateRecordExecutor(entityEngine), aipkg.CreateRecordDefinition())
+		toolRegistry.Register("update_record", aipkg.NewUpdateRecordExecutor(entityEngine), aipkg.UpdateRecordDefinition())
+		toolRegistry.Register("delete_record", aipkg.NewDeleteRecordExecutor(entityEngine), aipkg.DeleteRecordDefinition())
 		toolRegistry.Register("get_current_time", aipkg.NewGetCurrentTimeExecutor(), aipkg.GetCurrentTimeDefinition())
 		aiSvc := aipkg.NewAIService(cfg.AI, sessionStore, toolRegistry)
 		aiSvc.SetMetadataLoader(func(ctx context.Context, wsID uuid.UUID) (aipkg.MetadataSnapshot, error) {

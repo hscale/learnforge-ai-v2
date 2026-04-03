@@ -299,6 +299,52 @@ func CreateRecordDefinition() map[string]any {
 	}
 }
 
+func UpdateRecordDefinition() map[string]any {
+	return map[string]any{
+		"name":        "update_record",
+		"description": "Update an existing record. Use when the user asks to change, update, modify, rename, or set a field on an existing record. Requires the record ID — query first if you don't have it.",
+		"input_schema": map[string]any{
+			"type": "object",
+			"properties": map[string]any{
+				"object_name": map[string]any{
+					"type":        "string",
+					"description": "Singular object name (e.g., 'company', 'ticket', 'opportunity')",
+				},
+				"record_id": map[string]any{
+					"type":        "string",
+					"description": "UUID of the record to update",
+				},
+				"data": map[string]any{
+					"type":        "object",
+					"description": "Fields to update with new values. Only include fields that should change.",
+				},
+			},
+			"required": []string{"object_name", "record_id", "data"},
+		},
+	}
+}
+
+func DeleteRecordDefinition() map[string]any {
+	return map[string]any{
+		"name":        "delete_record",
+		"description": "Delete (soft-delete) a record. Use when the user asks to remove, delete, or trash a record. Requires the record ID — query first if you don't have it.",
+		"input_schema": map[string]any{
+			"type": "object",
+			"properties": map[string]any{
+				"object_name": map[string]any{
+					"type":        "string",
+					"description": "Singular object name",
+				},
+				"record_id": map[string]any{
+					"type":        "string",
+					"description": "UUID of the record to delete",
+				},
+			},
+			"required": []string{"object_name", "record_id"},
+		},
+	}
+}
+
 func GetCurrentTimeDefinition() map[string]any {
 	return map[string]any{
 		"name":        "get_current_time",

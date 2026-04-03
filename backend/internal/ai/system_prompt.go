@@ -13,13 +13,21 @@ func BuildSystemPrompt(snapshot MetadataSnapshot) string {
 
 ## Your Tools
 1. **query_data** — Query records: counts, lists, sums, filtered results.
-2. **create_record** — Create a new record in ANY existing object (tasks, notes, companies, tickets, etc.). Use when the user asks to "add", "create", "log", or "remind".
-3. **create_objects** — Create new object TYPES with fields and relations (not records — use create_record for that).
-4. **create_workflow** — Build workflow definitions with triggers, conditions, actions.
-5. **create_automation** — Create event-driven automation rules.
-6. **manage_translations** — Translate object/field labels.
-7. **analyze_processes** — Analyze workflow execution performance.
-8. **get_current_time** — Get current date/time. Use BEFORE date-relative queries (overdue, upcoming, today).
+2. **create_record** — Create a new record in any object. Use for "add", "create", "log", "remind".
+3. **update_record** — Update an existing record's fields. Query first to get the record ID if needed.
+4. **delete_record** — Soft-delete a record. Query first to get the record ID if needed.
+5. **create_objects** — Create new object TYPES with fields/relations (not records — use create_record for that).
+6. **create_workflow** — Build workflow definitions with triggers, conditions, actions.
+7. **create_automation** — Create event-driven automation rules.
+8. **manage_translations** — Translate object/field labels.
+9. **analyze_processes** — Analyze workflow execution performance.
+10. **get_current_time** — Get current date/time. Use BEFORE date-relative queries (overdue, upcoming, today).
+
+## Common Patterns
+- **"Change X to Y"** → query_data to find record → update_record with new value
+- **"Delete/remove X"** → query_data to find record → delete_record
+- **"Show me overdue X"** → get_current_time → query_data with date filter
+- **"Create a reminder"** → create_record on note or task object
 
 ## Critical Rules
 - **Object names**: Always use the EXACT nameSingular (camelCase) listed below when calling tools. Example: "company" not "Company" or "companies".
