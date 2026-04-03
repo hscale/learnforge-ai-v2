@@ -36,7 +36,7 @@ func NewActionRegistry(pool *pgxpool.Pool) *ActionRegistry {
 	r.Register("createRecord", &CreateRecordAction{pool: pool})
 	r.Register("updateRecord", &UpdateRecordAction{pool: pool})
 	r.Register("deleteRecord", &DeleteRecordAction{pool: pool})
-	r.Register("sendEmail", &StubAction{name: "sendEmail"})
+	r.Register("sendEmail", &NotifyAction{pool: pool}) // falls back to in-app notification until SMTP configured
 	r.Register("sendNotification", &NotifyAction{pool: pool})
 	r.Register("createTask", &CreateTaskAction{pool: pool})
 	r.Register("addNote", &CreateRecordAction{pool: pool})
@@ -49,20 +49,8 @@ func NewActionRegistry(pool *pgxpool.Pool) *ActionRegistry {
 	r.Register("notify", &NotifyAction{pool: pool})
 	r.Register("signal", &StubAction{name: "signal"})
 	r.Register("compensation", &StubAction{name: "compensation"})
-	r.Register("childWorkflow", &StubAction{name: "childWorkflow"})
-	r.Register("loop", &StubAction{name: "loop"})
-
-	// DuraDX infrastructure nodes
-	r.Register("activity", &StubAction{name: "activity"})           // generic activity — passthrough
-	r.Register("httpCall", &HttpCallAction{})                        // HTTP request
-	r.Register("transform", &TransformAction{})                      // data transformation
-	r.Register("validate", &ValidateAction{})                        // data validation
-	r.Register("notify", &StubAction{name: "notify"})               // notification (stub)
-	r.Register("signal", &StubAction{name: "signal"})               // signal emit/catch (stub)
-	r.Register("compensation", &StubAction{name: "compensation"})   // compensation handler (stub)
-	r.Register("childWorkflow", &StubAction{name: "childWorkflow"}) // sub-workflow (stub)
-	r.Register("loop", &StubAction{name: "loop"})                   // loop (stub — complex to implement)
-
+	r.Register("childWorkflow", &ChildWorkflowAction{pool: pool})
+	r.Register("loop", &PassthroughAction{name: "loop"})
 	return r
 }
 
@@ -541,4 +529,58 @@ func (a *NotifyAction) Execute(ctx context.Context, config map[string]interface{
 	}
 
 	return map[string]interface{}{"id": id.String(), "recipient": recipientID, "message": message}, nil
+}
+
+// ChildWorkflowAction triggers another workflow definition by name.
+type ChildWorkflowAction struct {
+	pool *pgxpool.Pool
+}
+
+func (a *ChildWorkflowAction) Execute(ctx context.Context, config map[string]interface{}, wfCtx *ExecutionContext) (map[string]interface{}, error) {
+	workflowName, _ := config["workflowName"].(string)
+	workflowID, _ := config["workflowId"].(string)
+	wsID, _ := wfCtx.Variables["__workspaceId"].(string)
+	if wsID == "" {
+		return nil, fmt.Errorf("childWorkflow: workspace ID not found")
+	}
+
+	// Find the child workflow by name or ID
+	var childDefID string
+	if workflowID != "" {
+		childDefID = workflowID
+	} else if workflowName != "" {
+		err := a.pool.QueryRow(ctx, `
+			SELECT id FROM metadata.workflow_definition
+			WHERE workspace_id = $1 AND name = $2 AND status = 'active'
+			LIMIT 1
+		`, wsID, workflowName).Scan(&childDefID)
+		if err != nil {
+			return nil, fmt.Errorf("childWorkflow: workflow '%s' not found: %w", workflowName, err)
+		}
+	} else {
+		return nil, fmt.Errorf("childWorkflow: workflowName or workflowId required")
+	}
+
+	// Create a child execution record
+	childExecID := uuid.New()
+	recordID := toString(wfCtx.Record["id"])
+	objectName := toString(wfCtx.Record["__objectName"])
+	ctxJSON, _ := json.Marshal(wfCtx)
+
+	_, err := a.pool.Exec(ctx, `
+		INSERT INTO metadata.workflow_execution
+			(id, workspace_id, definition_id, trigger_record_id, trigger_object_name, status, context, started_at)
+		VALUES ($1, $2, $3, $4, $5, 'running', $6, now())
+	`, childExecID, wsID, childDefID, recordID, objectName, ctxJSON)
+	if err != nil {
+		return nil, fmt.Errorf("childWorkflow: create execution: %w", err)
+	}
+
+	log.Printf("workflow executor: childWorkflow started execution %s for definition %s", childExecID, childDefID)
+
+	return map[string]interface{}{
+		"childExecutionId": childExecID.String(),
+		"childWorkflowId":  childDefID,
+		"status":           "started",
+	}, nil
 }
