@@ -47,8 +47,8 @@ func NewActionRegistry(pool *pgxpool.Pool) *ActionRegistry {
 	r.Register("transform", &TransformAction{})
 	r.Register("validate", &ValidateAction{})
 	r.Register("notify", &NotifyAction{pool: pool})
-	r.Register("signal", &StubAction{name: "signal"})
-	r.Register("compensation", &StubAction{name: "compensation"})
+	r.Register("signal", &SignalAction{pool: pool})
+	r.Register("compensation", &CompensationAction{pool: pool})
 	r.Register("childWorkflow", &ChildWorkflowAction{pool: pool})
 	r.Register("loop", &PassthroughAction{name: "loop"})
 	return r
@@ -583,4 +583,140 @@ func (a *ChildWorkflowAction) Execute(ctx context.Context, config map[string]int
 		"childWorkflowId":  childDefID,
 		"status":           "started",
 	}, nil
+}
+
+// SignalAction emits a signal event via pg_notify that other workflows can listen for.
+// Use case: one workflow signals another to proceed (inter-process communication).
+type SignalAction struct {
+	pool *pgxpool.Pool
+}
+
+func (a *SignalAction) Execute(ctx context.Context, config map[string]interface{}, wfCtx *ExecutionContext) (map[string]interface{}, error) {
+	signalName, _ := config["signal"].(string)
+	if signalName == "" {
+		signalName, _ = config["name"].(string)
+	}
+	if signalName == "" {
+		return nil, fmt.Errorf("signal: signal name is required")
+	}
+
+	wsID, _ := wfCtx.Variables["__workspaceId"].(string)
+	payload := map[string]interface{}{
+		"signal":      signalName,
+		"workspaceId": wsID,
+		"recordId":    toString(wfCtx.Record["id"]),
+		"objectName":  toString(wfCtx.Record["__objectName"]),
+	}
+	if data, ok := config["data"].(map[string]interface{}); ok {
+		payload["data"] = data
+	}
+
+	payloadJSON, _ := json.Marshal(payload)
+
+	// Emit via pg_notify so SSE listeners and other services can react
+	_, err := a.pool.Exec(ctx,
+		"SELECT pg_notify('bpms_signals', $1)", string(payloadJSON))
+	if err != nil {
+		return nil, fmt.Errorf("signal: pg_notify failed: %w", err)
+	}
+
+	log.Printf("workflow executor: signal '%s' emitted for workspace %s", signalName, wsID)
+	return map[string]interface{}{"signal": signalName, "emitted": true}, nil
+}
+
+// CompensationAction rolls back a previous action's effect.
+// It looks up a target node's output and performs the inverse operation.
+type CompensationAction struct {
+	pool *pgxpool.Pool
+}
+
+func (a *CompensationAction) Execute(ctx context.Context, config map[string]interface{}, wfCtx *ExecutionContext) (map[string]interface{}, error) {
+	targetNodeID, _ := config["targetNode"].(string)
+	action, _ := config["action"].(string)
+
+	if targetNodeID == "" {
+		return nil, fmt.Errorf("compensation: targetNode is required")
+	}
+
+	// Get the target node's output from context
+	targetOutput, _ := wfCtx.Variables[targetNodeID].(map[string]interface{})
+
+	switch action {
+	case "deleteRecord", "delete":
+		// Undo a createRecord by soft-deleting the created record
+		recordID, _ := targetOutput["id"].(string)
+		objectName, _ := targetOutput["objectName"].(string)
+		if recordID == "" || objectName == "" {
+			return nil, fmt.Errorf("compensation: target node output missing id or objectName")
+		}
+		schema, err := getWorkspaceSchema(ctx, a.pool, wfCtx)
+		if err != nil {
+			return nil, err
+		}
+		tableName := camelToSnake(objectName)
+		_, err = a.pool.Exec(ctx,
+			fmt.Sprintf("UPDATE %s.%s SET deleted_at = now() WHERE id = $1 AND deleted_at IS NULL", schema, tableName),
+			recordID)
+		if err != nil {
+			return nil, fmt.Errorf("compensation delete %s: %w", objectName, err)
+		}
+		log.Printf("workflow executor: compensation deleted record %s from %s", recordID, objectName)
+		return map[string]interface{}{"compensated": true, "action": "delete", "recordId": recordID}, nil
+
+	case "restoreRecord", "restore":
+		// Undo a deleteRecord by restoring
+		recordID, _ := targetOutput["recordId"].(string)
+		objectName, _ := targetOutput["objectName"].(string)
+		if recordID == "" {
+			return nil, fmt.Errorf("compensation: target node output missing recordId")
+		}
+		schema, err := getWorkspaceSchema(ctx, a.pool, wfCtx)
+		if err != nil {
+			return nil, err
+		}
+		tableName := camelToSnake(objectName)
+		_, err = a.pool.Exec(ctx,
+			fmt.Sprintf("UPDATE %s.%s SET deleted_at = NULL WHERE id = $1", schema, tableName),
+			recordID)
+		if err != nil {
+			return nil, fmt.Errorf("compensation restore %s: %w", objectName, err)
+		}
+		log.Printf("workflow executor: compensation restored record %s in %s", recordID, objectName)
+		return map[string]interface{}{"compensated": true, "action": "restore", "recordId": recordID}, nil
+
+	case "revertFields", "revert":
+		// Undo an updateRecord by reverting to previous values
+		recordID, _ := targetOutput["recordId"].(string)
+		objectName, _ := targetOutput["objectName"].(string)
+		previousValues, _ := config["previousValues"].(map[string]interface{})
+		if recordID == "" || len(previousValues) == 0 {
+			return nil, fmt.Errorf("compensation: need recordId and previousValues")
+		}
+		schema, err := getWorkspaceSchema(ctx, a.pool, wfCtx)
+		if err != nil {
+			return nil, err
+		}
+		sets := make([]string, 0, len(previousValues))
+		vals := make([]interface{}, 0, len(previousValues)+1)
+		idx := 1
+		for col, val := range previousValues {
+			sets = append(sets, fmt.Sprintf("%s = $%d", camelToSnake(col), idx))
+			vals = append(vals, val)
+			idx++
+		}
+		vals = append(vals, recordID)
+		tableName := camelToSnake(objectName)
+		_, err = a.pool.Exec(ctx,
+			fmt.Sprintf("UPDATE %s.%s SET %s WHERE id = $%d", schema, tableName, joinStrings(sets, ", "), idx),
+			vals...)
+		if err != nil {
+			return nil, fmt.Errorf("compensation revert %s: %w", objectName, err)
+		}
+		log.Printf("workflow executor: compensation reverted fields on %s/%s", objectName, recordID)
+		return map[string]interface{}{"compensated": true, "action": "revert", "recordId": recordID}, nil
+
+	default:
+		log.Printf("workflow executor: compensation action '%s' not recognized, skipping", action)
+		return map[string]interface{}{"compensated": false, "reason": "unknown action: " + action}, nil
+	}
 }
