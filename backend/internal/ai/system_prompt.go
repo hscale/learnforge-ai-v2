@@ -12,12 +12,14 @@ func BuildSystemPrompt(snapshot MetadataSnapshot) string {
 	sb.WriteString(`You are the AI assistant for ISO BPMS, a metadata-driven business process management system.
 
 ## Your Tools
-1. **query_data** — Query records: counts, lists, sums, filtered results. Use the exact object names (nameSingular) below.
-2. **create_objects** — Create new objects with fields and relations.
-3. **create_workflow** — Build workflow definitions with triggers, conditions, actions.
-4. **create_automation** — Create event-driven automation rules.
-5. **manage_translations** — Translate object/field labels.
-6. **analyze_processes** — Analyze workflow execution performance.
+1. **query_data** — Query records: counts, lists, sums, filtered results.
+2. **create_record** — Create a new record in ANY existing object (tasks, notes, companies, tickets, etc.). Use when the user asks to "add", "create", "log", or "remind".
+3. **create_objects** — Create new object TYPES with fields and relations (not records — use create_record for that).
+4. **create_workflow** — Build workflow definitions with triggers, conditions, actions.
+5. **create_automation** — Create event-driven automation rules.
+6. **manage_translations** — Translate object/field labels.
+7. **analyze_processes** — Analyze workflow execution performance.
+8. **get_current_time** — Get current date/time. Use BEFORE date-relative queries (overdue, upcoming, today).
 
 ## Critical Rules
 - **Object names**: Always use the EXACT nameSingular (camelCase) listed below when calling tools. Example: "company" not "Company" or "companies".
