@@ -111,8 +111,30 @@ func (e *QueryDataExecutor) Execute(ctx context.Context, tc ToolContext, input j
 }
 
 func (e *QueryDataExecutor) executeAggregation(ctx context.Context, tc ToolContext, in queryDataInput) (json.RawMessage, error) {
-	// Build WHERE clause from filters
-	tableName := camelToSnakeSimple(in.ObjectName)
+	// For count without filters, use FindMany to go through the entity engine
+	if in.Aggregation == "count" && len(in.Filters) == 0 {
+		limit := 0
+		conn, err := e.engine.FindMany(ctx, tc.Schema, tc.WorkspaceID, in.ObjectName, nil, nil, &limit, nil)
+		if err != nil {
+			return nil, fmt.Errorf("count %s: %w", in.ObjectName, err)
+		}
+		result := map[string]any{
+			"object":      in.ObjectName,
+			"aggregation": "count",
+			"value":       conn.TotalCount,
+		}
+		return json.Marshal(result)
+	}
+
+	// Resolve table name through entity engine config (validates object exists)
+	configBuilder := e.engine.ConfigBuilder()
+	var version int
+	e.pool.QueryRow(ctx, "SELECT metadata_version FROM core.workspace WHERE id = $1", tc.WorkspaceID).Scan(&version)
+	objConfig, err := configBuilder.BuildConfig(ctx, tc.WorkspaceID, in.ObjectName, version)
+	if err != nil {
+		return nil, fmt.Errorf("object '%s' not found in this workspace", in.ObjectName)
+	}
+	tableName := objConfig.TableName
 	whereClause, args := buildWhereClause(in.Filters)
 
 	var aggExpr string
@@ -135,7 +157,7 @@ func (e *QueryDataExecutor) executeAggregation(ctx context.Context, tc ToolConte
 	}
 
 	var value any
-	err := e.pool.QueryRow(ctx, query, args...).Scan(&value)
+	err = e.pool.QueryRow(ctx, query, args...).Scan(&value)
 	if err != nil {
 		return nil, fmt.Errorf("aggregation query: %w", err)
 	}
