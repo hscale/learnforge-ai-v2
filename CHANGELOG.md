@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.7.0] - 2026-04-03 — AI Chatbot & Module Workflows
+
+### Added
+- AI chatbot assistant with 7 tools (query data, create objects, build workflows, automations, translations, process analysis)
+- Workflows grouped by module — section headers, module badges, per-module sidebar links
+- Module filter dropdown on workflows page
+- `module_name` column on workflow_definition table (migration 015)
+- 17 workflow templates across all 9 modules (2 per module, seed data)
+- AI chat panel, button, message components
+- Backend AI service with in-memory session store
+
+### Fixed
+- Workflow editor empty canvas — added ReactFlow format support alongside DuraDX format
+- Seed data double-encoding of workflow definitions
+
+---
+
 ## [0.6.0] - 2026-04-03 — BPMS Production Ready
 
 ### Added
