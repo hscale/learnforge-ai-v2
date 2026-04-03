@@ -37,7 +37,7 @@ func NewActionRegistry(pool *pgxpool.Pool) *ActionRegistry {
 	r.Register("updateRecord", &UpdateRecordAction{pool: pool})
 	r.Register("deleteRecord", &DeleteRecordAction{pool: pool})
 	r.Register("sendEmail", &StubAction{name: "sendEmail"})
-	r.Register("sendNotification", &StubAction{name: "sendNotification"})
+	r.Register("sendNotification", &NotifyAction{pool: pool})
 	r.Register("createTask", &CreateTaskAction{pool: pool})
 	r.Register("addNote", &CreateRecordAction{pool: pool})
 	r.Register("assignOwner", &UpdateRecordAction{pool: pool})
@@ -46,7 +46,7 @@ func NewActionRegistry(pool *pgxpool.Pool) *ActionRegistry {
 	r.Register("httpCall", &HttpCallAction{})
 	r.Register("transform", &TransformAction{})
 	r.Register("validate", &ValidateAction{})
-	r.Register("notify", &StubAction{name: "notify"})
+	r.Register("notify", &NotifyAction{pool: pool})
 	r.Register("signal", &StubAction{name: "signal"})
 	r.Register("compensation", &StubAction{name: "compensation"})
 	r.Register("childWorkflow", &StubAction{name: "childWorkflow"})
@@ -489,4 +489,56 @@ func joinStrings(ss []string, sep string) string {
 		result += sep + s
 	}
 	return result
+}
+
+// NotifyAction creates an in-app notification via the notification table.
+type NotifyAction struct {
+	pool *pgxpool.Pool
+}
+
+func (a *NotifyAction) Execute(ctx context.Context, config map[string]interface{}, wfCtx *ExecutionContext) (map[string]interface{}, error) {
+	wsID, _ := wfCtx.Variables["__workspaceId"].(string)
+	if wsID == "" {
+		return nil, fmt.Errorf("notify: workspace ID not found")
+	}
+
+	message, _ := config["message"].(string)
+	if message == "" {
+		message = "Notification from workflow"
+	}
+
+	// Determine recipient
+	target, _ := config["target"].(string)
+	var recipientID string
+	switch target {
+	case "record_owner":
+		recipientID = toString(wfCtx.Record["owner_id"])
+	case "creator":
+		recipientID = toString(wfCtx.Record["created_by"])
+	case "specific_user":
+		recipientID, _ = config["userId"].(string)
+	default:
+		recipientID, _ = wfCtx.Variables["__userId"].(string)
+	}
+	if recipientID == "" {
+		recipientID = wsID // fallback
+	}
+
+	objectName := toString(wfCtx.Record["__objectName"])
+	recordID := toString(wfCtx.Record["id"])
+	link := ""
+	if objectName != "" && recordID != "" {
+		link = fmt.Sprintf("/object/%s/%s", objectName, recordID)
+	}
+
+	id := uuid.New()
+	_, err := a.pool.Exec(ctx, `
+		INSERT INTO metadata.notification (id, workspace_id, recipient_id, type, title, body, link)
+		VALUES ($1, $2, $3, 'workflow_notification', $4, $5, $6)
+	`, id, wsID, recipientID, message, message, link)
+	if err != nil {
+		return nil, fmt.Errorf("notify: %w", err)
+	}
+
+	return map[string]interface{}{"id": id.String(), "recipient": recipientID, "message": message}, nil
 }
