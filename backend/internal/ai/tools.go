@@ -278,6 +278,17 @@ func ManageTranslationsDefinition() map[string]any {
 	}
 }
 
+func GetCurrentTimeDefinition() map[string]any {
+	return map[string]any{
+		"name":        "get_current_time",
+		"description": "Get the current server date and time. Use this when the user asks about 'today', 'now', 'overdue', 'upcoming', or any time-relative question. Call this BEFORE query_data when filtering by dates.",
+		"input_schema": map[string]any{
+			"type":       "object",
+			"properties": map[string]any{},
+		},
+	}
+}
+
 func AnalyzeProcessesDefinition() map[string]any {
 	return map[string]any{
 		"name":        "analyze_processes",
