@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.8.0] - 2026-04-04 — Complete Workflow Engine (26/26 Nodes)
+
+### Added
+- Signal action — emits events via pg_notify for inter-process communication
+- Compensation action — rollback operations (delete/restore/revert fields) using target node output
+- ChildWorkflow action — triggers sub-workflow execution by name or ID
+- Parallel gateway handling in executor — passthrough with branch tracking
+- Timer/wait node handling — pauses execution, SLA monitor auto-resumes on timeout
+- Real notify/sendNotification/sendEmail actions — create in-app notifications (no SMTP)
+- HttpCall action — real HTTP requests with headers and body
+- Transform action — field mapping via template resolution
+- Validate action — rule evaluation that fails workflow on invalid data
+- PassthroughAction for activity and loop nodes
+
+### Changed
+- Cleaned up duplicate action registrations in actions.go
+- sendEmail now creates in-app notification instead of being a stub
+
+### Stats
+- 26/26 DuraDX + BPMS node types fully functional
+- Zero stubs remaining
+
+---
+
 ## [0.7.0] - 2026-04-03 — AI Chatbot & Module Workflows
 
 ### Added
