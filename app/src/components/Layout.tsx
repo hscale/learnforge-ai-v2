@@ -2,7 +2,7 @@ import { NavLink, useNavigate, useLocation, Link } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { useLocale } from '../hooks/useLocale'
 import { useTheme } from '../hooks/useTheme'
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useCallback } from 'react'
 import type { ReactNode } from 'react'
 import {
   IconSearch,
@@ -12,6 +12,8 @@ import {
   IconChevronRight,
   IconSun,
   IconMoon,
+  IconMenu2,
+  IconX,
   IconDatabase,
   IconUser,
   IconBuildingSkyscraper,
@@ -128,6 +130,35 @@ export default function Layout({ children }: { children: ReactNode }) {
   const navigate = useNavigate()
   const location = useLocation()
 
+  // Mobile sidebar state
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+
+  // Close mobile menu on route change
+  useEffect(() => {
+    setMobileMenuOpen(false)
+  }, [location.pathname])
+
+  // Close mobile menu on Escape
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && mobileMenuOpen) setMobileMenuOpen(false)
+    }
+    window.addEventListener('keydown', handler)
+    return () => window.removeEventListener('keydown', handler)
+  }, [mobileMenuOpen])
+
+  // Prevent body scroll when mobile menu is open
+  useEffect(() => {
+    if (mobileMenuOpen) {
+      document.body.style.overflow = 'hidden'
+    } else {
+      document.body.style.overflow = ''
+    }
+    return () => { document.body.style.overflow = '' }
+  }, [mobileMenuOpen])
+
+  const closeMobileMenu = useCallback(() => setMobileMenuOpen(false), [])
+
   // Dynamic sidebar: fetch objects from metadata
   const [objects, setObjects] = useState<MetaObject[]>([])
   const [collapsedModules, setCollapsedModules] = useState<Set<string>>(new Set())
@@ -201,106 +232,133 @@ export default function Layout({ children }: { children: ReactNode }) {
     navigate('/login')
   }
 
+  // Sidebar content shared between desktop and mobile
+  const sidebarContent = (
+    <>
+      <div className="sidebar-brand" onClick={() => { navigate('/crm'); closeMobileMenu() }} style={{ cursor: 'pointer' }}>
+        <span style={{ fontSize: '16px' }}>&#9671;</span>
+        BPMS
+        <IconChevronDown size={12} stroke={2} style={{ marginLeft: 'auto', opacity: 0.4 }} />
+      </div>
+
+      {/* Search */}
+      <div style={{ padding: '0 8px 8px' }}>
+        <button
+          className="sidebar-search"
+          onClick={() => { closeMobileMenu(); window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', metaKey: true })) }}
+        >
+          <IconSearch size={14} stroke={1.5} />
+          <span>{t('search')}</span>
+          <kbd style={{ marginLeft: 'auto', fontSize: '10px', color: 'var(--text-light)', background: 'var(--border)', padding: '1px 4px', borderRadius: '3px' }}>&#8984;K</kbd>
+        </button>
+      </div>
+
+      <nav className="sidebar-nav">
+        {/* Dynamic module sections from metadata */}
+        {moduleGroups.map(group => {
+          const isCollapsed = collapsedModules.has(group.module)
+          return (
+            <div key={group.module}>
+              <div
+                className="sidebar-section"
+                onClick={() => toggleModule(group.module)}
+                style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px', userSelect: 'none' }}
+              >
+                {isCollapsed ? <IconChevronRight size={10} stroke={2} style={{ flexShrink: 0 }} /> : <IconChevronDown size={10} stroke={2} style={{ flexShrink: 0 }} />}
+                <span style={{ opacity: 0.5, fontSize: '8px', lineHeight: 1 }}>&bull;</span>
+                {t(`module_${group.module}`) || group.label}
+              </div>
+              {!isCollapsed && group.objects.map(obj => {
+                const ObjIcon = getIcon(obj.icon)
+                const snakeKey = camelToSnakeKey(obj.namePlural)
+                const translated = t(snakeKey)
+                const label = (translated !== snakeKey) ? translated : obj.labelPlural
+                return (
+                  <NavLink
+                    key={obj.namePlural}
+                    to={`/objects/${obj.namePlural}`}
+                    className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}
+                    title={label}
+                  >
+                    <ObjIcon size={16} stroke={1.5} style={{ flexShrink: 0 }} />
+                    <span className="nav-label">{label}</span>
+                  </NavLink>
+                )
+              })}
+            </div>
+          )
+        })}
+
+        {/* Workflows (always visible) */}
+        <NavLink
+          to="/workflows"
+          className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}
+          title={t('workflows')}
+        >
+          <IconBolt size={16} stroke={1.5} style={{ flexShrink: 0 }} />
+          <span className="nav-label">{t('workflows')}</span>
+        </NavLink>
+
+        <div className="sidebar-section">{t('other')}</div>
+        {OTHER_NAV.map(item => (
+          <NavLink
+            key={item.path}
+            to={item.path}
+            className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}
+            title={t(item.labelKey)}
+          >
+            <item.icon size={16} stroke={1.5} style={{ flexShrink: 0 }} />
+            <span className="nav-label">{t(item.labelKey)}</span>
+          </NavLink>
+        ))}
+      </nav>
+
+      <div className="sidebar-footer">
+        <button className="theme-toggle" onClick={toggleTheme}>
+          {theme === 'light' ? <IconMoon size={14} stroke={1.5} /> : <IconSun size={14} stroke={1.5} />}
+          {theme === 'light' ? t('theme_dark') : t('theme_light')}
+        </button>
+        <select
+          className="locale-select"
+          value={locale}
+          onChange={e => setLocale(e.target.value as 'en' | 'vi')}
+        >
+          <option value="en">EN</option>
+          <option value="vi">VI</option>
+        </select>
+      </div>
+    </>
+  )
+
   return (
     <div className="app-layout">
-      <aside className="sidebar">
-        <div className="sidebar-brand" onClick={() => navigate('/crm')} style={{ cursor: 'pointer' }}>
-          <span style={{ fontSize: '16px' }}>&#9671;</span>
-          BPMS
-          <IconChevronDown size={12} stroke={2} style={{ marginLeft: 'auto', opacity: 0.4 }} />
-        </div>
-
-        {/* Search */}
-        <div style={{ padding: '0 8px 8px' }}>
-          <button
-            className="sidebar-search"
-            onClick={() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', metaKey: true }))}
-          >
-            <IconSearch size={14} stroke={1.5} />
-            <span>{t('search')}</span>
-            <kbd style={{ marginLeft: 'auto', fontSize: '10px', color: 'var(--text-light)', background: 'var(--border)', padding: '1px 4px', borderRadius: '3px' }}>&#8984;K</kbd>
-          </button>
-        </div>
-
-        <nav className="sidebar-nav">
-          {/* Dynamic module sections from metadata */}
-          {moduleGroups.map(group => {
-            const isCollapsed = collapsedModules.has(group.module)
-            return (
-              <div key={group.module}>
-                <div
-                  className="sidebar-section"
-                  onClick={() => toggleModule(group.module)}
-                  style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px', userSelect: 'none' }}
-                >
-                  {isCollapsed ? <IconChevronRight size={10} stroke={2} style={{ flexShrink: 0 }} /> : <IconChevronDown size={10} stroke={2} style={{ flexShrink: 0 }} />}
-                  <span style={{ opacity: 0.5, fontSize: '8px', lineHeight: 1 }}>&bull;</span>
-                  {t(`module_${group.module}`) || group.label}
-                </div>
-                {!isCollapsed && group.objects.map(obj => {
-                  const ObjIcon = getIcon(obj.icon)
-                  const snakeKey = camelToSnakeKey(obj.namePlural)
-                  const translated = t(snakeKey)
-                  // Use translated label if available, fallback to metadata labelPlural
-                  const label = (translated !== snakeKey) ? translated : obj.labelPlural
-                  return (
-                    <NavLink
-                      key={obj.namePlural}
-                      to={`/objects/${obj.namePlural}`}
-                      className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}
-                      title={label}
-                    >
-                      <ObjIcon size={16} stroke={1.5} style={{ flexShrink: 0 }} />
-                      <span className="nav-label">{label}</span>
-                    </NavLink>
-                  )
-                })}
-              </div>
-            )
-          })}
-
-          {/* Workflows (always visible) */}
-          <NavLink
-            to="/workflows"
-            className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}
-            title={t('workflows')}
-          >
-            <IconBolt size={16} stroke={1.5} style={{ flexShrink: 0 }} />
-            <span className="nav-label">{t('workflows')}</span>
-          </NavLink>
-
-          <div className="sidebar-section">{t('other')}</div>
-          {OTHER_NAV.map(item => (
-            <NavLink
-              key={item.path}
-              to={item.path}
-              className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}
-              title={t(item.labelKey)}
-            >
-              <item.icon size={16} stroke={1.5} style={{ flexShrink: 0 }} />
-              <span className="nav-label">{t(item.labelKey)}</span>
-            </NavLink>
-          ))}
-        </nav>
-
-        <div className="sidebar-footer">
-          <button className="theme-toggle" onClick={toggleTheme}>
-            {theme === 'light' ? <IconMoon size={14} stroke={1.5} /> : <IconSun size={14} stroke={1.5} />}
-            {theme === 'light' ? t('theme_dark') : t('theme_light')}
-          </button>
-          <select
-            className="locale-select"
-            value={locale}
-            onChange={e => setLocale(e.target.value as 'en' | 'vi')}
-          >
-            <option value="en">EN</option>
-            <option value="vi">VI</option>
-          </select>
-        </div>
+      {/* Desktop sidebar */}
+      <aside className="sidebar sidebar-desktop">
+        {sidebarContent}
       </aside>
+
+      {/* Mobile sidebar overlay */}
+      {mobileMenuOpen && (
+        <div className="mobile-sidebar-backdrop" onClick={closeMobileMenu} />
+      )}
+      <aside className={`sidebar sidebar-mobile${mobileMenuOpen ? ' open' : ''}`}>
+        <button className="mobile-sidebar-close" onClick={closeMobileMenu} aria-label="Close menu">
+          <IconX size={20} stroke={2} />
+        </button>
+        {sidebarContent}
+      </aside>
+
       <div className="main-area">
         <header className="topbar">
           <div className="topbar-left">
+            {/* Hamburger button — mobile only */}
+            <button
+              className="hamburger-btn"
+              onClick={() => setMobileMenuOpen(true)}
+              aria-label="Open menu"
+            >
+              <IconMenu2 size={20} stroke={2} />
+            </button>
             <nav className="breadcrumb">
               {breadcrumbSegments.map((seg, idx) => (
                 <span key={seg.path}>
@@ -314,9 +372,9 @@ export default function Layout({ children }: { children: ReactNode }) {
               ))}
             </nav>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            {user && <span style={{ fontSize: '12px', color: 'var(--text-light)' }}>{user.firstName}</span>}
-            <button className="btn btn-ghost" style={{ fontSize: '12px', padding: '4px 8px' }} onClick={handleLogout}>{t('logout')}</button>
+          <div className="topbar-right">
+            {user && <span className="topbar-username">{user.firstName}</span>}
+            <button className="btn btn-ghost btn-sm" onClick={handleLogout}>{t('logout')}</button>
           </div>
         </header>
         <main className={`content${location.pathname.match(/^\/workflows\/.+/) ? ' content-fullscreen' : ''}`}>{children}</main>
