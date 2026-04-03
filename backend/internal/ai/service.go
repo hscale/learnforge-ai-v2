@@ -17,10 +17,8 @@ import (
 )
 
 const (
-	anthropicAPIURL    = "https://api.anthropic.com/v1/messages"
-	anthropicVersion   = "2023-06-01"
-	maxToolIterations  = 5
-	maxTokens          = 4096
+	maxToolIterations = 5
+	maxTokens         = 4096
 )
 
 // SSEEvent represents an event streamed to the frontend.
@@ -32,7 +30,7 @@ type SSEEvent struct {
 // MetadataLoaderFunc loads workspace metadata for the system prompt.
 type MetadataLoaderFunc func(ctx context.Context, workspaceID uuid.UUID) (MetadataSnapshot, error)
 
-// AIService manages Claude API interactions.
+// AIService manages AI API interactions via OpenAI-compatible endpoint.
 type AIService struct {
 	client         *http.Client
 	config         config.AIConfig
@@ -58,19 +56,44 @@ func (svc *AIService) SetMetadataLoader(loader MetadataLoaderFunc) {
 	svc.metadataLoader = loader
 }
 
-// anthropicRequest is the request body for the Anthropic Messages API.
-type anthropicRequest struct {
-	Model     string           `json:"model"`
-	MaxTokens int              `json:"max_tokens"`
-	System    string           `json:"system"`
-	Messages  []anthropicMsg   `json:"messages"`
-	Tools     []map[string]any `json:"tools,omitempty"`
-	Stream    bool             `json:"stream"`
+// OpenAI-compatible request/response types
+
+type chatCompletionRequest struct {
+	Model     string       `json:"model"`
+	Messages  []chatMsg    `json:"messages"`
+	Tools     []openaiTool `json:"tools,omitempty"`
+	Stream    bool         `json:"stream"`
+	MaxTokens int          `json:"max_tokens,omitempty"`
 }
 
-type anthropicMsg struct {
-	Role    string          `json:"role"`
-	Content json.RawMessage `json:"content"`
+type chatMsg struct {
+	Role       string           `json:"role"`
+	Content    any              `json:"content"`                // string or null
+	ToolCalls  []openaiToolCall `json:"tool_calls,omitempty"`   // assistant tool calls
+	ToolCallID string           `json:"tool_call_id,omitempty"` // for role=tool
+	Name       string           `json:"name,omitempty"`         // for role=tool
+}
+
+type openaiTool struct {
+	Type     string         `json:"type"`
+	Function openaiFunction `json:"function"`
+}
+
+type openaiFunction struct {
+	Name        string `json:"name"`
+	Description string `json:"description"`
+	Parameters  any    `json:"parameters"`
+}
+
+type openaiToolCall struct {
+	ID       string             `json:"id"`
+	Type     string             `json:"type"`
+	Function openaiToolCallFunc `json:"function"`
+}
+
+type openaiToolCallFunc struct {
+	Name      string `json:"name"`
+	Arguments string `json:"arguments"`
 }
 
 // SendMessage processes a user message and streams events to the channel.
@@ -92,17 +115,16 @@ func (svc *AIService) SendMessage(ctx context.Context, session *Session, userMes
 // processLoop runs the agentic tool-use loop.
 func (svc *AIService) processLoop(ctx context.Context, session *Session, tc ToolContext, events chan<- SSEEvent) {
 	for iteration := 0; iteration < maxToolIterations; iteration++ {
-		// Build request
 		systemPrompt := BuildSystemPrompt(session.MetadataSnapshot)
-		msgs := svc.buildMessages(session)
+		msgs := svc.buildOpenAIMessages(session, systemPrompt)
+		tools := svc.buildOpenAITools()
 
-		reqBody := anthropicRequest{
+		reqBody := chatCompletionRequest{
 			Model:     svc.config.Model,
-			MaxTokens: maxTokens,
-			System:    systemPrompt,
 			Messages:  msgs,
-			Tools:     svc.toolRegistry.GetToolDefinitions(),
+			Tools:     tools,
 			Stream:    true,
+			MaxTokens: maxTokens,
 		}
 
 		bodyBytes, err := json.Marshal(reqBody)
@@ -111,14 +133,14 @@ func (svc *AIService) processLoop(ctx context.Context, session *Session, tc Tool
 			return
 		}
 
-		req, err := http.NewRequestWithContext(ctx, "POST", anthropicAPIURL, bytes.NewReader(bodyBytes))
+		apiURL := strings.TrimRight(svc.config.BaseURL, "/") + "/chat/completions"
+		req, err := http.NewRequestWithContext(ctx, "POST", apiURL, bytes.NewReader(bodyBytes))
 		if err != nil {
 			events <- SSEEvent{Event: "error", Data: map[string]any{"message": err.Error(), "recoverable": false}}
 			return
 		}
 		req.Header.Set("Content-Type", "application/json")
-		req.Header.Set("x-api-key", svc.config.APIKey)
-		req.Header.Set("anthropic-version", anthropicVersion)
+		req.Header.Set("Authorization", "Bearer "+svc.config.APIKey)
 
 		resp, err := svc.client.Do(req)
 		if err != nil {
@@ -136,117 +158,80 @@ func (svc *AIService) processLoop(ctx context.Context, session *Session, tc Tool
 			return
 		}
 
-		// Parse streaming response
-		toolUses, textContent, err := svc.parseSSEStream(ctx, resp.Body, events)
+		toolCalls, textContent, err := svc.parseOpenAIStream(ctx, resp.Body, events)
 		resp.Body.Close()
 		if err != nil {
 			events <- SSEEvent{Event: "error", Data: map[string]any{"message": err.Error(), "recoverable": true}}
 			return
 		}
 
-		// Build assistant message content blocks
-		var contentBlocks []any
+		// Store assistant message
+		assistantMsg := chatMsg{Role: "assistant", Content: nil}
 		if textContent != "" {
-			contentBlocks = append(contentBlocks, map[string]any{"type": "text", "text": textContent})
+			assistantMsg.Content = textContent
 		}
-		for _, tu := range toolUses {
-			contentBlocks = append(contentBlocks, map[string]any{
-				"type":  "tool_use",
-				"id":    tu.ID,
-				"name":  tu.Name,
-				"input": tu.Input,
-			})
+		if len(toolCalls) > 0 {
+			assistantMsg.ToolCalls = toolCalls
 		}
-		if len(contentBlocks) > 0 {
-			contentJSON, _ := json.Marshal(contentBlocks)
-			session.AddMessage(Message{Role: "assistant", Content: contentJSON})
-		}
+		assistantJSON, _ := json.Marshal(assistantMsg)
+		session.AddMessage(Message{Role: "assistant", Content: assistantJSON})
 
-		// If no tool calls, we're done
-		if len(toolUses) == 0 {
+		if len(toolCalls) == 0 {
 			return
 		}
 
-		// Execute tools and add results
-		for _, tu := range toolUses {
-			// Check tool call limit
+		// Execute tools
+		for _, tc2 := range toolCalls {
 			if session.ToolCallCount >= 50 {
 				events <- SSEEvent{Event: "error", Data: map[string]any{
 					"message":     "Tool call limit reached (50 per session)",
 					"recoverable": false,
 				}}
-				// Add tool result with error
-				resultContent := []any{map[string]any{
-					"type":        "tool_result",
-					"tool_use_id": tu.ID,
-					"is_error":    true,
-					"content":     "Tool call limit reached for this session.",
-				}}
-				resultJSON, _ := json.Marshal(resultContent)
-				session.AddMessage(Message{Role: "user", Content: resultJSON})
+				toolMsg, _ := json.Marshal(chatMsg{
+					Role: "tool", ToolCallID: tc2.ID, Name: tc2.Function.Name,
+					Content: "Tool call limit reached for this session.",
+				})
+				session.AddMessage(Message{Role: "tool", Content: toolMsg})
 				return
 			}
 
-			events <- SSEEvent{Event: "tool_start", Data: map[string]any{"tool": tu.Name, "input": tu.Input}}
+			toolName := tc2.Function.Name
+			toolInput := json.RawMessage(tc2.Function.Arguments)
+			events <- SSEEvent{Event: "tool_start", Data: map[string]any{"tool": toolName, "input": toolInput}}
 
-			result, toolErr := svc.toolRegistry.ExecuteTool(ctx, tc, tu.Name, tu.Input)
+			result, toolErr := svc.toolRegistry.ExecuteTool(ctx, tc, toolName, toolInput)
 			session.IncrementToolCalls()
 
+			var toolContent string
 			if toolErr != nil {
-				events <- SSEEvent{Event: "tool_result", Data: map[string]any{
-					"tool":    tu.Name,
-					"success": false,
-					"error":   toolErr.Error(),
-				}}
-				resultContent := []any{map[string]any{
-					"type":        "tool_result",
-					"tool_use_id": tu.ID,
-					"is_error":    true,
-					"content":     toolErr.Error(),
-				}}
-				resultJSON, _ := json.Marshal(resultContent)
-				session.AddMessage(Message{Role: "user", Content: resultJSON})
+				toolContent = fmt.Sprintf(`{"error": %q}`, toolErr.Error())
+				events <- SSEEvent{Event: "tool_result", Data: map[string]any{"tool": toolName, "success": false, "error": toolErr.Error()}}
 			} else {
-				events <- SSEEvent{Event: "tool_result", Data: map[string]any{
-					"tool":    tu.Name,
-					"success": true,
-					"result":  json.RawMessage(result),
-				}}
-				resultContent := []any{map[string]any{
-					"type":        "tool_result",
-					"tool_use_id": tu.ID,
-					"content":     string(result),
-				}}
-				resultJSON, _ := json.Marshal(resultContent)
-				session.AddMessage(Message{Role: "user", Content: resultJSON})
+				toolContent = string(result)
+				events <- SSEEvent{Event: "tool_result", Data: map[string]any{"tool": toolName, "success": true, "result": json.RawMessage(result)}}
 			}
+
+			toolMsg, _ := json.Marshal(chatMsg{
+				Role: "tool", ToolCallID: tc2.ID, Name: toolName, Content: toolContent,
+			})
+			session.AddMessage(Message{Role: "tool", Content: toolMsg})
 		}
-		// Loop back to call Claude again with tool results
 	}
 }
 
-type toolUse struct {
-	ID    string          `json:"id"`
-	Name  string          `json:"name"`
-	Input json.RawMessage `json:"input"`
-}
-
-// parseSSEStream reads the Anthropic SSE stream, forwards text deltas to events,
-// and collects tool_use blocks.
-func (svc *AIService) parseSSEStream(ctx context.Context, body io.Reader, events chan<- SSEEvent) ([]toolUse, string, error) {
+// parseOpenAIStream reads the OpenAI SSE stream.
+func (svc *AIService) parseOpenAIStream(ctx context.Context, body io.Reader, events chan<- SSEEvent) ([]openaiToolCall, string, error) {
 	scanner := bufio.NewScanner(body)
 	scanner.Buffer(make([]byte, 64*1024), 1024*1024)
 
 	var (
-		toolUses     []toolUse
-		textContent  strings.Builder
-		currentTool  *toolUse
-		inputBuilder strings.Builder
+		textContent strings.Builder
+		toolCalls   = make(map[int]*openaiToolCall)
+		argBuilders = make(map[int]*strings.Builder)
 	)
 
 	for scanner.Scan() {
 		line := scanner.Text()
-
 		if !strings.HasPrefix(line, "data: ") {
 			continue
 		}
@@ -255,69 +240,63 @@ func (svc *AIService) parseSSEStream(ctx context.Context, body io.Reader, events
 			break
 		}
 
-		var evt map[string]any
-		if err := json.Unmarshal([]byte(data), &evt); err != nil {
+		var chunk struct {
+			Choices []struct {
+				Delta struct {
+					Content   *string `json:"content"`
+					ToolCalls []struct {
+						Index    int    `json:"index"`
+						ID       string `json:"id,omitempty"`
+						Type     string `json:"type,omitempty"`
+						Function *struct {
+							Name      string `json:"name,omitempty"`
+							Arguments string `json:"arguments,omitempty"`
+						} `json:"function,omitempty"`
+					} `json:"tool_calls,omitempty"`
+				} `json:"delta"`
+			} `json:"choices"`
+			Error *struct {
+				Message string `json:"message"`
+			} `json:"error"`
+		}
+
+		if err := json.Unmarshal([]byte(data), &chunk); err != nil {
+			continue
+		}
+		if chunk.Error != nil {
+			return nil, "", fmt.Errorf("API error: %s", chunk.Error.Message)
+		}
+		if len(chunk.Choices) == 0 {
 			continue
 		}
 
-		evtType, _ := evt["type"].(string)
+		delta := chunk.Choices[0].Delta
 
-		switch evtType {
-		case "content_block_start":
-			cb, _ := evt["content_block"].(map[string]any)
-			if cb == nil {
-				continue
-			}
-			blockType, _ := cb["type"].(string)
-			if blockType == "tool_use" {
-				id, _ := cb["id"].(string)
-				name, _ := cb["name"].(string)
-				currentTool = &toolUse{ID: id, Name: name}
-				inputBuilder.Reset()
-			}
-
-		case "content_block_delta":
-			delta, _ := evt["delta"].(map[string]any)
-			if delta == nil {
-				continue
-			}
-			deltaType, _ := delta["type"].(string)
-			switch deltaType {
-			case "text_delta":
-				text, _ := delta["text"].(string)
-				if text != "" {
-					textContent.WriteString(text)
-					events <- SSEEvent{Event: "text_delta", Data: map[string]any{"text": text}}
-				}
-			case "input_json_delta":
-				partial, _ := delta["partial_json"].(string)
-				if partial != "" {
-					inputBuilder.WriteString(partial)
-				}
-			}
-
-		case "content_block_stop":
-			if currentTool != nil {
-				inputStr := inputBuilder.String()
-				if inputStr == "" {
-					inputStr = "{}"
-				}
-				currentTool.Input = json.RawMessage(inputStr)
-				toolUses = append(toolUses, *currentTool)
-				currentTool = nil
-			}
-
-		case "message_stop":
-			// End of message
-			return toolUses, textContent.String(), nil
-
-		case "error":
-			errObj, _ := evt["error"].(map[string]any)
-			msg, _ := errObj["message"].(string)
-			return nil, "", fmt.Errorf("anthropic error: %s", msg)
+		if delta.Content != nil && *delta.Content != "" {
+			textContent.WriteString(*delta.Content)
+			events <- SSEEvent{Event: "text_delta", Data: map[string]any{"text": *delta.Content}}
 		}
 
-		// Check context cancellation
+		for _, tcDelta := range delta.ToolCalls {
+			idx := tcDelta.Index
+			if tcDelta.ID != "" {
+				toolCalls[idx] = &openaiToolCall{ID: tcDelta.ID, Type: "function"}
+				argBuilders[idx] = &strings.Builder{}
+			}
+			tc, ok := toolCalls[idx]
+			if !ok {
+				continue
+			}
+			if tcDelta.Function != nil {
+				if tcDelta.Function.Name != "" {
+					tc.Function.Name = tcDelta.Function.Name
+				}
+				if tcDelta.Function.Arguments != "" {
+					argBuilders[idx].WriteString(tcDelta.Function.Arguments)
+				}
+			}
+		}
+
 		select {
 		case <-ctx.Done():
 			return nil, "", ctx.Err()
@@ -325,20 +304,58 @@ func (svc *AIService) parseSSEStream(ctx context.Context, body io.Reader, events
 		}
 	}
 
-	return toolUses, textContent.String(), scanner.Err()
+	var result []openaiToolCall
+	for i := 0; ; i++ {
+		tc, ok := toolCalls[i]
+		if !ok {
+			break
+		}
+		args := "{}"
+		if ab, ok := argBuilders[i]; ok && ab.Len() > 0 {
+			args = ab.String()
+		}
+		tc.Function.Arguments = args
+		result = append(result, *tc)
+	}
+
+	return result, textContent.String(), scanner.Err()
 }
 
-// buildMessages converts session messages to Anthropic format.
-func (svc *AIService) buildMessages(session *Session) []anthropicMsg {
+func (svc *AIService) buildOpenAIMessages(session *Session, systemPrompt string) []chatMsg {
 	session.mu.Lock()
-	defer session.mu.Unlock()
+	msgs := make([]Message, len(session.Messages))
+	copy(msgs, session.Messages)
+	session.mu.Unlock()
 
-	msgs := make([]anthropicMsg, len(session.Messages))
-	for i, m := range session.Messages {
-		msgs[i] = anthropicMsg{
-			Role:    m.Role,
-			Content: m.Content,
+	result := []chatMsg{{Role: "system", Content: systemPrompt}}
+
+	for _, m := range msgs {
+		switch m.Role {
+		case "user":
+			var text string
+			if err := json.Unmarshal(m.Content, &text); err == nil {
+				result = append(result, chatMsg{Role: "user", Content: text})
+			}
+		case "assistant", "tool":
+			var stored chatMsg
+			if err := json.Unmarshal(m.Content, &stored); err == nil {
+				result = append(result, stored)
+			}
 		}
 	}
-	return msgs
+	return result
+}
+
+func (svc *AIService) buildOpenAITools() []openaiTool {
+	defs := svc.toolRegistry.GetToolDefinitions()
+	tools := make([]openaiTool, 0, len(defs))
+	for _, def := range defs {
+		name, _ := def["name"].(string)
+		desc, _ := def["description"].(string)
+		tools = append(tools, openaiTool{
+			Type:     "function",
+			Function: openaiFunction{Name: name, Description: desc, Parameters: def["input_schema"]},
+		})
+	}
+	return tools
 }

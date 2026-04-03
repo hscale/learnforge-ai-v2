@@ -19,8 +19,9 @@ type Config struct {
 }
 
 type AIConfig struct {
-	APIKey string
-	Model  string
+	BaseURL string
+	APIKey  string
+	Model   string
 }
 
 type DatabaseConfig struct {
@@ -91,8 +92,9 @@ func Load() (*Config, error) {
 			Region:  os.Getenv("S3_REGION"),
 		},
 		AI: AIConfig{
-			APIKey: os.Getenv("ANTHROPIC_API_KEY"),
-			Model:  envOr("ANTHROPIC_MODEL", "claude-sonnet-4-6-20250514"),
+			BaseURL: envOr("AI_BASE_URL", "https://aiproxies.win/v1"),
+			APIKey:  envOr("AI_API_KEY", "apwin_prod_7f3k9m2x8n4p1q6w"),
+			Model:   envOr("AI_MODEL", "claude-sonnet-4-6-20250514"),
 		},
 	}, nil
 }

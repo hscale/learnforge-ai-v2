@@ -4,7 +4,9 @@ import (
 	"context"
 	"log"
 	"net/http"
+	"time"
 
+	aipkg "bpms/internal/ai"
 	"bpms/internal/audit"
 	"bpms/internal/auth"
 	"bpms/internal/config"
@@ -102,6 +104,27 @@ func main() {
 	// SLA monitor (background goroutine)
 	slaMonitor := wfengine.NewSLAMonitor(pool, eventBus)
 	go slaMonitor.Start(ctx)
+
+	// AI Chatbot service
+	var aiHandler *aipkg.Handler
+	if cfg.AI.APIKey != "" {
+		sessionStore := aipkg.NewSessionStore(30 * time.Minute)
+		toolRegistry := aipkg.NewToolRegistry()
+		toolRegistry.Register("query_data", aipkg.NewQueryDataExecutor(entityEngine, pool), aipkg.QueryDataDefinition())
+		toolRegistry.Register("create_objects", aipkg.NewCreateObjectsExecutor(metaSvc), aipkg.CreateObjectsDefinition())
+		toolRegistry.Register("create_workflow", aipkg.NewCreateWorkflowExecutor(workflowSvc), aipkg.CreateWorkflowDefinition())
+		toolRegistry.Register("create_automation", aipkg.NewCreateAutomationExecutor(entityEngine), aipkg.CreateAutomationDefinition())
+		toolRegistry.Register("manage_translations", aipkg.NewManageTranslationsExecutor(metaSvc), aipkg.ManageTranslationsDefinition())
+		toolRegistry.Register("analyze_processes", aipkg.NewAnalyzeProcessesExecutor(pool), aipkg.AnalyzeProcessesDefinition())
+		aiSvc := aipkg.NewAIService(cfg.AI, sessionStore, toolRegistry)
+		aiSvc.SetMetadataLoader(func(ctx context.Context, wsID uuid.UUID) (aipkg.MetadataSnapshot, error) {
+			return aipkg.LoadMetadataSnapshot(ctx, metaSvc, wsID)
+		})
+		aiHandler = aipkg.NewHandler(aiSvc)
+		log.Printf("AI chatbot enabled (model: %s, api: %s)", cfg.AI.Model, cfg.AI.BaseURL)
+	} else {
+		log.Println("AI chatbot disabled (AI_API_KEY not set)")
+	}
 
 	// GraphQL handlers
 	graphqlHandler := gql.NewHandler(pool, entityEngine, authSvc, tokenSvc)
@@ -219,6 +242,11 @@ func main() {
 	r.Group(func(r chi.Router) {
 		r.Use(tokenSvc.Middleware)
 		r.Post("/metadata", metadataHandler.ServeHTTP)
+
+		// AI chat endpoint
+		if aiHandler != nil {
+			r.Post("/ai/chat", aiHandler.ServeHTTP)
+		}
 
 		// SSE realtime events endpoint
 		r.Get("/events", sseHandler.ServeHTTP)
