@@ -1,0 +1,71 @@
+<svg width="800" height="600" viewBox="0 0 800 600" xmlns="http://www.w3.org/2000/svg">
+  <!--
+    ISO BPMS Basic SVG Template
+    Version: 1.0.0
+    Created: 2026-04-03
+
+    This template follows ISO BPMS / NetADX AI brand guidelines.
+    Colors: Navy #132f5e, Green #7bc03b, Accent #4f46e5
+  -->
+
+  <defs>
+    <!-- Brand Primary Gradient (navy to green) -->
+    <linearGradient id="brandPrimaryGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" style="stop-color:#132f5e;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#7bc03b;stop-opacity:1" />
+    </linearGradient>
+
+    <!-- Dark Background Gradient -->
+    <linearGradient id="brandBackgroundGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#1e293b;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#132f5e;stop-opacity:1" />
+    </linearGradient>
+
+    <!-- Process Flow Gradient (navy to indigo) -->
+    <linearGradient id="processGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" style="stop-color:#132f5e;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#4f46e5;stop-opacity:1" />
+    </linearGradient>
+
+    <!-- Success Gradient -->
+    <linearGradient id="successGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" style="stop-color:#7bc03b;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#22c55e;stop-opacity:1" />
+    </linearGradient>
+  </defs>
+
+  <!-- Background -->
+  <rect width="800" height="600" fill="url(#brandBackgroundGradient)"/>
+
+  <!-- Content Area -->
+  <g id="content">
+    <!-- Title -->
+    <text x="400" y="100" font-family="Inter, system-ui, sans-serif" font-size="36" font-weight="700" text-anchor="middle" fill="url(#brandPrimaryGradient)">
+      ISO BPMS Template
+    </text>
+
+    <!-- Subtitle -->
+    <text x="400" y="135" font-family="Inter, system-ui, sans-serif" font-size="18" text-anchor="middle" fill="#e2e8f0">
+      Metadata-Driven Business Process Management
+    </text>
+
+    <!-- Center element -->
+    <circle cx="400" cy="300" r="80" fill="#132f5e" stroke="#7bc03b" stroke-width="4"/>
+    <text x="400" y="305" font-family="Inter, system-ui, sans-serif" font-size="20" font-weight="700" text-anchor="middle" fill="#e2e8f0">
+      Core Element
+    </text>
+
+    <!-- Action button -->
+    <rect x="290" y="440" width="220" height="48" rx="8" fill="rgba(123, 192, 59, 0.2)" stroke="#7bc03b" stroke-width="2"/>
+    <text x="400" y="470" font-family="Inter, system-ui, sans-serif" font-size="16" font-weight="600" text-anchor="middle" fill="#7bc03b">
+      Action Button
+    </text>
+  </g>
+
+  <!-- Footer -->
+  <g id="footer">
+    <text x="400" y="580" font-family="Inter, system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#94a3b8">
+      ISO BPMS by NETADX AI TECHNOLOGY COMPANY LIMITED
+    </text>
+  </g>
+</svg>

@@ -1,0 +1,31 @@
+<svg width="360" height="80" viewBox="0 0 360 80" xmlns="http://www.w3.org/2000/svg">
+  <!--
+    ISO BPMS Dark Logo (for light backgrounds, high contrast)
+    Version: 1.0.0
+    Created: 2026-04-03
+    Brand: ISO BPMS by NetADX AI
+    Colors: Navy #132f5e, Green #7bc03b
+  -->
+
+  <!-- Process flow icon mark -->
+  <g transform="translate(8, 12)">
+    <rect x="0" y="16" width="16" height="16" rx="3" fill="#132f5e"/>
+    <rect x="22" y="4" width="16" height="16" rx="3" fill="#132f5e"/>
+    <rect x="22" y="28" width="16" height="16" rx="3" fill="#132f5e" opacity="0.5"/>
+    <rect x="44" y="16" width="16" height="16" rx="3" fill="#132f5e"/>
+    <line x1="16" y1="24" x2="22" y2="12" stroke="#132f5e" stroke-width="2" stroke-linecap="round"/>
+    <line x1="16" y1="24" x2="22" y2="36" stroke="#132f5e" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+    <line x1="38" y1="12" x2="44" y2="24" stroke="#132f5e" stroke-width="2" stroke-linecap="round"/>
+    <line x1="38" y1="36" x2="44" y2="24" stroke="#132f5e" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+  </g>
+
+  <!-- ISO BPMS wordmark (monochrome navy) -->
+  <text x="82" y="50" font-family="Inter, system-ui, sans-serif" font-size="28" font-weight="700" fill="#132f5e" letter-spacing="-0.5">
+    ISO BPMS
+  </text>
+
+  <!-- Subtitle -->
+  <text x="82" y="66" font-family="Inter, system-ui, sans-serif" font-size="10" font-weight="400" fill="#132f5e" opacity="0.6" letter-spacing="2">
+    BUSINESS PROCESS MANAGEMENT
+  </text>
+</svg>

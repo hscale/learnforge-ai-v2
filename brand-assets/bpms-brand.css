@@ -1,0 +1,194 @@
+/* ISO BPMS Brand CSS — extends NetADX AI brand */
+:root {
+    /* Parent Brand Colors (from NetADX AI) */
+    --brand-primary: #132f5e;
+    --brand-secondary: #7bc03b;
+    --brand-primary-navy: #132f5e;
+    --brand-primary-green: #7bc03b;
+
+    /* Product Colors (ISO BPMS specific) */
+    --brand-accent: #4f46e5;
+    --brand-accent-hover: #4338ca;
+    --brand-accent-ring: rgba(79, 70, 229, 0.12);
+
+    /* Status Colors */
+    --brand-success: #10b981;
+    --brand-warning: #f59e0b;
+    --brand-danger: #ef4444;
+    --brand-info: #3b82f6;
+
+    /* Neutral Palette */
+    --brand-dark: #1a1a2e;
+    --brand-gray-50: #f9fafb;
+    --brand-gray-100: #f3f4f6;
+    --brand-gray-200: #e5e7eb;
+    --brand-gray-300: #d1d5db;
+    --brand-gray-400: #9ca3af;
+    --brand-gray-500: #6b7280;
+    --brand-gray-600: #4b5563;
+    --brand-gray-700: #374151;
+    --brand-gray-800: #1f2937;
+    --brand-gray-900: #111827;
+
+    /* Typography */
+    --brand-font-family: Inter, system-ui, -apple-system, sans-serif;
+    --brand-font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+    --brand-h1-size: 32px;
+    --brand-h2-size: 24px;
+    --brand-h3-size: 20px;
+    --brand-body-size: 14px;
+
+    /* Spacing */
+    --brand-spacing-xs: 4px;
+    --brand-spacing-sm: 8px;
+    --brand-spacing-md: 16px;
+    --brand-spacing-lg: 24px;
+    --brand-spacing-xl: 32px;
+
+    /* Border Radius */
+    --brand-radius-sm: 4px;
+    --brand-radius-md: 8px;
+    --brand-radius-lg: 12px;
+}
+
+/* Brand Typography */
+.brand-font {
+    font-family: var(--brand-font-family);
+}
+
+.brand-h1 {
+    font-size: var(--brand-h1-size);
+    font-weight: 700;
+    color: var(--brand-primary);
+}
+
+.brand-h2 {
+    font-size: var(--brand-h2-size);
+    font-weight: 700;
+    color: var(--brand-primary);
+}
+
+.brand-h3 {
+    font-size: var(--brand-h3-size);
+    font-weight: 600;
+    color: var(--brand-primary);
+}
+
+/* Brand Text Colors */
+.brand-text-primary {
+    color: var(--brand-primary);
+}
+.brand-text-secondary {
+    color: var(--brand-secondary);
+}
+.brand-text-accent {
+    color: var(--brand-accent);
+}
+.brand-text-success {
+    color: var(--brand-success);
+}
+.brand-text-warning {
+    color: var(--brand-warning);
+}
+.brand-text-danger {
+    color: var(--brand-danger);
+}
+
+/* Brand Backgrounds */
+.brand-bg-primary {
+    background-color: var(--brand-primary);
+}
+.brand-bg-secondary {
+    background-color: var(--brand-secondary);
+}
+.brand-bg-accent {
+    background-color: var(--brand-accent);
+}
+.brand-bg-dark {
+    background-color: var(--brand-dark);
+}
+
+/* Brand Gradients */
+.brand-bg-gradient {
+    background: linear-gradient(135deg, var(--brand-primary), var(--brand-secondary));
+}
+
+.brand-bg-gradient-dark {
+    background: linear-gradient(135deg, #1e293b, var(--brand-primary));
+}
+
+.brand-bg-gradient-process {
+    background: linear-gradient(90deg, var(--brand-primary), var(--brand-accent));
+}
+
+/* Brand Buttons */
+.brand-btn {
+    padding: var(--brand-spacing-sm) var(--brand-spacing-md);
+    border: none;
+    border-radius: var(--brand-radius-md);
+    font-family: var(--brand-font-family);
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.brand-btn-primary {
+    background-color: var(--brand-primary);
+    color: white;
+}
+
+.brand-btn-primary:hover {
+    background-color: var(--brand-secondary);
+}
+
+.brand-btn-accent {
+    background-color: var(--brand-accent);
+    color: white;
+}
+
+.brand-btn-accent:hover {
+    background-color: var(--brand-accent-hover);
+}
+
+/* Brand Cards */
+.brand-card {
+    background: white;
+    border-radius: var(--brand-radius-lg);
+    padding: var(--brand-spacing-lg);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    border-left: 3px solid var(--brand-primary);
+}
+
+/* Brand Layout */
+.brand-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 var(--brand-spacing-md);
+}
+
+.brand-section {
+    padding: var(--brand-spacing-xl) 0;
+}
+
+/* Animations */
+@keyframes brandFadeIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.brand-fade-in {
+    animation: brandFadeIn 0.4s ease-out;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    :root {
+        --brand-h1-size: 24px;
+        --brand-h2-size: 20px;
+        --brand-h3-size: 16px;
+    }
+
+    .brand-container {
+        padding: 0 var(--brand-spacing-sm);
+    }
+}
