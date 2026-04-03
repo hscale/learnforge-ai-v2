@@ -1042,6 +1042,8 @@ def main():
     # Final Summary
     # ══════════════════════════════════════════════════════════════
     print(f"\n{'='*60}")
+    seed_workflows(token)
+
     print(f"Done! Created:")
     print(f"  CRM:")
     print(f"    {len([c for c in company_ids if c])} companies")
@@ -1056,6 +1058,72 @@ def main():
     print(f"  ──────────────────────")
     print(f"  Total: {total_crm + total_modules} records")
     print(f"{'='*60}")
+
+def seed_workflows(token):
+    """Seed sample workflow definitions via /metadata endpoint."""
+    print("\n  Seeding workflow definitions...")
+
+    def meta_gql(query, variables=None):
+        body = json.dumps({"query": query, "variables": variables or {}}).encode()
+        headers = {"Content-Type": "application/json", "Authorization": f"Bearer {token}"}
+        req = urllib.request.Request(f"{API}/metadata", body, headers)
+        try:
+            with urllib.request.urlopen(req) as resp:
+                data = json.loads(resp.read())
+                if "errors" in data:
+                    print(f"    WF error: {data['errors'][0]['message']}")
+                    return None
+                return data.get("data")
+        except urllib.error.HTTPError as e:
+            print(f"    WF HTTP {e.code}: {e.read().decode()[:200]}")
+            return None
+
+    # Workflow 1: New Opportunity Follow-Up
+    wf1_def = json.dumps({
+        "nodes": [
+            {"id": "trigger-1", "type": "recordCreated", "data": {"objectName": "opportunity"}, "position": {"x": 100, "y": 100}},
+            {"id": "action-1", "type": "createTask", "data": {"objectName": "task", "fields": {"title": "Follow up on {{record.name}}", "status": "TODO"}}, "position": {"x": 100, "y": 250}},
+        ],
+        "edges": [
+            {"id": "e1", "source": "trigger-1", "target": "action-1"}
+        ]
+    })
+
+    r1 = meta_gql(
+        'mutation($input: CreateWorkflowInput!) { createWorkflow(input: $input) { id name } }',
+        {"input": {"name": "New Opportunity Follow-Up", "description": "Auto-create a follow-up task when a new opportunity is created", "triggerType": "recordCreated", "triggerConfig": json.dumps({"objectName": "opportunity"}), "definition": wf1_def}}
+    )
+    if r1:
+        wf_id = r1.get("createWorkflow", {}).get("id")
+        if wf_id:
+            meta_gql('mutation($id: UUID!, $input: UpdateWorkflowInput!) { updateWorkflow(id: $id, input: $input) { id status } }',
+                      {"id": wf_id, "input": {"status": "active"}})
+            print(f"    Created workflow: New Opportunity Follow-Up (active)")
+
+    # Workflow 2: Purchase Request Approval
+    wf2_def = json.dumps({
+        "nodes": [
+            {"id": "trigger-1", "type": "recordCreated", "data": {"objectName": "purchaseRequest"}, "position": {"x": 100, "y": 100}},
+            {"id": "human-1", "type": "approval", "data": {"approver": "manager", "timeoutHours": 48, "title": "Approve purchase request: {{record.title}}"}, "position": {"x": 100, "y": 250}},
+            {"id": "action-1", "type": "updateRecord", "data": {"target": "trigger_record", "objectName": "purchaseRequest", "fields": {"status": "Approved"}}, "position": {"x": 100, "y": 400}},
+        ],
+        "edges": [
+            {"id": "e1", "source": "trigger-1", "target": "human-1"},
+            {"id": "e2", "source": "human-1", "target": "action-1"}
+        ]
+    })
+
+    r2 = meta_gql(
+        'mutation($input: CreateWorkflowInput!) { createWorkflow(input: $input) { id name } }',
+        {"input": {"name": "Purchase Request Approval", "description": "Route purchase requests through manager approval before processing", "triggerType": "recordCreated", "triggerConfig": json.dumps({"objectName": "purchaseRequest"}), "definition": wf2_def}}
+    )
+    if r2:
+        wf_id = r2.get("createWorkflow", {}).get("id")
+        if wf_id:
+            meta_gql('mutation($id: UUID!, $input: UpdateWorkflowInput!) { updateWorkflow(id: $id, input: $input) { id status } }',
+                      {"id": wf_id, "input": {"status": "active"}})
+            print(f"    Created workflow: Purchase Request Approval (active)")
+
 
 if __name__ == "__main__":
     main()

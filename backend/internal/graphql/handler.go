@@ -43,8 +43,9 @@ type Handler struct {
 	authSvc         *service.AuthService
 	tokenSvc        *auth.TokenService
 	entityResolver  *EntityResolver
-	processResolver *ProcessResolver
-	schemaGen       *SchemaGenerator
+	processResolver   *ProcessResolver
+	executionResolver *ExecutionResolver
+	schemaGen         *SchemaGenerator
 
 	// objectLookup maps namePlural → nameSingular for dynamic routing.
 	// Loaded from metadata.object_metadata on first request per workspace.
@@ -70,6 +71,11 @@ func NewHandler(pool *pgxpool.Pool, engine *entity.Engine, authSvc *service.Auth
 // SetProcessResolver sets the process resolver (optional, set after construction).
 func (h *Handler) SetProcessResolver(pr *ProcessResolver) {
 	h.processResolver = pr
+}
+
+// SetExecutionResolver sets the workflow execution resolver (optional, set after construction).
+func (h *Handler) SetExecutionResolver(er *ExecutionResolver) {
+	h.executionResolver = er
 }
 
 // SchemaGenerator returns the schema generator (used by main.go for schema endpoint).
@@ -115,6 +121,7 @@ var authRoutes = map[string]bool{
 	"getAccessTokensFromLoginToken": true,
 	"renewToken":                    true,
 	"signUp":                        true,
+	"googleLogin":                   true,
 	"generateTransientToken":        true,
 	"clientConfig":                  true,
 	"currentUser":                   true,
@@ -148,6 +155,11 @@ func (h *Handler) execute(ctx context.Context, req *Request) (interface{}, error
 		}
 	}
 
+	// Phase 2.5: Workflow execution operations
+	if h.executionResolver != nil && IsExecutionOp(op) {
+		return h.executionResolver.Resolve(ctx, op, req.Variables)
+	}
+
 	// Phase 3: Dynamic entity matching
 	return h.executeEntity(ctx, op, req.Variables)
 }
@@ -162,6 +174,8 @@ func (h *Handler) executeAuth(ctx context.Context, op string, vars map[string]in
 		return h.resolveRenewToken(ctx, vars)
 	case "signUp":
 		return h.resolveSignUp(ctx, vars)
+	case "googleLogin":
+		return h.resolveGoogleLogin(ctx, vars)
 	case "generateTransientToken":
 		return h.resolveGenerateTransientToken(ctx)
 	case "clientConfig":

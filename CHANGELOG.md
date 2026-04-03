@@ -1,5 +1,51 @@
 # Changelog
 
+## 2026-04-03 — Google OAuth Login
+
+### Backend
+- Google ID token verification via `oauth2.googleapis.com/tokeninfo`
+- Find-or-create user flow: links Google account to existing user by email, or creates new user
+- New `googleLogin` GraphQL mutation
+- Updated `clientConfig` query to report `google: true`
+
+### Frontend
+- Google Identity Services (GSI) "Sign in with Google" button on login page
+- `googleLogin` method added to `useAuth` hook
+- `/auth` redirect route for OAuth callback handling
+- Auth divider CSS ("or" separator between email and Google login)
+- i18n keys for Google login added to both EN and VI dictionaries
+
+### Configuration
+- Google Client ID: `619333056752-165aessufru120950on7iaqdmkckt83o.apps.googleusercontent.com`
+- Redirect URL: `https://app.isobpms.com/auth`
+
+---
+
+## 2026-04-03
+
+### Mobile-First UI
+- Added hamburger menu + slide-in mobile sidebar overlay (< 640px)
+- Side panel becomes full-screen overlay on mobile
+- Settings layout stacks horizontally on mobile/tablet
+- Touch-friendly targets (44px minimum) on all interactive elements
+- CSS animations for modals, command palette, side panel (no Framer Motion)
+- Bottom sheet pattern for modals and filter dropdowns on mobile
+- Safe area inset support for notched phones
+- Responsive breakpoints: 900px, 768px, 640px, 380px
+
+### Production Deployment
+- Deployed to server 135.181.46.209 (Hetzner ARM64, Debian 12)
+- Frontend: https://app.isobpms.com (nginx static SPA)
+- API: https://app-api.isobpms.com (nginx proxy → Go :9090)
+- SSL via Cloudflare Flexible
+- PostgreSQL 15 installed, all 6 migrations applied
+- All 9 modules installed (CRM, HRM, Project, Finance, Inventory, Document, Helpdesk, Procurement, Marketing)
+- 300 demo records seeded across all modules
+- Fixed CORS duplicate header issue (nginx + backend both adding headers)
+- Fixed go-chi/cors `AllowedOrigins: ["*"]` → `AllowOriginFunc` for proper credential support
+
+---
+
 ## v0.3.0 — 2026-03-31
 
 ### AI Chatbot in Workflow Builder

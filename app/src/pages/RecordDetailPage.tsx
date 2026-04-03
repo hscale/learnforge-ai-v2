@@ -8,6 +8,8 @@ import RelatedRecords from '../components/RelatedRecords'
 import ActivityTimeline from '../components/ActivityTimeline'
 import { snakeToLabel, pluralToSingular } from '../utils/strings'
 import { useLocale } from '../hooks/useLocale'
+import ApprovalBanner from '../components/ApprovalBanner'
+import ProcessBadge from '../components/ProcessBadge'
 
 export default function RecordDetailPage() {
   const { singular, id } = useParams<{ singular: string; id: string }>()
@@ -121,6 +123,12 @@ export default function RecordDetailPage() {
       <div className="detail-meta">
         <span><strong>{t('id_label')}:</strong> {String(record.id)}</span>
         {record.createdAt && <span><strong>{t('created_label')}:</strong> {String(record.createdAt)}</span>}
+      </div>
+
+      <ApprovalBanner recordId={id || ''} objectName={singular || ''} />
+
+      <div style={{ marginBottom: 8 }}>
+        <ProcessBadge recordId={id || ''} objectName={singular || ''} />
       </div>
 
       <div className="record-detail-columns">

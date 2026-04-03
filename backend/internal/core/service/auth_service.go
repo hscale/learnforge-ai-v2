@@ -4,7 +4,10 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
+	"io"
+	"net/http"
 	"time"
 
 	"bpms/internal/auth"
@@ -331,6 +334,171 @@ func (s *AuthService) GetCurrentWorkspaceMember(ctx context.Context) (*models.Wo
 		return nil, fmt.Errorf("query member: %w", err)
 	}
 	return &m, nil
+}
+
+// GoogleLogin verifies a Google ID token, finds or creates the user, and returns a login token.
+// If the user doesn't exist, a new user + workspace is created (same as signup).
+func (s *AuthService) GoogleLogin(ctx context.Context, idToken string) (*models.User, auth.Token, error) {
+	// Verify the ID token with Google
+	resp, err := http.Get("https://oauth2.googleapis.com/tokeninfo?id_token=" + idToken)
+	if err != nil {
+		return nil, auth.Token{}, fmt.Errorf("verify google token: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != 200 {
+		return nil, auth.Token{}, fmt.Errorf("invalid google token")
+	}
+
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return nil, auth.Token{}, fmt.Errorf("read google response: %w", err)
+	}
+
+	var googleUser struct {
+		Email         string `json:"email"`
+		EmailVerified string `json:"email_verified"`
+		GivenName     string `json:"given_name"`
+		FamilyName    string `json:"family_name"`
+		Picture       string `json:"picture"`
+		Sub           string `json:"sub"`
+	}
+	if err := json.Unmarshal(body, &googleUser); err != nil {
+		return nil, auth.Token{}, fmt.Errorf("parse google response: %w", err)
+	}
+
+	if googleUser.Email == "" {
+		return nil, auth.Token{}, fmt.Errorf("google token missing email")
+	}
+
+	// Check if user already exists
+	var user models.User
+	err = s.pool.QueryRow(ctx, `
+		SELECT id, email, first_name, last_name FROM core."user" WHERE email = $1 AND deleted_at IS NULL
+	`, googleUser.Email).Scan(&user.ID, &user.Email, &user.FirstName, &user.LastName)
+
+	if err == pgx.ErrNoRows {
+		// New user — create via signup flow (no password)
+		firstName := googleUser.GivenName
+		lastName := googleUser.FamilyName
+		if firstName == "" {
+			firstName = googleUser.Email
+		}
+
+		user, loginToken, err := s.googleSignUp(ctx, googleUser.Email, firstName, lastName)
+		if err != nil {
+			return nil, auth.Token{}, fmt.Errorf("google signup: %w", err)
+		}
+		return user, loginToken, nil
+	} else if err != nil {
+		return nil, auth.Token{}, fmt.Errorf("query user: %w", err)
+	}
+
+	// Existing user — generate login token
+	loginToken, err := s.token.GenerateLoginToken(user.ID.String(), user.Email)
+	if err != nil {
+		return nil, auth.Token{}, fmt.Errorf("generate login token: %w", err)
+	}
+
+	return &user, loginToken, nil
+}
+
+// googleSignUp creates a new user + workspace without a password (for OAuth users).
+func (s *AuthService) googleSignUp(ctx context.Context, email, firstName, lastName string) (*models.User, auth.Token, error) {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return nil, auth.Token{}, fmt.Errorf("begin tx: %w", err)
+	}
+	defer tx.Rollback(ctx)
+
+	// Create user (no password hash)
+	userID := uuid.New()
+	user := &models.User{
+		ID:        userID,
+		Email:     email,
+		FirstName: strPtr(firstName),
+		LastName:  strPtr(lastName),
+		CreatedAt: time.Now(),
+		UpdatedAt: time.Now(),
+	}
+
+	_, err = tx.Exec(ctx, `
+		INSERT INTO core."user" (id, email, password_hash, first_name, last_name, created_at, updated_at)
+		VALUES ($1, $2, NULL, $3, $4, $5, $6)
+	`, user.ID, user.Email, user.FirstName, user.LastName, user.CreatedAt, user.UpdatedAt)
+	if err != nil {
+		return nil, auth.Token{}, fmt.Errorf("insert user: %w", err)
+	}
+
+	// Create workspace
+	wsID := uuid.New()
+	schema := middleware.WorkspaceSchema(wsID.String())
+	wsName := firstName + "'s Workspace"
+	ws := &models.Workspace{
+		ID:                 wsID,
+		DisplayName:        wsName,
+		DatabaseSchema:     schema,
+		AllowImpersonation: false,
+		SubscriptionStatus: "active",
+		MetadataVersion:    1,
+		CreatedAt:          time.Now(),
+		UpdatedAt:          time.Now(),
+	}
+
+	_, err = tx.Exec(ctx, `
+		INSERT INTO core.workspace (id, display_name, database_schema, allow_impersonation, subscription_status, metadata_version, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+	`, ws.ID, ws.DisplayName, ws.DatabaseSchema, ws.AllowImpersonation, ws.SubscriptionStatus, ws.MetadataVersion, ws.CreatedAt, ws.UpdatedAt)
+	if err != nil {
+		return nil, auth.Token{}, fmt.Errorf("insert workspace: %w", err)
+	}
+
+	// Set default workspace
+	_, err = tx.Exec(ctx, `UPDATE core."user" SET default_workspace_id = $1 WHERE id = $2`, ws.ID, user.ID)
+	if err != nil {
+		return nil, auth.Token{}, fmt.Errorf("set default workspace: %w", err)
+	}
+
+	// Create workspace membership
+	memberID := uuid.New()
+	_, err = tx.Exec(ctx, `
+		INSERT INTO core.user_workspace (id, user_id, workspace_id, role, locale, name_first_name, name_last_name, created_at, updated_at)
+		VALUES ($1, $2, $3, 'admin', 'en', $4, $5, $6, $7)
+	`, memberID, user.ID, ws.ID, user.FirstName, user.LastName, time.Now(), time.Now())
+	if err != nil {
+		return nil, auth.Token{}, fmt.Errorf("insert workspace member: %w", err)
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return nil, auth.Token{}, fmt.Errorf("commit: %w", err)
+	}
+
+	// Create workspace schema
+	if err := s.migrator.CreateWorkspaceSchema(ctx, schema); err != nil {
+		return nil, auth.Token{}, fmt.Errorf("create workspace schema: %w", err)
+	}
+
+	// Install CRM module
+	crmManifest, err := module.LoadBuiltinModule("crm")
+	if err != nil {
+		return nil, auth.Token{}, fmt.Errorf("load CRM module: %w", err)
+	}
+	if err := s.registry.Install(ctx, ws.ID, schema, crmManifest); err != nil {
+		return nil, auth.Token{}, fmt.Errorf("install CRM module: %w", err)
+	}
+
+	// Create core Member entity
+	if err := s.createMemberEntity(ctx, ws.ID, schema, memberID, firstName, lastName, email); err != nil {
+		return nil, auth.Token{}, fmt.Errorf("create member entity: %w", err)
+	}
+
+	// Generate login token
+	loginToken, err := s.token.GenerateLoginToken(user.ID.String(), user.Email)
+	if err != nil {
+		return nil, auth.Token{}, fmt.Errorf("generate login token: %w", err)
+	}
+
+	return user, loginToken, nil
 }
 
 func strPtr(s string) *string {

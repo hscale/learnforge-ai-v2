@@ -1,11 +1,24 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import path from 'path'
+import fs from 'fs'
 
 const nm = (pkg: string) => path.resolve(__dirname, 'node_modules', pkg)
 
+// Generate build version file on each build
+const buildVersionPlugin = () => ({
+  name: 'build-version',
+  closeBundle() {
+    const version = Date.now().toString(36)
+    fs.writeFileSync(
+      path.resolve(__dirname, 'dist', 'build-version.json'),
+      JSON.stringify({ version, builtAt: new Date().toISOString() })
+    )
+  },
+})
+
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), buildVersionPlugin()],
   resolve: {
     alias: {
       // DuraDX source lives outside app/ — resolve all its peer deps from our node_modules

@@ -10,6 +10,7 @@ import SidePanel from '../components/SidePanel'
 import EditableCell from '../components/EditableCell'
 import { snakeToLabel, pluralToSingular } from '../utils/strings'
 import { useLocale } from '../hooks/useLocale'
+import ProcessBadge from '../components/ProcessBadge'
 
 // Convert camelCase field name to snake_case i18n key
 function fieldToKey(s: string): string {
@@ -67,6 +68,7 @@ export default function RecordListPage() {
   const [inlineAddRow, setInlineAddRow] = useState(false)
   const [inlineValues, setInlineValues] = useState<Record<string, string>>({})
   const [columnWidths, setColumnWidths] = useState<Record<string, number>>({})
+  const [undoData, setUndoData] = useState<{id: string, field: string, oldValue: string} | null>(null)
   const resizingCol = useRef<string | null>(null)
   const resizeStartX = useRef(0)
 
@@ -174,6 +176,28 @@ export default function RecordListPage() {
       refetch()
     } catch (err) {
       console.error('Failed to update:', err)
+    }
+  }
+
+  const handleStageChange = async (recordId: string, newStage: string, oldStage: string) => {
+    try {
+      setUndoData({ id: recordId, field: stageField!, oldValue: oldStage })
+      await updateRecord({ variables: { id: recordId, data: { [stageField!]: newStage } } })
+      refetch()
+    } catch (err) {
+      console.error('Stage change failed:', err)
+      setUndoData(null)
+    }
+  }
+
+  const handleUndo = async () => {
+    if (!undoData) return
+    try {
+      await updateRecord({ variables: { id: undoData.id, data: { [undoData.field]: undoData.oldValue } } })
+      setUndoData(null)
+      refetch()
+    } catch (err) {
+      console.error('Undo failed:', err)
     }
   }
 
@@ -363,7 +387,7 @@ export default function RecordListPage() {
       )}
 
       {records.length > 0 && viewMode === 'kanban' && stageField && (
-        <KanbanBoard records={records} stageField={stageField} singular={singular} />
+        <KanbanBoard records={records} stageField={stageField} singular={singular} onStageChange={handleStageChange} onUndo={handleUndo} />
       )}
 
       {(records.length > 0 || inlineAddRow) && viewMode === 'table' && (
@@ -373,6 +397,7 @@ export default function RecordListPage() {
               <thead>
                 <tr>
                   <th style={{ width: 32 }}></th>
+                  <th style={{ width: 24, padding: '4px 2px' }}></th>
                   {visibleCols.map(col => (
                     <th
                       key={col}
@@ -421,6 +446,9 @@ export default function RecordListPage() {
                   >
                     <td style={{ width: 32 }} onClick={() => setSelectedRecordId(rec.id as string)}>
                       <input type="checkbox" style={{ opacity: 0.3 }} onClick={e => e.stopPropagation()} />
+                    </td>
+                    <td style={{ width: 24, padding: '4px 2px' }}>
+                      <ProcessBadge recordId={rec.id as string} objectName={singular} />
                     </td>
                     {visibleCols.map(col => (
                       <td
