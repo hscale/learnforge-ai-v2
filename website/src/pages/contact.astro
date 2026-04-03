@@ -1,4 +1,288 @@
 ---
-import ContactPage from "../components/pages/ContactPage.astro";
+import { getEmDashEntry } from "emdash";
+import Base from "../layouts/Base.astro";
+import MarketingBlocks from "../components/MarketingBlocks.astro";
+import { t } from "../i18n";
+
+const i = t("en");
+
+const { entry: page, cacheHint } = await getEmDashEntry("pages", "contact");
+Astro.cache.set(cacheHint);
+
+let formResult: { success?: boolean; errors?: Record<string, string> } = {};
+let formData: Record<string, string> = {};
+
+if (Astro.request.method === "POST") {
+	const data = await Astro.request.formData();
+	const name = data.get("name")?.toString().trim() || "";
+	const email = data.get("email")?.toString().trim() || "";
+	const company = data.get("company")?.toString().trim() || "";
+	const message = data.get("message")?.toString().trim() || "";
+
+	formData = { name, email, company, message };
+	const errors: Record<string, string> = {};
+
+	if (!name) errors.name = "Name is required";
+	if (!email) errors.email = "Email is required";
+	else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.email = "Please enter a valid email";
+	if (!message) errors.message = "Message is required";
+
+	if (Object.keys(errors).length === 0) {
+		formResult = { success: true };
+		formData = {};
+	} else {
+		formResult = { errors };
+	}
+}
 ---
-<ContactPage locale="en" />
+
+<Base title="Contact">
+	{page?.data.content && (
+		<MarketingBlocks value={page.data.content} />
+	)}
+
+	<section class="contact-section">
+		<div class="contact-grid">
+			<div class="contact-info">
+				<h2>Get in touch</h2>
+				<p class="contact-desc">Have questions about ISO BPMS? We'd love to hear from you. Send us a message and we'll respond as soon as possible.</p>
+
+				<div class="contact-channels">
+					<div class="contact-channel">
+						<div class="channel-icon">
+							<i class="ph ph-envelope-simple"></i>
+						</div>
+						<div>
+							<h4>General inquiries</h4>
+							<a href="mailto:hello@isobpms.com">hello@isobpms.com</a>
+						</div>
+					</div>
+
+					<div class="contact-channel">
+						<div class="channel-icon">
+							<i class="ph ph-lifebuoy"></i>
+						</div>
+						<div>
+							<h4>Technical support</h4>
+							<a href="mailto:support@isobpms.com">support@isobpms.com</a>
+						</div>
+					</div>
+
+					<div class="contact-channel">
+						<div class="channel-icon">
+							<i class="ph ph-app-window"></i>
+						</div>
+						<div>
+							<h4>Launch the app</h4>
+							<a href="https://app.isobpms.com" target="_blank" rel="noopener">app.isobpms.com</a>
+						</div>
+					</div>
+				</div>
+			</div>
+
+			<div class="contact-form-wrap">
+				{formResult.success ? (
+					<div class="success-state">
+						<div class="success-icon">
+							<i class="ph ph-check-circle"></i>
+						</div>
+						<h3>Message sent!</h3>
+						<p>Thanks for reaching out. We'll get back to you within 24 hours.</p>
+						<a href="/contact" class="btn btn-secondary" style="margin-top: var(--spacing-lg);">Send another message</a>
+					</div>
+				) : (
+					<form method="POST" class="contact-form" novalidate>
+						<div class={`form-field ${formResult.errors?.name ? "has-error" : ""}`}>
+							<label for="name">Name</label>
+							<input type="text" id="name" name="name" placeholder="Your full name" value={formData.name || ""} required />
+							{formResult.errors?.name && <span class="field-error">{formResult.errors.name}</span>}
+						</div>
+
+						<div class={`form-field ${formResult.errors?.email ? "has-error" : ""}`}>
+							<label for="email">Email</label>
+							<input type="email" id="email" name="email" placeholder="you@company.com" value={formData.email || ""} required />
+							{formResult.errors?.email && <span class="field-error">{formResult.errors.email}</span>}
+						</div>
+
+						<div class="form-field">
+							<label for="company">Company <span class="optional">(optional)</span></label>
+							<input type="text" id="company" name="company" placeholder="Your company name" value={formData.company || ""} />
+						</div>
+
+						<div class={`form-field ${formResult.errors?.message ? "has-error" : ""}`}>
+							<label for="message">Message</label>
+							<textarea id="message" name="message" rows="5" placeholder="How can we help?" required>{formData.message || ""}</textarea>
+							{formResult.errors?.message && <span class="field-error">{formResult.errors.message}</span>}
+						</div>
+
+						<button type="submit" class="btn btn-green btn-lg" style="width: 100%;">Send message</button>
+					</form>
+				)}
+			</div>
+		</div>
+	</section>
+</Base>
+
+<style>
+	.contact-section {
+		max-width: var(--wide-width);
+		margin: 0 auto;
+		padding: var(--spacing-4xl) var(--spacing-lg);
+	}
+
+	.contact-grid {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: var(--spacing-4xl);
+		align-items: start;
+	}
+
+	.contact-info h2 {
+		font-size: var(--font-size-3xl);
+		margin-bottom: var(--spacing-md);
+	}
+
+	.contact-desc {
+		color: var(--color-muted);
+		font-size: var(--font-size-lg);
+		line-height: 1.7;
+		margin-bottom: var(--spacing-2xl);
+	}
+
+	.contact-channels {
+		display: flex;
+		flex-direction: column;
+		gap: var(--spacing-lg);
+	}
+
+	.contact-channel {
+		display: flex;
+		align-items: flex-start;
+		gap: var(--spacing-md);
+	}
+
+	.channel-icon {
+		width: 44px;
+		height: 44px;
+		border-radius: var(--radius);
+		background: var(--color-surface);
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		flex-shrink: 0;
+		font-size: 1.25rem;
+		color: var(--color-accent);
+	}
+
+	.contact-channel h4 {
+		font-size: var(--font-size-sm);
+		font-weight: 600;
+		margin-bottom: 2px;
+	}
+
+	.contact-channel a {
+		font-size: var(--font-size-sm);
+		color: var(--color-accent);
+		transition: color var(--transition-fast);
+	}
+
+	.contact-channel a:hover {
+		color: var(--color-accent-light);
+	}
+
+	.contact-form-wrap {
+		background: var(--color-surface);
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-lg);
+		padding: var(--spacing-2xl);
+	}
+
+	.contact-form {
+		display: flex;
+		flex-direction: column;
+		gap: var(--spacing-lg);
+	}
+
+	.form-field {
+		display: flex;
+		flex-direction: column;
+		gap: var(--spacing-xs);
+	}
+
+	.form-field label {
+		font-size: var(--font-size-sm);
+		font-weight: 600;
+	}
+
+	.form-field .optional {
+		font-weight: 400;
+		color: var(--color-muted);
+	}
+
+	.form-field input,
+	.form-field textarea {
+		font-family: var(--font-sans);
+		font-size: var(--font-size-base);
+		padding: var(--spacing-sm) var(--spacing-md);
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-sm);
+		background: var(--color-bg);
+		color: var(--color-text);
+		transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+		outline: none;
+	}
+
+	.form-field input:focus,
+	.form-field textarea:focus {
+		border-color: var(--color-accent);
+		box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+	}
+
+	.form-field textarea {
+		resize: vertical;
+		min-height: 120px;
+	}
+
+	.form-field.has-error input,
+	.form-field.has-error textarea {
+		border-color: var(--color-danger);
+	}
+
+	.form-field.has-error input:focus,
+	.form-field.has-error textarea:focus {
+		box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.1);
+	}
+
+	.field-error {
+		font-size: var(--font-size-sm);
+		color: var(--color-danger);
+	}
+
+	.success-state {
+		text-align: center;
+		padding: var(--spacing-2xl) var(--spacing-lg);
+	}
+
+	.success-icon {
+		font-size: 3rem;
+		color: var(--color-success);
+		margin-bottom: var(--spacing-md);
+	}
+
+	.success-state h3 {
+		font-size: var(--font-size-2xl);
+		margin-bottom: var(--spacing-sm);
+	}
+
+	.success-state p {
+		color: var(--color-muted);
+		font-size: var(--font-size-lg);
+	}
+
+	@media (max-width: 768px) {
+		.contact-grid {
+			grid-template-columns: 1fr;
+			gap: var(--spacing-2xl);
+		}
+	}
+</style>

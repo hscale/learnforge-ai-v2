@@ -1,19 +1,27 @@
 ---
-import { EmDashHead } from "emdash/ui";
+import { getMenu, getSiteSettings } from "emdash";
+import { EmDashHead, EmDashBodyStart, EmDashBodyEnd, WidgetArea } from "emdash/ui";
 import { createPublicPageContext } from "emdash/page";
+import { LiveSearch } from "emdash/ui/search";
 import LanguageSwitcher from "../components/LanguageSwitcher.astro";
 import { t, localePath, type Locale } from "../i18n";
 
 interface Props {
 	title?: string;
-	description?: string;
-	image?: string;
+	description?: string | null;
+	image?: string | null;
 	locale?: Locale;
+	content?: { collection: string; id: string; slug?: string | null };
 }
 
-const { title, description, image, locale = "en" } = Astro.props;
+const { title, description, image, locale = "en", content } = Astro.props;
 const i = t(locale);
-const siteTitle = i.meta.title;
+
+const settings = await getSiteSettings();
+const menu = await getMenu("primary");
+
+const siteTitle = settings?.title || i.meta.title;
+const siteTagline = settings?.tagline || i.meta.tagline;
 const fullTitle = title ? `${title} — ${siteTitle}` : siteTitle;
 const siteDescription = description || i.meta.description;
 
@@ -27,6 +35,7 @@ const pageCtx = createPublicPageContext({
 	image,
 	seo: { ogImage: image },
 	siteName: siteTitle,
+	content,
 });
 
 const htmlLang = locale === "zh" ? "zh-CN" : locale === "ko" ? "ko-KR" : locale;
@@ -40,6 +49,7 @@ const htmlLang = locale === "zh" ? "zh-CN" : locale === "ko" ? "ko-KR" : locale;
 		<title>{fullTitle}</title>
 		<EmDashHead page={pageCtx} />
 		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<link rel="alternate" type="application/rss+xml" title={`${siteTitle} RSS Feed`} href="/rss.xml" />
 		<link rel="preconnect" href="https://fonts.googleapis.com" />
 		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 		<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" />
@@ -58,6 +68,24 @@ const htmlLang = locale === "zh" ? "zh-CN" : locale === "ko" ? "ko-KR" : locale;
 				line-gap-override: 0%;
 			}
 		</style>
+		<style is:global>
+			:root {
+				--emdash-search-bg: var(--color-bg);
+				--emdash-search-text: var(--color-text);
+				--emdash-search-muted: var(--color-muted);
+				--emdash-search-border: var(--color-border);
+				--emdash-search-hover: var(--color-surface);
+				--emdash-search-highlight: var(--color-accent);
+			}
+			:root.dark {
+				--emdash-search-bg: #0c1929;
+				--emdash-search-text: #f1f5f9;
+				--emdash-search-muted: #94a3b8;
+				--emdash-search-border: #1e3a5f;
+				--emdash-search-hover: #132f5e;
+				--emdash-search-highlight: #818cf8;
+			}
+		</style>
 		<script is:inline>
 			(function () {
 				var c = document.cookie;
@@ -72,6 +100,8 @@ const htmlLang = locale === "zh" ? "zh-CN" : locale === "ko" ? "ko-KR" : locale;
 		</script>
 	</head>
 	<body>
+		<EmDashBodyStart page={pageCtx} />
+
 		<header class="site-header">
 			<nav class="nav">
 				<a href={localePath(locale, "/")} class="site-logo">
@@ -79,13 +109,18 @@ const htmlLang = locale === "zh" ? "zh-CN" : locale === "ko" ? "ko-KR" : locale;
 					<img src="/logo-white.svg" alt="ISO BPMS" class="logo-img logo-dark" width="180" height="40" />
 				</a>
 				<div class="nav-links">
-					<a href={localePath(locale, "/") + "#ai-core"}>{i.nav.aiCore}</a>
-					<a href={localePath(locale, "/") + "#features"}>{i.nav.features}</a>
-					<a href={localePath(locale, "/") + "#modules"}>{i.nav.modules}</a>
-					<a href={localePath(locale, "/pricing")}>{i.nav.pricing}</a>
-					<a href={localePath(locale, "/contact")}>{i.nav.contact}</a>
+					{menu?.items.map(item => (
+						<a href={item.url} target={item.target}>{item.label}</a>
+					))}
 				</div>
 				<div class="nav-actions">
+					<LiveSearch
+						placeholder="Search..."
+						collections={["posts", "pages"]}
+						class="site-search"
+						inputClass="site-search-input"
+						expandOnFocus
+					/>
 					<LanguageSwitcher currentLocale={locale} currentPath={Astro.url.pathname} />
 					<a href="https://app.isobpms.com" class="nav-login">{i.nav.signIn}</a>
 					<a href="https://app.isobpms.com/signup" class="nav-cta">{i.nav.getStarted}</a>
@@ -104,8 +139,9 @@ const htmlLang = locale === "zh" ? "zh-CN" : locale === "ko" ? "ko-KR" : locale;
 			<div class="footer-content">
 				<div class="footer-brand">
 					<img src="/logo-white.svg" alt="ISO BPMS" width="160" height="36" />
-					<p class="footer-tagline">{i.meta.tagline}</p>
+					<p class="footer-tagline">{siteTagline}</p>
 					<p class="footer-parent">{i.footer.poweredBy} <strong>{i.footer.poweredByBrand}</strong> {i.footer.poweredBySuffix}</p>
+					<WidgetArea name="footer" />
 				</div>
 				<div class="footer-links">
 					<div class="footer-col">
@@ -120,6 +156,8 @@ const htmlLang = locale === "zh" ? "zh-CN" : locale === "ko" ? "ko-KR" : locale;
 						<a href="https://app.isobpms.com">{i.footer.launchApp}</a>
 						<a href="https://app-api.isobpms.com/healthz">{i.footer.apiStatus}</a>
 						<a href="https://app-api.isobpms.com/graphql">{i.footer.apiExplorer}</a>
+						<a href="/rss.xml">RSS Feed</a>
+						<a href={localePath(locale, "/about")}>About</a>
 					</div>
 					<div class="footer-col">
 						<h4>{i.footer.company}</h4>
@@ -137,6 +175,8 @@ const htmlLang = locale === "zh" ? "zh-CN" : locale === "ko" ? "ko-KR" : locale;
 				</div>
 			</div>
 		</footer>
+
+		<EmDashBodyEnd page={pageCtx} />
 
 		<script>
 			const THEME_REGEX = /theme=([^;]+)/;
@@ -168,6 +208,15 @@ const htmlLang = locale === "zh" ? "zh-CN" : locale === "ko" ? "ko-KR" : locale;
 				toggle.classList.toggle("active");
 				navLinks?.classList.toggle("open");
 				navActions?.classList.toggle("open");
+			});
+
+			// Cmd+K / Ctrl+K to focus search
+			document.addEventListener("keydown", (e) => {
+				if ((e.metaKey || e.ctrlKey) && e.key === "k") {
+					e.preventDefault();
+					const searchInput = document.querySelector<HTMLInputElement>(".site-search-input");
+					searchInput?.focus();
+				}
 			});
 		</script>
 

@@ -1,6 +1,17 @@
 ---
 interface Props {
-	data: {
+	node?: {
+		badge: string;
+		headline: string;
+		subheadline: string;
+		capabilities: Array<{
+			icon: string;
+			title: string;
+			description: string;
+			tag: string;
+		}>;
+	};
+	data?: {
 		badge: string;
 		headline: string;
 		subheadline: string;
@@ -13,7 +24,7 @@ interface Props {
 	};
 }
 
-const { data } = Astro.props;
+const data = Astro.props.node || Astro.props.data!;
 
 const iconMap: Record<string, string> = {
 	brain: "brain",

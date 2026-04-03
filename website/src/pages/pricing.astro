@@ -1,4 +1,20 @@
 ---
-import PricingPage from "../components/pages/PricingPage.astro";
+import { getEmDashEntry } from "emdash";
+import Base from "../layouts/Base.astro";
+import MarketingBlocks from "../components/MarketingBlocks.astro";
+
+const { entry: page, cacheHint } = await getEmDashEntry("pages", "pricing");
+Astro.cache.set(cacheHint);
 ---
-<PricingPage locale="en" />
+
+<Base title="Pricing" content={page ? { collection: "pages", id: page.data.id, slug: "pricing" } : undefined}>
+	{page?.data.content ? (
+		<MarketingBlocks value={page.data.content} />
+	) : (
+		<section style="text-align: center; padding: 6rem 1.5rem;">
+			<h2>No content yet</h2>
+			<p>Create the pricing page in the admin panel.</p>
+			<a href="/_emdash/admin/content/pages/new" class="btn btn-primary" style="margin-top: 1rem;">Create Pricing Page</a>
+		</section>
+	)}
+</Base>
