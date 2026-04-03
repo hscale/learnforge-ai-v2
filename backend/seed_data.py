@@ -1079,7 +1079,7 @@ def seed_workflows(token):
             return None
 
     # Workflow 1: New Opportunity Follow-Up
-    wf1_def = json.dumps({
+    wf1_def = {
         "nodes": [
             {"id": "trigger-1", "type": "recordCreated", "data": {"objectName": "opportunity"}, "position": {"x": 100, "y": 100}},
             {"id": "action-1", "type": "createTask", "data": {"objectName": "task", "fields": {"title": "Follow up on {{record.name}}", "status": "TODO"}}, "position": {"x": 100, "y": 250}},
@@ -1087,11 +1087,11 @@ def seed_workflows(token):
         "edges": [
             {"id": "e1", "source": "trigger-1", "target": "action-1"}
         ]
-    })
+    }
 
     r1 = meta_gql(
         'mutation($input: CreateWorkflowInput!) { createWorkflow(input: $input) { id name } }',
-        {"input": {"name": "New Opportunity Follow-Up", "description": "Auto-create a follow-up task when a new opportunity is created", "triggerType": "recordCreated", "triggerConfig": json.dumps({"objectName": "opportunity"}), "definition": wf1_def}}
+        {"input": {"name": "New Opportunity Follow-Up", "description": "Auto-create a follow-up task when a new opportunity is created", "triggerType": "recordCreated", "triggerConfig": {"objectName": "opportunity"}, "definition": wf1_def}}
     )
     if r1:
         wf_id = r1.get("createWorkflow", {}).get("id")
@@ -1101,7 +1101,7 @@ def seed_workflows(token):
             print(f"    Created workflow: New Opportunity Follow-Up (active)")
 
     # Workflow 2: Purchase Request Approval
-    wf2_def = json.dumps({
+    wf2_def = {
         "nodes": [
             {"id": "trigger-1", "type": "recordCreated", "data": {"objectName": "purchaseRequest"}, "position": {"x": 100, "y": 100}},
             {"id": "human-1", "type": "approval", "data": {"approver": "manager", "timeoutHours": 48, "title": "Approve purchase request: {{record.title}}"}, "position": {"x": 100, "y": 250}},
@@ -1111,11 +1111,11 @@ def seed_workflows(token):
             {"id": "e1", "source": "trigger-1", "target": "human-1"},
             {"id": "e2", "source": "human-1", "target": "action-1"}
         ]
-    })
+    }
 
     r2 = meta_gql(
         'mutation($input: CreateWorkflowInput!) { createWorkflow(input: $input) { id name } }',
-        {"input": {"name": "Purchase Request Approval", "description": "Route purchase requests through manager approval before processing", "triggerType": "recordCreated", "triggerConfig": json.dumps({"objectName": "purchaseRequest"}), "definition": wf2_def}}
+        {"input": {"name": "Purchase Request Approval", "description": "Route purchase requests through manager approval before processing", "triggerType": "recordCreated", "triggerConfig": {"objectName": "purchaseRequest"}, "definition": wf2_def}}
     )
     if r2:
         wf_id = r2.get("createWorkflow", {}).get("id")

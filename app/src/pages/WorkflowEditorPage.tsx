@@ -67,11 +67,49 @@ export default function WorkflowEditorPage() {
             setStatus(wf.status || 'draft')
             setDbId(wf.id)
             if (wf.description) setShowDesc(true)
-            if (wf.definition && typeof wf.definition === 'object' && Object.keys(wf.definition as object).length > 0) {
+            if (wf.definition) {
               try {
-                const json = JSON.stringify(wf.definition)
-                const builderState = deserializeFromJson(json)
-                useBuilderStore.getState().loadState(builderState)
+                // Handle both string (double-encoded) and object definitions
+                let defObj = wf.definition as Record<string, unknown>
+                if (typeof defObj === 'string') {
+                  defObj = JSON.parse(defObj) as Record<string, unknown>
+                }
+                if (typeof defObj === 'object' && Object.keys(defObj).length > 0) {
+                  // Check format: DuraDX "steps" format vs ReactFlow "nodes" format
+                  if (Array.isArray(defObj.steps)) {
+                    // DuraDX WorkflowDefinition format — use deserializer
+                    const json = JSON.stringify(defObj)
+                    const builderState = deserializeFromJson(json)
+                    useBuilderStore.getState().loadState(builderState)
+                  } else if (Array.isArray(defObj.nodes)) {
+                    // Raw ReactFlow format (nodes + edges) — load directly into builder store
+                    const rawNodes = defObj.nodes as Array<Record<string, unknown>>
+                    const rawEdges = (defObj.edges || []) as Array<Record<string, unknown>>
+                    const builderNodes = rawNodes.map((n: Record<string, unknown>) => ({
+                      id: String(n.id || ''),
+                      type: String(n.type || 'activity'),
+                      label: String((n.data as Record<string, unknown>)?.label || n.type || ''),
+                      description: '',
+                      config: (n.data || {}) as Record<string, unknown>,
+                      position: (n.position || { x: 0, y: 0 }) as { x: number; y: number },
+                      metadata: {},
+                    }))
+                    const builderEdges = rawEdges.map((e: Record<string, unknown>) => ({
+                      id: String(e.id || ''),
+                      source: String(e.source || ''),
+                      target: String(e.target || ''),
+                      type: (e.type || 'default') as 'default' | 'conditional',
+                      label: e.label as string | undefined,
+                    }))
+                    const store = useBuilderStore.getState()
+                    store.loadState({
+                      ...store,
+                      nodes: builderNodes,
+                      edges: builderEdges,
+                      isDirty: false,
+                    })
+                  }
+                }
               } catch (e) {
                 console.error('Failed to deserialize workflow:', e)
               }
