@@ -1,0 +1,200 @@
+---
+interface Props {
+	data: {
+		badge: string;
+		headline: string;
+		subheadline: string;
+		capabilities: Array<{
+			icon: string;
+			title: string;
+			description: string;
+			tag: string;
+		}>;
+	};
+}
+
+const { data } = Astro.props;
+
+const iconMap: Record<string, string> = {
+	brain: "brain",
+	magic: "magic-wand",
+	chat: "chat-centered-dots",
+	lightning: "lightning",
+	eye: "eye",
+	translate: "translate",
+};
+---
+
+<section class="ai-core section" id="ai-core">
+	<div class="container">
+		<header class="ai-header">
+			<span class="ai-badge">{data.badge}</span>
+			<h2 class="ai-headline">{data.headline}</h2>
+			<p class="ai-subheadline">{data.subheadline}</p>
+		</header>
+		<div class="ai-grid">
+			{data.capabilities.map((cap, i) => (
+				<div class="ai-card" style={`animation-delay: ${i * 100}ms`}>
+					<div class="ai-card-header">
+						<div class="ai-icon">
+							<i class={`ph ph-${iconMap[cap.icon] || "sparkle"}`} aria-hidden="true"></i>
+						</div>
+						<span class="ai-tag">{cap.tag}</span>
+					</div>
+					<h3 class="ai-title">{cap.title}</h3>
+					<p class="ai-desc">{cap.description}</p>
+				</div>
+			))}
+		</div>
+	</div>
+</section>
+
+<style>
+	.ai-core {
+		background: linear-gradient(180deg, var(--color-surface) 0%, var(--color-bg) 100%);
+		position: relative;
+		overflow: hidden;
+	}
+
+	.ai-core::before {
+		content: "";
+		position: absolute;
+		top: -200px;
+		right: -200px;
+		width: 600px;
+		height: 600px;
+		background: radial-gradient(circle, rgba(79, 70, 229, 0.08) 0%, transparent 70%);
+		pointer-events: none;
+	}
+
+	.ai-core::after {
+		content: "";
+		position: absolute;
+		bottom: -150px;
+		left: -150px;
+		width: 500px;
+		height: 500px;
+		background: radial-gradient(circle, rgba(123, 192, 59, 0.06) 0%, transparent 70%);
+		pointer-events: none;
+	}
+
+	.ai-header {
+		text-align: center;
+		max-width: 700px;
+		margin: 0 auto var(--spacing-4xl);
+		position: relative;
+	}
+
+	.ai-badge {
+		display: inline-block;
+		padding: 6px 16px;
+		font-size: 11px;
+		font-weight: 700;
+		letter-spacing: 0.12em;
+		color: #4f46e5;
+		background: rgba(79, 70, 229, 0.1);
+		border: 1px solid rgba(79, 70, 229, 0.2);
+		border-radius: var(--radius-full);
+		margin-bottom: var(--spacing-lg);
+	}
+
+	:root.dark .ai-badge {
+		color: #818cf8;
+		background: rgba(129, 140, 248, 0.1);
+		border-color: rgba(129, 140, 248, 0.2);
+	}
+
+	.ai-headline {
+		font-size: var(--font-size-3xl);
+		font-weight: 800;
+		margin-bottom: var(--spacing-md);
+	}
+
+	.ai-subheadline {
+		font-size: var(--font-size-lg);
+		color: var(--color-muted);
+		line-height: 1.6;
+	}
+
+	.ai-grid {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: var(--spacing-lg);
+		position: relative;
+	}
+
+	.ai-card {
+		padding: var(--spacing-xl);
+		background: var(--color-bg);
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-lg);
+		transition: transform var(--transition-base), box-shadow var(--transition-base), border-color var(--transition-base);
+		position: relative;
+	}
+
+	.ai-card:hover {
+		transform: translateY(-4px);
+		box-shadow: 0 12px 24px rgba(79, 70, 229, 0.12);
+		border-color: #4f46e5;
+	}
+
+	:root.dark .ai-card {
+		background: rgba(19, 47, 94, 0.5);
+	}
+
+	:root.dark .ai-card:hover {
+		border-color: #818cf8;
+		box-shadow: 0 12px 24px rgba(79, 70, 229, 0.2);
+	}
+
+	.ai-card-header {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		margin-bottom: var(--spacing-md);
+	}
+
+	.ai-icon {
+		width: 44px;
+		height: 44px;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		font-size: 1.4rem;
+		color: white;
+		background: linear-gradient(135deg, #4f46e5, #7c3aed);
+		border-radius: var(--radius);
+	}
+
+	.ai-tag {
+		font-size: 10px;
+		font-weight: 700;
+		letter-spacing: 0.08em;
+		color: #7bc03b;
+		background: rgba(123, 192, 59, 0.1);
+		border: 1px solid rgba(123, 192, 59, 0.2);
+		padding: 3px 10px;
+		border-radius: var(--radius-full);
+	}
+
+	.ai-title {
+		font-size: var(--font-size-base);
+		font-weight: 700;
+		margin-bottom: var(--spacing-sm);
+	}
+
+	.ai-desc {
+		font-size: var(--font-size-sm);
+		color: var(--color-muted);
+		line-height: 1.6;
+	}
+
+	@media (max-width: 900px) {
+		.ai-grid { grid-template-columns: repeat(2, 1fr); }
+	}
+
+	@media (max-width: 600px) {
+		.ai-grid { grid-template-columns: 1fr; }
+		.ai-headline { font-size: var(--font-size-2xl); }
+	}
+</style>
