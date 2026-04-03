@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.4.0] - 2026-04-03 — BPM Execution Gap
+
+### Added
+- Workflow execution engine — active workflows auto-execute when trigger events fire (record created/updated/deleted)
+- Task inbox (`/inbox`) — unified view of all work assigned to current user across modules
+- Approval flow UI — approve/reject/request-info banner on record detail + inline actions in inbox
+- Kanban drag-drop — drag cards between stage columns with undo toast (@dnd-kit)
+- Process state badges — workflow status indicators on record list and detail views
+- SLA monitor — background goroutine escalates timed-out human tasks
+- SSE real-time hooks — sidebar badge counts update on task/approval events
+- Quick Access sidebar section — Inbox, Pending Approvals, Overdue with live counts
+- 4 new database tables (migration 008): workflow_execution, workflow_node_state, workflow_human_task, task_assignment
+- 30 new i18n keys in EN and VI for inbox/approval/process features
+- 2 sample workflow definitions in seed_data.py
+
+### Fixed
+- Kanban card click-to-navigate conflicting with drag-drop (PointerSensor distance constraint)
+
+---
+
 ## 2026-04-03 — Brand Complete (PR #13)
 
 ### Added

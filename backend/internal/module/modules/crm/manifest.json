@@ -71,9 +71,9 @@
     {
       "nameSingular": "task",
       "namePlural": "tasks",
-      "labelSingular": "Task",
-      "labelPlural": "Tasks",
-      "description": "An action item or to-do",
+      "labelSingular": "Activity",
+      "labelPlural": "Activities",
+      "description": "A sales activity — call, email, follow-up, meeting",
       "icon": "IconCheckbox",
       "isSearchable": false,
       "fields": [

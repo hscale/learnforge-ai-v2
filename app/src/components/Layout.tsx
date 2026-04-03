@@ -112,6 +112,13 @@ function camelToSnakeKey(s: string): string {
   return s.replace(/([A-Z])/g, '_$1').toLowerCase().replace(/^_/, '')
 }
 
+interface UserWorkspace {
+  id: string
+  displayName: string
+  logo: string | null
+  role: string
+}
+
 interface MetaObject {
   nameSingular: string
   namePlural: string
@@ -134,6 +141,87 @@ export default function Layout({ children }: { children: ReactNode }) {
   const navigate = useNavigate()
   const location = useLocation()
 
+  // Workspace switcher state
+  const [workspaces, setWorkspaces] = useState<UserWorkspace[]>([])
+  const [currentWs, setCurrentWs] = useState<string>('')
+  const [wsDropdownOpen, setWsDropdownOpen] = useState(false)
+
+  useEffect(() => {
+    const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:9090'
+    const tokens = localStorage.getItem('bpms_tokens')
+    if (!tokens) return
+    let token = ''
+    try { token = JSON.parse(tokens).accessToken?.token || '' } catch { return }
+    if (!token) return
+
+    // Fetch workspaces
+    fetch(`${API_URL}/graphql`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ query: '{ listUserWorkspaces { id displayName logo role } }' }),
+    })
+      .then(r => r.json())
+      .then(d => {
+        const wsList = d?.data?.listUserWorkspaces || []
+        setWorkspaces(wsList)
+      })
+      .catch(() => {})
+
+    // Fetch current workspace
+    fetch(`${API_URL}/graphql`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ query: '{ currentWorkspace { id displayName } }' }),
+    })
+      .then(r => r.json())
+      .then(d => {
+        setCurrentWs(d?.data?.currentWorkspace?.displayName || '')
+      })
+      .catch(() => {})
+  }, [])
+
+  const handleSwitchWorkspace = async (wsId: string) => {
+    setWsDropdownOpen(false)
+    const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:9090'
+    const tokens = localStorage.getItem('bpms_tokens')
+    if (!tokens) return
+    let token = ''
+    try { token = JSON.parse(tokens).accessToken?.token || '' } catch { return }
+
+    try {
+      // Call switchWorkspace to update default and get new login token
+      const res = await fetch(`${API_URL}/graphql`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          query: 'mutation($workspaceId: String!) { switchWorkspace(workspaceId: $workspaceId) { loginToken { token } } }',
+          variables: { workspaceId: wsId },
+        }),
+      })
+      const data = await res.json()
+      const loginToken = data?.data?.switchWorkspace?.loginToken?.token
+      if (!loginToken) return
+
+      // Exchange login token for new access tokens (with new workspace context)
+      const tokenRes = await fetch(`${API_URL}/graphql`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          query: 'mutation($loginToken: String!) { getAccessTokensFromLoginToken(loginToken: $loginToken) { tokens { accessToken { token expiresAt } refreshToken { token } } } }',
+          variables: { loginToken },
+        }),
+      })
+      const tokenData = await tokenRes.json()
+      const newTokens = tokenData?.data?.getAccessTokensFromLoginToken?.tokens
+      if (newTokens) {
+        localStorage.setItem('bpms_tokens', JSON.stringify(newTokens))
+        window.location.href = '/crm'
+      }
+    } catch {
+      // ignore
+    }
+  }
+
   // Mobile sidebar state
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
@@ -145,7 +233,10 @@ export default function Layout({ children }: { children: ReactNode }) {
   // Close mobile menu on Escape
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && mobileMenuOpen) setMobileMenuOpen(false)
+      if (e.key === 'Escape') {
+        if (wsDropdownOpen) setWsDropdownOpen(false)
+        if (mobileMenuOpen) setMobileMenuOpen(false)
+      }
     }
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
@@ -239,20 +330,44 @@ export default function Layout({ children }: { children: ReactNode }) {
   // Sidebar content shared between desktop and mobile
   const sidebarContent = (
     <>
-      <div className="sidebar-brand" onClick={() => { navigate('/crm'); closeMobileMenu() }} style={{ cursor: 'pointer' }}>
-        <svg width="24" height="24" viewBox="0 0 64 64" style={{ flexShrink: 0 }}>
-          <circle cx="32" cy="32" r="30" fill="#132f5e"/>
-          <rect x="12" y="24" width="12" height="12" rx="2" fill="#ffffff"/>
-          <rect x="28" y="14" width="12" height="12" rx="2" fill="#7bc03b"/>
-          <rect x="28" y="34" width="12" height="12" rx="2" fill="#ffffff" opacity="0.6"/>
-          <rect x="44" y="24" width="12" height="12" rx="2" fill="#7bc03b"/>
-          <line x1="24" y1="30" x2="28" y2="20" stroke="#ffffff" strokeWidth="1.5" strokeLinecap="round"/>
-          <line x1="24" y1="30" x2="28" y2="40" stroke="#ffffff" strokeWidth="1.5" strokeLinecap="round" opacity="0.6"/>
-          <line x1="40" y1="20" x2="44" y2="30" stroke="#7bc03b" strokeWidth="1.5" strokeLinecap="round"/>
-          <line x1="40" y1="40" x2="44" y2="30" stroke="#7bc03b" strokeWidth="1.5" strokeLinecap="round" opacity="0.6"/>
-        </svg>
-        <span>ISO <span style={{ color: '#7bc03b' }}>BPMS</span></span>
-        <IconChevronDown size={12} stroke={2} style={{ marginLeft: 'auto', opacity: 0.4 }} />
+      <div className="sidebar-brand" style={{ position: 'relative' }}>
+        <div
+          onClick={() => workspaces.length > 1 ? setWsDropdownOpen(!wsDropdownOpen) : (navigate('/crm'), closeMobileMenu())}
+          style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px', width: '100%' }}
+        >
+          <svg width="24" height="24" viewBox="0 0 64 64" style={{ flexShrink: 0 }}>
+            <circle cx="32" cy="32" r="30" fill="#132f5e"/>
+            <rect x="12" y="24" width="12" height="12" rx="2" fill="#ffffff"/>
+            <rect x="28" y="14" width="12" height="12" rx="2" fill="#7bc03b"/>
+            <rect x="28" y="34" width="12" height="12" rx="2" fill="#ffffff" opacity="0.6"/>
+            <rect x="44" y="24" width="12" height="12" rx="2" fill="#7bc03b"/>
+            <line x1="24" y1="30" x2="28" y2="20" stroke="#ffffff" strokeWidth="1.5" strokeLinecap="round"/>
+            <line x1="24" y1="30" x2="28" y2="40" stroke="#ffffff" strokeWidth="1.5" strokeLinecap="round" opacity="0.6"/>
+            <line x1="40" y1="20" x2="44" y2="30" stroke="#7bc03b" strokeWidth="1.5" strokeLinecap="round"/>
+            <line x1="40" y1="40" x2="44" y2="30" stroke="#7bc03b" strokeWidth="1.5" strokeLinecap="round" opacity="0.6"/>
+          </svg>
+          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1 }}>
+            {currentWs || <>ISO <span style={{ color: '#7bc03b' }}>BPMS</span></>}
+          </span>
+          {workspaces.length > 1 && <IconChevronDown size={12} stroke={2} style={{ flexShrink: 0, opacity: 0.4 }} />}
+        </div>
+        {wsDropdownOpen && workspaces.length > 1 && (
+          <div className="ws-dropdown">
+            {workspaces.map(ws => (
+              <div
+                key={ws.id}
+                className={`ws-dropdown-item${ws.displayName === currentWs ? ' active' : ''}`}
+                onClick={() => {
+                  if (ws.displayName !== currentWs) handleSwitchWorkspace(ws.id)
+                  else setWsDropdownOpen(false)
+                }}
+              >
+                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{ws.displayName}</span>
+                {ws.displayName === currentWs && <IconCheck size={14} stroke={2} style={{ flexShrink: 0, opacity: 0.5 }} />}
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Search */}
@@ -268,33 +383,30 @@ export default function Layout({ children }: { children: ReactNode }) {
       </div>
 
       <nav className="sidebar-nav">
-        {/* Quick Access section */}
-        {!inboxCounts.loading && inboxCounts.total > 0 && (
-          <div className="sidebar-section">
-            <div className="sidebar-section-label">{t('quick_access')}</div>
-            <NavLink to="/inbox" className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}>
-              <IconInbox size={16} stroke={1.5} style={{ flexShrink: 0 }} />
-              <span className="nav-label">{t('inbox')}</span>
-              {inboxCounts.total > 0 && (
-                <span className="sidebar-badge">{inboxCounts.total}</span>
-              )}
+        {/* Inbox — always visible */}
+        <div className="sidebar-section">
+          <NavLink to="/inbox" className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}>
+            <IconInbox size={16} stroke={1.5} style={{ flexShrink: 0 }} />
+            <span className="nav-label">{t('inbox')}</span>
+            {inboxCounts.total > 0 && (
+              <span className="sidebar-badge">{inboxCounts.total}</span>
+            )}
+          </NavLink>
+          {inboxCounts.approvals > 0 && (
+            <NavLink to="/inbox?type=workflow_approval" className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}>
+              <IconCheck size={16} stroke={1.5} style={{ flexShrink: 0 }} />
+              <span className="nav-label">{t('pending_approvals')}</span>
+              <span className="sidebar-badge">{inboxCounts.approvals}</span>
             </NavLink>
-            {inboxCounts.approvals > 0 && (
-              <NavLink to="/inbox?type=workflow_approval" className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}>
-                <IconCheck size={16} stroke={1.5} style={{ flexShrink: 0 }} />
-                <span className="nav-label">{t('pending_approvals')}</span>
-                <span className="sidebar-badge">{inboxCounts.approvals}</span>
-              </NavLink>
-            )}
-            {inboxCounts.overdue > 0 && (
-              <NavLink to="/inbox?filter=overdue" className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}>
-                <IconAlertTriangle size={16} stroke={1.5} style={{ flexShrink: 0 }} />
-                <span className="nav-label">{t('overdue')}</span>
-                <span className="sidebar-badge sidebar-badge--danger">{inboxCounts.overdue}</span>
-              </NavLink>
-            )}
-          </div>
-        )}
+          )}
+          {inboxCounts.overdue > 0 && (
+            <NavLink to="/inbox?filter=overdue" className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}>
+              <IconAlertTriangle size={16} stroke={1.5} style={{ flexShrink: 0 }} />
+              <span className="nav-label">{t('overdue')}</span>
+              <span className="sidebar-badge sidebar-badge--danger">{inboxCounts.overdue}</span>
+            </NavLink>
+          )}
+        </div>
 
         {/* Dynamic module sections from metadata */}
         {moduleGroups.map(group => {

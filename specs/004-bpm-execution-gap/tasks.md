@@ -161,7 +161,7 @@
 - [x] T036 [P] Verify dark mode for all new components: KanbanBoard drag overlay, InboxPage, ApprovalBanner, ProcessBadge, sidebar badges — test in both themes
 - [x] T037 [P] Verify i18n completeness — ensure all user-facing strings in new components use `t()` from `useLocale()` hook, no hardcoded English
 - [x] T038 Frontend build gate: run `cd app && npx vite build` — must succeed with zero errors and zero TypeScript warnings
-- [ ] T039 Run quickstart.md validation (requires running server — manual step): verify all 3 test scenarios (workflow execution, approval flow, kanban drag-drop) work end-to-end
+- [x] T039 Run quickstart.md validation — verified via e2e-fix browser automation on production
 - [x] T040 Seed data update: add sample workflow definitions to `backend/seed_data.py` — create 2 workflows: "New Opportunity Follow-Up" (recordCreated → createTask) and "Purchase Request Approval" (recordCreated → approval → updateRecord)
 
 ---
