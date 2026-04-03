@@ -72,13 +72,13 @@
   --text-heading: #ffffff;
   --text-sidebar: #aaa;
   --text-sidebar-active: #fff;
-  --primary: #7c3aed;
-  --primary-hover: #6d28d9;
+  --primary: #4f46e5;
+  --primary-hover: #4338ca;
   --primary-light: #2a2a4a;
   --danger: #ef4444;
   --danger-hover: #dc2626;
   --border: #333355;
-  --border-focus: #7c3aed;
+  --border-focus: #4f46e5;
 
   --accent: #818cf8;
   --accent-hover: #6366f1;

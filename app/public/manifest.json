@@ -1,0 +1,16 @@
+{
+  "name": "ISO BPMS",
+  "short_name": "ISO BPMS",
+  "description": "Metadata-Driven Business Process Management",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#132f5e",
+  "theme_color": "#132f5e",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
