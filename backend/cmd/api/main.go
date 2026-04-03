@@ -103,6 +103,7 @@ func main() {
 
 	// SLA monitor (background goroutine)
 	slaMonitor := wfengine.NewSLAMonitor(pool, eventBus)
+	slaMonitor.SetExecutor(wfExecutor)
 	go slaMonitor.Start(ctx)
 
 	// AI Chatbot service

@@ -802,18 +802,62 @@ func (r *ExecutionResolver) resolveCompleteHumanTask(ctx context.Context, vars m
 		}()
 
 	case "reject":
-		// Fail the workflow execution
-		rejectMsg := "Rejected"
-		if comment != "" {
-			rejectMsg = "Rejected: " + comment
+		// Check if the approval node has a rejection branch before failing
+		hasRejectionBranch := false
+		var defID uuid.UUID
+		var defJSON []byte
+		err = r.pool.QueryRow(ctx, `
+			SELECT we.definition_id, wd.definition
+			FROM metadata.workflow_execution we
+			JOIN metadata.workflow_definition wd ON we.definition_id = wd.id
+			WHERE we.id = $1
+		`, htExecID).Scan(&defID, &defJSON)
+		if err == nil {
+			dag, parseErr := workflow.ParseDAG(defJSON)
+			if parseErr == nil {
+				// Find the human node and check for labeled outgoing edges
+				var humanNodeID string
+				r.pool.QueryRow(ctx, `
+					SELECT node_id FROM metadata.workflow_human_task WHERE id = $1
+				`, htID).Scan(&humanNodeID)
+
+				if humanNodeID != "" {
+					nextNodes := dag.NextNodes(humanNodeID)
+					if len(nextNodes) > 1 && dag.EdgeLabels[humanNodeID] != nil {
+						// Check if there's a "false" or "rejected" labeled edge
+						for _, target := range nextNodes {
+							label := dag.EdgeLabels[humanNodeID][target]
+							if label == "false" || label == "rejected" || label == "reject" {
+								hasRejectionBranch = true
+								break
+							}
+						}
+					}
+				}
+			}
 		}
-		_, err = r.pool.Exec(ctx, `
-			UPDATE metadata.workflow_execution
-			SET status = 'failed', error_message = $2, completed_at = now(), updated_at = now()
-			WHERE id = $1
-		`, htExecID, rejectMsg)
-		if err != nil {
-			return nil, fmt.Errorf("fail execution on reject: %w", err)
+
+		if hasRejectionBranch {
+			// Resume execution — the executor will follow the rejection branch
+			go func() {
+				if err := r.executor.ResumeExecution(context.Background(), htExecID); err != nil {
+					fmt.Printf("workflow resume after rejection failed for execution %s: %v\n", htExecID, err)
+				}
+			}()
+		} else {
+			// No rejection branch — fail the workflow execution (backward compatible)
+			rejectMsg := "Rejected"
+			if comment != "" {
+				rejectMsg = "Rejected: " + comment
+			}
+			_, err = r.pool.Exec(ctx, `
+				UPDATE metadata.workflow_execution
+				SET status = 'failed', error_message = $2, completed_at = now(), updated_at = now()
+				WHERE id = $1
+			`, htExecID, rejectMsg)
+			if err != nil {
+				return nil, fmt.Errorf("fail execution on reject: %w", err)
+			}
 		}
 
 	case "request_info":

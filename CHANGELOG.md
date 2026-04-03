@@ -14,6 +14,12 @@
 ### Fixed
 - Workflow editor empty canvas — added ReactFlow format support alongside DuraDX format
 - Seed data double-encoding of workflow definitions
+- AI chat empty response — handle double `data:` prefix and `reasoning_text` from Gemini proxy
+- Workspace schema name — use middleware.WorkspaceSchema() (first 16 hex chars), not full UUID
+- Table name mismatch — metadata service now creates tables in snake_case matching ConfigBuilder
+- Go 1.26 FIPS crash on ARM64 — cross-compile with Go 1.24.4 instead
+- Tool iteration limit bumped 5 → 10 for multi-object queries
+- Enriched AI system prompt with full data model (modules, relations, field types)
 
 ---
 
