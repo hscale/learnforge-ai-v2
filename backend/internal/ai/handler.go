@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"bpms/internal/auth"
+	"bpms/internal/graphql/middleware"
 
 	"github.com/google/uuid"
 )
@@ -83,7 +84,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	tc := ToolContext{
 		WorkspaceID: wsID,
 		UserID:      userID,
-		Schema:      fmt.Sprintf("workspace_%s", strings.ReplaceAll(wsID.String(), "-", "")),
+		Schema:      middleware.WorkspaceSchema(wsID.String()),
 		Session:     session,
 	}
 

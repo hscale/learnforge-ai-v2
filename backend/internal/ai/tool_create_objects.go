@@ -188,10 +188,22 @@ func LoadMetadataSnapshot(ctx context.Context, metaSvc *metadata.Service, wsID u
 		if !obj.IsActive {
 			continue
 		}
+		// Skip system-only objects that don't have workspace tables
+		if obj.NameSingular == "member" {
+			continue
+		}
+
+		moduleName := ""
+		if obj.ModuleName != nil {
+			moduleName = *obj.ModuleName
+		}
 		objInfo := ObjectInfo{
 			NameSingular: obj.NameSingular,
 			NamePlural:   obj.NamePlural,
 			Label:        obj.LabelPlural,
+			Module:       moduleName,
+			IsSystem:     obj.IsSystem,
+			IsCustom:     obj.IsCustom,
 		}
 
 		fields, err := metaSvc.ListFields(ctx, obj.ID)
@@ -201,9 +213,10 @@ func LoadMetadataSnapshot(ctx context.Context, metaSvc *metadata.Service, wsID u
 					continue
 				}
 				fi := FieldInfo{
-					Name:  f.Name,
-					Label: f.Label,
-					Type:  f.Type,
+					Name:     f.Name,
+					Label:    f.Label,
+					Type:     f.Type,
+					IsSystem: f.IsSystem,
 				}
 				if f.Options != nil {
 					if opts, ok := f.Options["options"]; ok {
@@ -214,6 +227,18 @@ func LoadMetadataSnapshot(ctx context.Context, metaSvc *metadata.Service, wsID u
 								}
 							}
 						}
+					}
+				}
+				// Extract relation info from RELATION fields
+				if f.Type == "RELATION" && f.Settings != nil {
+					targetName, _ := f.Settings["targetObjectName"].(string)
+					relType, _ := f.Settings["relationType"].(string)
+					if targetName != "" {
+						objInfo.Relations = append(objInfo.Relations, RelInfo{
+							FieldName:    f.Name,
+							TargetObject: targetName,
+							Type:         relType,
+						})
 					}
 				}
 				objInfo.Fields = append(objInfo.Fields, fi)

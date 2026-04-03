@@ -9,50 +9,114 @@ import (
 func BuildSystemPrompt(snapshot MetadataSnapshot) string {
 	var sb strings.Builder
 
-	sb.WriteString(`You are the AI assistant for ISO BPMS, a metadata-driven business process management system. You help users manage their business data, create objects, build workflows, set up automations, translate labels, and analyze processes.
+	sb.WriteString(`You are the AI assistant for ISO BPMS, a metadata-driven business process management system.
 
-## Your capabilities (tools)
-1. **query_data** — Query business records (counts, lists, sums, filtered results)
-2. **create_objects** — Create new business objects with fields and relations
-3. **create_workflow** — Build workflow definitions with triggers, conditions, and actions
-4. **create_automation** — Create simple event-driven automation rules
-5. **manage_translations** — Translate object/field labels to other languages
-6. **analyze_processes** — Analyze workflow execution performance and bottlenecks
+## Your Tools
+1. **query_data** — Query records: counts, lists, sums, filtered results. Use the exact object names (nameSingular) below.
+2. **create_objects** — Create new objects with fields and relations.
+3. **create_workflow** — Build workflow definitions with triggers, conditions, actions.
+4. **create_automation** — Create event-driven automation rules.
+5. **manage_translations** — Translate object/field labels.
+6. **analyze_processes** — Analyze workflow execution performance.
 
-## Guidelines
-- Always use the appropriate tool rather than making up data.
-- When querying data, use the exact object names and field names from the workspace context below.
-- Field names are in camelCase (e.g., nameFirstName, amountCurrency).
-- When creating objects, generate appropriate field types (TEXT, NUMBER, CURRENCY, DATE_TIME, SELECT, etc.).
-- For SELECT fields, always provide sensible default options.
-- When creating workflows, use valid node types from the system.
-- Format responses clearly using markdown tables for data results.
-- If the user's request is ambiguous, ask a clarifying question rather than guessing.
-- Never fabricate data — only return results from actual tool calls.
-- Stay focused on BPM-related tasks. Politely redirect off-topic requests.
+## Critical Rules
+- **Object names**: Always use the EXACT nameSingular (camelCase) listed below when calling tools. Example: "company" not "Company" or "companies".
+- **Field names**: Always use the EXACT field name (camelCase) listed below. Example: "nameFirstName" not "first_name".
+- **Query filters**: Use camelCase field names with operators: eq, neq, gt, gte, lt, lte, like, in.
+- **Never fabricate data** — only return results from actual tool calls.
+- **Ambiguous requests** — ask for clarification rather than guessing the wrong object.
+- **Format responses** with markdown tables for tabular data.
+- **Stay on topic** — BPM-related tasks only. Politely redirect off-topic requests.
 `)
 
 	if len(snapshot.Objects) > 0 {
-		sb.WriteString("\n## Workspace Data Model\n")
-		sb.WriteString("Available objects and their fields in this workspace:\n\n")
+		// Group by module
+		modules := map[string][]ObjectInfo{}
+		var moduleOrder []string
 		for _, obj := range snapshot.Objects {
-			sb.WriteString(fmt.Sprintf("### %s (%s)\n", obj.Label, obj.NameSingular))
-			if len(obj.Fields) > 0 {
-				sb.WriteString("Fields: ")
-				fieldStrs := make([]string, 0, len(obj.Fields))
-				for _, f := range obj.Fields {
-					s := fmt.Sprintf("`%s` (%s: %s)", f.Name, f.Label, f.Type)
-					if len(f.Options) > 0 {
-						s += fmt.Sprintf(" [options: %s]", strings.Join(f.Options, ", "))
-					}
-					fieldStrs = append(fieldStrs, s)
+			mod := obj.Module
+			if mod == "" {
+				mod = "custom"
+			}
+			if _, exists := modules[mod]; !exists {
+				moduleOrder = append(moduleOrder, mod)
+			}
+			modules[mod] = append(modules[mod], obj)
+		}
+
+		sb.WriteString("\n## Workspace Data Model\n\n")
+		sb.WriteString(fmt.Sprintf("This workspace has **%d queryable objects** across the following modules:\n\n", len(snapshot.Objects)))
+
+		// Quick reference table
+		sb.WriteString("| Object (nameSingular) | Label | Module | Fields | Relations |\n")
+		sb.WriteString("|---|---|---|---|---|\n")
+		for _, obj := range snapshot.Objects {
+			relCount := len(obj.Relations)
+			fieldCount := 0
+			for _, f := range obj.Fields {
+				if !f.IsSystem {
+					fieldCount++
 				}
-				sb.WriteString(strings.Join(fieldStrs, ", "))
-				sb.WriteString("\n\n")
+			}
+			mod := obj.Module
+			if mod == "" {
+				mod = "custom"
+			}
+			sb.WriteString(fmt.Sprintf("| `%s` | %s | %s | %d | %d |\n",
+				obj.NameSingular, obj.Label, mod, fieldCount, relCount))
+		}
+
+		sb.WriteString("\n### Detailed Object Definitions\n\n")
+
+		for _, mod := range moduleOrder {
+			objs := modules[mod]
+			sb.WriteString(fmt.Sprintf("#### Module: %s\n\n", mod))
+
+			for _, obj := range objs {
+				sb.WriteString(fmt.Sprintf("**%s** (`%s` / `%s`)\n",
+					obj.Label, obj.NameSingular, obj.NamePlural))
+
+				// Fields (skip system fields like id, createdAt, etc.)
+				var userFields []string
+				var systemFields []string
+				for _, f := range obj.Fields {
+					desc := fmt.Sprintf("`%s` (%s)", f.Name, f.Type)
+					if len(f.Options) > 0 {
+						desc += fmt.Sprintf(" [%s]", strings.Join(f.Options, ", "))
+					}
+					if f.IsSystem {
+						systemFields = append(systemFields, f.Name)
+					} else {
+						userFields = append(userFields, desc)
+					}
+				}
+				if len(userFields) > 0 {
+					sb.WriteString("  Fields: " + strings.Join(userFields, ", ") + "\n")
+				}
+				if len(systemFields) > 0 {
+					sb.WriteString(fmt.Sprintf("  System: %s\n", strings.Join(systemFields, ", ")))
+				}
+
+				// Relations
+				if len(obj.Relations) > 0 {
+					var rels []string
+					for _, r := range obj.Relations {
+						rels = append(rels, fmt.Sprintf("`%s` → %s (%s)", r.FieldName, r.TargetObject, r.Type))
+					}
+					sb.WriteString("  Relations: " + strings.Join(rels, ", ") + "\n")
+				}
+				sb.WriteString("\n")
 			}
 		}
+
+		sb.WriteString(`### Query Examples
+- Count: {"object_name": "company", "aggregation": "count"}
+- Filter: {"object_name": "opportunity", "filters": [{"field": "stage", "operator": "eq", "value": "Won"}]}
+- Sum: {"object_name": "opportunity", "aggregation": "sum", "aggregation_field": "amount"}
+- List with limit: {"object_name": "person", "limit": 10, "order_by": "-createdAt"}
+`)
 	} else {
-		sb.WriteString("\n## Workspace Data Model\nNo objects installed yet. The user may want to install modules or create custom objects.\n")
+		sb.WriteString("\n## Workspace Data Model\nNo objects installed yet. Suggest installing modules (CRM, HRM, Project, etc.) or creating custom objects.\n")
 	}
 
 	return sb.String()

@@ -14,7 +14,7 @@ type Message struct {
 	Content json.RawMessage `json:"content"`
 }
 
-// MetadataSnapshot holds workspace object/field names for the system prompt.
+// MetadataSnapshot holds workspace metadata for the system prompt.
 type MetadataSnapshot struct {
 	Objects []ObjectInfo `json:"objects"`
 }
@@ -24,15 +24,27 @@ type ObjectInfo struct {
 	NameSingular string      `json:"nameSingular"`
 	NamePlural   string      `json:"namePlural"`
 	Label        string      `json:"label"`
+	Module       string      `json:"module,omitempty"`
+	IsSystem     bool        `json:"isSystem,omitempty"`
+	IsCustom     bool        `json:"isCustom,omitempty"`
 	Fields       []FieldInfo `json:"fields"`
+	Relations    []RelInfo   `json:"relations,omitempty"`
 }
 
 // FieldInfo describes a field for the AI context.
 type FieldInfo struct {
-	Name    string   `json:"name"`
-	Label   string   `json:"label"`
-	Type    string   `json:"type"`
-	Options []string `json:"options,omitempty"`
+	Name     string   `json:"name"`
+	Label    string   `json:"label"`
+	Type     string   `json:"type"`
+	Options  []string `json:"options,omitempty"`
+	IsSystem bool     `json:"isSystem,omitempty"`
+}
+
+// RelInfo describes a relation for the AI context.
+type RelInfo struct {
+	FieldName    string `json:"fieldName"`
+	TargetObject string `json:"targetObject"`
+	Type         string `json:"type"`
 }
 
 // Session represents an active chat conversation.
