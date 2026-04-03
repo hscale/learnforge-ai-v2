@@ -1,29 +1,5 @@
 # Changelog
 
-## [2026-04-03] emdash-website — AI-first marketing site
-
-### Added
-- Marketing website at isobpms.com using Emdash CMS (Astro 6 SSR)
-- AI Core section: 6 AI capabilities (Workflow Builder, Data Architect, Process Copilot, Automation Rules, Process Insights, Multilingual)
-- Multilanguage support: English, Vietnamese (vi), Chinese (zh), Japanese (ja), Korean (ko)
-- 15 localized routes (5 languages x 3 pages: home, pricing, contact)
-- Language switcher dropdown with flag emojis in navigation
-- Custom hero SVG showing BPM workflow diagram
-- Brand-themed layout with light/dark logo variants
-- CMS admin panel at /_emdash/admin with passkey auth
-- systemd service (bpms-website) and nginx reverse proxy
-
-### Fixed
-- WebAuthn passkey security error behind Cloudflare SSL Flexible (proxy trust config)
-
-### Technical
-- Emdash v0.1.0, Astro 6, Node 22, SQLite, @astrojs/node standalone adapter
-- i18n via TypeScript translation files (~400 keys per language)
-- Noto Sans CJK fonts for Chinese/Japanese/Korean rendering
-- Astro security.allowedDomains for X-Forwarded-Proto trust
-
----
-
 ## [0.6.0] - 2026-04-03 — BPMS Production Ready
 
 ### Added
