@@ -278,6 +278,27 @@ func ManageTranslationsDefinition() map[string]any {
 	}
 }
 
+func CreateRecordDefinition() map[string]any {
+	return map[string]any{
+		"name":        "create_record",
+		"description": "Create a new record in any existing object. Use when the user asks to add, create, or log something — tasks, notes, companies, people, tickets, invoices, reminders, etc. Use the exact object nameSingular and camelCase field names from the data model.",
+		"input_schema": map[string]any{
+			"type": "object",
+			"properties": map[string]any{
+				"object_name": map[string]any{
+					"type":        "string",
+					"description": "Singular object name (e.g., 'task', 'note', 'company', 'person', 'ticket')",
+				},
+				"data": map[string]any{
+					"type":        "object",
+					"description": "Field values for the new record. Use camelCase field names matching the data model.",
+				},
+			},
+			"required": []string{"object_name", "data"},
+		},
+	}
+}
+
 func GetCurrentTimeDefinition() map[string]any {
 	return map[string]any{
 		"name":        "get_current_time",
