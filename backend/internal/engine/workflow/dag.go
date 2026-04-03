@@ -182,6 +182,12 @@ func nodeCategory(nodeType string) string {
 	if nodeType == "condition" {
 		return "condition"
 	}
+	if nodeType == "parallel" {
+		return "parallel"
+	}
+	if nodeType == "timer" || nodeType == "wait" {
+		return "wait"
+	}
 	return "action"
 }
 

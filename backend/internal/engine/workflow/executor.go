@@ -185,6 +185,66 @@ func (e *Executor) executeNodes(ctx context.Context, executionID, wsID uuid.UUID
 
 		category := nodeCategory(node.Type)
 
+		// Parallel gateway: passthrough — topological sort handles ordering
+		if category == "parallel" {
+			output := map[string]interface{}{"type": "parallel", "branches": len(dag.NextNodes(nodeID))}
+			outputJSON, _ := json.Marshal(output)
+			e.pool.Exec(ctx, `
+				UPDATE metadata.workflow_node_state
+				SET status = 'completed', output = $2, completed_at = now()
+				WHERE id = $1
+			`, nodeStateID, outputJSON)
+			wfCtx.SetNodeOutput(nodeID, output)
+			log.Printf("workflow executor: parallel node %s, %d branches", nodeID, len(dag.NextNodes(nodeID)))
+			continue
+		}
+
+		// Wait/Timer node: pause execution, SLA monitor will resume
+		if category == "wait" {
+			durationHours := 0.0
+			if v, ok := node.Data["hours"].(float64); ok {
+				durationHours = v
+			} else if v, ok := node.Data["duration"].(float64); ok {
+				durationHours = v
+			} else if v, ok := node.Data["minutes"].(float64); ok {
+				durationHours = v / 60.0
+			}
+			if durationHours <= 0 {
+				durationHours = 1 // default 1 hour
+			}
+
+			taskID := uuid.New()
+			timeoutAt := time.Now().Add(time.Duration(durationHours * float64(time.Hour)))
+
+			_, err = e.pool.Exec(ctx, `
+				INSERT INTO metadata.workflow_human_task
+					(id, workspace_id, execution_id, node_id, task_type, title, description, assignee_id, status, timeout_at)
+				VALUES ($1, $2, $3, $4, 'timer_wait', $5, $6, $7, 'pending', $8)
+			`, taskID, wsID, executionID, nodeID,
+				fmt.Sprintf("Timer: wait %.1f hours", durationHours),
+				"Auto-completes when timer expires",
+				wsID, // system task — use workspace ID as placeholder assignee
+				timeoutAt)
+			if err != nil {
+				e.failNode(ctx, nodeStateID, err.Error())
+				e.failExecution(ctx, executionID, wsID, err.Error())
+				return err
+			}
+
+			e.pool.Exec(ctx, `
+				UPDATE metadata.workflow_execution
+				SET status = 'paused', current_node_id = $2, updated_at = now()
+				WHERE id = $1
+			`, executionID, nodeID)
+
+			e.pool.Exec(ctx, `
+				UPDATE metadata.workflow_node_state SET status = 'waiting' WHERE id = $1
+			`, nodeStateID)
+
+			log.Printf("workflow executor: timer/wait node %s, pausing for %.1f hours", nodeID, durationHours)
+			return nil // paused, SLA monitor will trigger resume
+		}
+
 		// Condition node: evaluate and determine branch
 		if category == "condition" {
 			result := EvalCondition(node.Data, wfCtx)
@@ -261,6 +321,56 @@ func (e *Executor) executeNodes(ctx context.Context, executionID, wsID uuid.UUID
 			log.Printf("workflow executor: condition node %s evaluated to %v, following=%s, skipping=%v",
 				nodeID, result, followTarget, skipTargets)
 			continue
+		}
+
+		// Parallel gateway (AND): passthrough — topological sort already orders branches
+		if category == "parallel" {
+			branches := len(dag.NextNodes(nodeID))
+			output := map[string]interface{}{"type": "parallel", "branches": branches}
+			outputJSON, _ := json.Marshal(output)
+			e.pool.Exec(ctx, `
+				UPDATE metadata.workflow_node_state
+				SET status = 'completed', output = $2, completed_at = now()
+				WHERE id = $1
+			`, nodeStateID, outputJSON)
+			wfCtx.SetNodeOutput(nodeID, output)
+			log.Printf("workflow executor: parallel node %s, %d branches", nodeID, branches)
+			continue
+		}
+
+		// Timer/Wait node: pause execution, SLA monitor will resume when timer expires
+		if category == "wait" {
+			durationHours := 1.0
+			if v, ok := node.Data["hours"].(float64); ok && v > 0 {
+				durationHours = v
+			} else if v, ok := node.Data["duration"].(float64); ok && v > 0 {
+				durationHours = v
+			} else if v, ok := node.Data["minutes"].(float64); ok && v > 0 {
+				durationHours = v / 60.0
+			}
+
+			taskID := uuid.New()
+			timeoutAt := time.Now().Add(time.Duration(durationHours * float64(time.Hour)))
+
+			e.pool.Exec(ctx, `
+				INSERT INTO metadata.workflow_human_task
+					(id, workspace_id, execution_id, node_id, task_type, title, assignee_id, status, timeout_at)
+				VALUES ($1, $2, $3, $4, 'timer_wait', $5, $6, 'pending', $7)
+			`, taskID, wsID, executionID, nodeID,
+				fmt.Sprintf("Timer: wait %.1f hours", durationHours),
+				wsID, timeoutAt)
+
+			e.pool.Exec(ctx, `
+				UPDATE metadata.workflow_execution
+				SET status = 'paused', current_node_id = $2, updated_at = now()
+				WHERE id = $1
+			`, executionID, nodeID)
+			e.pool.Exec(ctx, `
+				UPDATE metadata.workflow_node_state SET status = 'waiting' WHERE id = $1
+			`, nodeStateID)
+
+			log.Printf("workflow executor: timer/wait node %s, pausing for %.1f hours", nodeID, durationHours)
+			return nil
 		}
 
 		// Human-in-the-loop: pause execution
@@ -526,6 +636,83 @@ func (e *Executor) ResumeExecution(ctx context.Context, executionID uuid.UUID) e
 
 	// 7. Find remaining nodes after current node
 	remaining := e.remainingNodes(dag, currentNodeID)
+
+	// 7b. Check if the human node has branching (approved/rejected edges)
+	// If so, apply skip logic similar to condition nodes
+	nextNodes := dag.NextNodes(currentNodeID)
+	if len(nextNodes) > 1 && dag.EdgeLabels[currentNodeID] != nil {
+		// Load the human task decision
+		var decision string
+		_ = e.pool.QueryRow(ctx, `
+			SELECT COALESCE(decision->>'action', 'approved')
+			FROM metadata.workflow_human_task
+			WHERE execution_id = $1 AND node_id = $2
+			ORDER BY created_at DESC LIMIT 1
+		`, executionID, currentNodeID).Scan(&decision)
+
+		// Map decision to branch label
+		branchLabel := "true" // approved = true branch
+		if decision == "rejected" || decision == "reject" {
+			branchLabel = "false"
+		}
+
+		// Determine follow vs skip targets (same logic as condition nodes)
+		var followTarget string
+		var skipTargets []string
+		for _, target := range nextNodes {
+			edgeLabel := ""
+			if labels, ok := dag.EdgeLabels[currentNodeID]; ok {
+				edgeLabel = labels[target]
+			}
+			if edgeLabel == branchLabel || edgeLabel == decision {
+				followTarget = target
+			} else if edgeLabel != "" {
+				skipTargets = append(skipTargets, target)
+			}
+		}
+
+		// Fallback: first edge = true, second = false
+		if followTarget == "" && len(nextNodes) >= 2 {
+			if branchLabel == "true" {
+				followTarget = nextNodes[0]
+				skipTargets = nextNodes[1:]
+			} else {
+				followTarget = nextNodes[1]
+				skipTargets = []string{nextNodes[0]}
+			}
+		}
+
+		// Build skip set for remaining nodes
+		if len(skipTargets) > 0 {
+			followDescendants := make(map[string]bool)
+			if followTarget != "" {
+				followDescendants = dag.Descendants(followTarget)
+			}
+
+			skipSet := make(map[string]bool)
+			for _, skipID := range skipTargets {
+				skippedDescendants := dag.Descendants(skipID)
+				for id := range skippedDescendants {
+					if !followDescendants[id] {
+						skipSet[id] = true
+						e.markNodeSkipped(ctx, executionID, id, "human_branch")
+					}
+				}
+			}
+
+			// Filter remaining nodes to exclude skipped ones
+			var filtered []string
+			for _, id := range remaining {
+				if !skipSet[id] {
+					filtered = append(filtered, id)
+				}
+			}
+			remaining = filtered
+		}
+
+		log.Printf("workflow executor: human node %s decision=%s, branchLabel=%s, follow=%s, skip=%v",
+			currentNodeID, decision, branchLabel, followTarget, skipTargets)
+	}
 	if len(remaining) == 0 {
 		// No more nodes — complete execution
 		_, err = e.pool.Exec(ctx, `

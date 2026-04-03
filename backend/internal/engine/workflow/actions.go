@@ -4,7 +4,10 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"log"
+	"net/http"
+	"strings"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -36,8 +39,30 @@ func NewActionRegistry(pool *pgxpool.Pool) *ActionRegistry {
 	r.Register("sendEmail", &StubAction{name: "sendEmail"})
 	r.Register("sendNotification", &StubAction{name: "sendNotification"})
 	r.Register("createTask", &CreateTaskAction{pool: pool})
-	r.Register("addNote", &CreateRecordAction{pool: pool})    // reuse generic create
+	r.Register("addNote", &CreateRecordAction{pool: pool})
 	r.Register("assignOwner", &UpdateRecordAction{pool: pool})
+	// DuraDX infrastructure nodes
+	r.Register("activity", &PassthroughAction{name: "activity"})
+	r.Register("httpCall", &HttpCallAction{})
+	r.Register("transform", &TransformAction{})
+	r.Register("validate", &ValidateAction{})
+	r.Register("notify", &StubAction{name: "notify"})
+	r.Register("signal", &StubAction{name: "signal"})
+	r.Register("compensation", &StubAction{name: "compensation"})
+	r.Register("childWorkflow", &StubAction{name: "childWorkflow"})
+	r.Register("loop", &StubAction{name: "loop"})
+
+	// DuraDX infrastructure nodes
+	r.Register("activity", &StubAction{name: "activity"})           // generic activity — passthrough
+	r.Register("httpCall", &HttpCallAction{})                        // HTTP request
+	r.Register("transform", &TransformAction{})                      // data transformation
+	r.Register("validate", &ValidateAction{})                        // data validation
+	r.Register("notify", &StubAction{name: "notify"})               // notification (stub)
+	r.Register("signal", &StubAction{name: "signal"})               // signal emit/catch (stub)
+	r.Register("compensation", &StubAction{name: "compensation"})   // compensation handler (stub)
+	r.Register("childWorkflow", &StubAction{name: "childWorkflow"}) // sub-workflow (stub)
+	r.Register("loop", &StubAction{name: "loop"})                   // loop (stub — complex to implement)
+
 	return r
 }
 
@@ -295,6 +320,129 @@ func (a *CreateTaskAction) Execute(ctx context.Context, config map[string]interf
 	}
 
 	return map[string]interface{}{"id": id.String(), "title": title, "assigneeId": assigneeID}, nil
+}
+
+// PassthroughAction completes immediately, passing input config as output.
+type PassthroughAction struct {
+	name string
+}
+
+func (a *PassthroughAction) Execute(ctx context.Context, config map[string]interface{}, wfCtx *ExecutionContext) (map[string]interface{}, error) {
+	return map[string]interface{}{"passthrough": true, "type": a.name}, nil
+}
+
+// HttpCallAction makes an HTTP request.
+type HttpCallAction struct{}
+
+func (a *HttpCallAction) Execute(ctx context.Context, config map[string]interface{}, wfCtx *ExecutionContext) (map[string]interface{}, error) {
+	url, _ := config["url"].(string)
+	method, _ := config["method"].(string)
+	if method == "" {
+		method = "GET"
+	}
+	if url == "" {
+		return nil, fmt.Errorf("httpCall: url is required")
+	}
+
+	// Build request body if provided
+	var bodyReader io.Reader
+	if bodyStr, ok := config["body"].(string); ok && bodyStr != "" {
+		bodyReader = strings.NewReader(bodyStr)
+	} else if bodyMap, ok := config["body"].(map[string]interface{}); ok {
+		bodyJSON, _ := json.Marshal(bodyMap)
+		bodyReader = strings.NewReader(string(bodyJSON))
+	}
+
+	req, err := http.NewRequestWithContext(ctx, method, url, bodyReader)
+	if err != nil {
+		return nil, fmt.Errorf("httpCall: %w", err)
+	}
+
+	// Add headers from config
+	if headers, ok := config["headers"].(map[string]interface{}); ok {
+		for k, v := range headers {
+			req.Header.Set(k, fmt.Sprint(v))
+		}
+	}
+
+	// Default content-type for POST/PUT/PATCH with body
+	if bodyReader != nil && req.Header.Get("Content-Type") == "" {
+		req.Header.Set("Content-Type", "application/json")
+	}
+
+	client := &http.Client{Timeout: 30 * 1e9} // 30 seconds
+	resp, err := client.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("httpCall: %w", err)
+	}
+	defer resp.Body.Close()
+
+	body, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20)) // 1MB limit
+
+	return map[string]interface{}{
+		"statusCode": resp.StatusCode,
+		"body":       string(body),
+	}, nil
+}
+
+// TransformAction maps/transforms data using field mappings.
+type TransformAction struct{}
+
+func (a *TransformAction) Execute(ctx context.Context, config map[string]interface{}, wfCtx *ExecutionContext) (map[string]interface{}, error) {
+	// Config: { "mappings": { "targetField": "{{record.sourceField}}", ... } }
+	mappings, _ := config["mappings"].(map[string]interface{})
+	if mappings == nil {
+		mappings, _ = config["fields"].(map[string]interface{})
+	}
+
+	result := make(map[string]interface{})
+	for key, val := range mappings {
+		if strVal, ok := val.(string); ok {
+			result[key] = wfCtx.ResolveTemplate(strVal)
+		} else {
+			result[key] = val
+		}
+	}
+
+	// Store in context variables for downstream access
+	wfCtx.Variables["__transform_result"] = result
+
+	return result, nil
+}
+
+// ValidateAction checks conditions and fails if any are not met.
+type ValidateAction struct{}
+
+func (a *ValidateAction) Execute(ctx context.Context, config map[string]interface{}, wfCtx *ExecutionContext) (map[string]interface{}, error) {
+	// Config: { "rules": [{"field": "amount", "operator": "gt", "value": "0"}] }
+	rules, ok := config["rules"].([]interface{})
+	if !ok {
+		// Single rule — wrap config itself
+		if config["field"] != nil {
+			rules = []interface{}{config}
+		}
+	}
+
+	var errors []string
+	for _, rule := range rules {
+		ruleMap, ok := rule.(map[string]interface{})
+		if !ok {
+			continue
+		}
+
+		if !EvalCondition(ruleMap, wfCtx) {
+			field, _ := ruleMap["field"].(string)
+			operator, _ := ruleMap["operator"].(string)
+			value, _ := ruleMap["value"].(string)
+			errors = append(errors, fmt.Sprintf("validation failed: %s %s %s", field, operator, value))
+		}
+	}
+
+	if len(errors) > 0 {
+		return nil, fmt.Errorf(joinStrings(errors, "; "))
+	}
+
+	return map[string]interface{}{"valid": true}, nil
 }
 
 // --- Helpers ---
