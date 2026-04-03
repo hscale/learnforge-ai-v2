@@ -90,19 +90,24 @@ journalctl -u bpms-api -f
 # Backend: cross-compile + upload
 cd backend
 GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -ldflags="-s -w" -o bpms-api-linux-arm64 ./cmd/api
-sshpass -p '...' scp bpms-api-linux-arm64 root@135.181.46.209:/opt/apps/bpms/api/bpms-api
-ssh root@135.181.46.209 "chmod +x /opt/apps/bpms/api/bpms-api && systemctl restart bpms-api"
+# Stop service before replacing binary (file-in-use error otherwise)
+source ../operations/ssh-scripts/ssh-209.sh "systemctl stop bpms-api"
+PASS=$(grep PASS= ../operations/ssh-scripts/ssh-209.sh | cut -d'"' -f2)
+sshpass -p "$PASS" scp bpms-api-linux-arm64 root@135.181.46.209:/opt/apps/bpms/api/bpms-api
+sshpass -p "$PASS" ssh root@135.181.46.209 "chmod +x /opt/apps/bpms/api/bpms-api && systemctl start bpms-api"
 
 # Frontend: build + upload
 cd app
 VITE_API_URL=https://app-api.isobpms.com npx vite build
 tar czf /tmp/fe.tar.gz -C dist .
-sshpass -p '...' scp /tmp/fe.tar.gz root@135.181.46.209:/tmp/fe.tar.gz
-ssh root@135.181.46.209 "cd /opt/apps/bpms/frontend && rm -rf * && tar xzf /tmp/fe.tar.gz"
+sshpass -p "$PASS" scp /tmp/fe.tar.gz root@135.181.46.209:/tmp/fe.tar.gz
+sshpass -p "$PASS" ssh root@135.181.46.209 "cd /opt/apps/bpms/frontend && rm -rf * && tar xzf /tmp/fe.tar.gz"
 
 # Seed data (run on server)
-sshpass -p '...' scp backend/seed_data.py root@135.181.46.209:/tmp/
-ssh root@135.181.46.209 "python3 /tmp/seed_data.py"
+sshpass -p "$PASS" scp backend/seed_data.py root@135.181.46.209:/tmp/
+sshpass -p "$PASS" ssh root@135.181.46.209 "python3 /tmp/seed_data.py"
+
+# SSH credentials: stored in ../operations/ssh-scripts/ssh-209.sh
 ```
 
 ### Database
@@ -113,6 +118,27 @@ ssh root@135.181.46.209 "su - postgres -c 'psql -d bpms'"
 # User: bpms / Bpms2026Prod!
 # Migrations auto-run on API startup
 ```
+
+---
+
+## Brand Assets
+
+`brand-assets/` contains official ISO BPMS brand identity, following the NetADX AI parent brand.
+
+| Asset | Path | Notes |
+|-------|------|-------|
+| Config | `brand-assets/brand-config.json` | Machine-readable colors, typography, spacing |
+| CSS | `brand-assets/bpms-brand.css` | CSS variables + utility classes |
+| Logo (full) | `brand-assets/logo/bpms-logo-full.svg` | "ISO BPMS" navy+green with workflow mark |
+| Logo (dark) | `brand-assets/logo/bpms-logo-dark.svg` | Monochrome navy for light backgrounds |
+| Logo (white) | `brand-assets/logo/bpms-logo-white.svg` | White+green for dark backgrounds |
+| Logo (square) | `brand-assets/logo/bpms-logo-square.svg` | Social media, app icons |
+| Favicon | `brand-assets/logo/bpms-favicon.svg` | Also deployed to `app/public/favicon.svg` |
+| Palette | `brand-assets/colors/bpms-color-palette.svg` | Visual swatch of all brand colors |
+
+**Brand colors:** Navy `#132f5e`, Green `#7bc03b` (from NetADX AI), Accent Indigo `#4f46e5` (product-specific).
+
+**Logo mark:** Four connected process nodes branching and converging — represents workflow orchestration. Used inline as SVG in sidebar (`Layout.tsx`) and login page (`LoginPage.tsx`).
 
 ---
 

@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-04-03 — Brand Assets & Frontend Branding
+
+### Added
+- brand assets: logo variants (full, dark, white, square, favicon), color palette, CSS, and config following NetADX AI parent brand guidelines
+- migrated branding to frontend: custom favicon, sidebar logo mark, login page branding
+- updated CLAUDE.md with brand assets section and fixed deploy commands (SSH credentials reference)
+
+---
+
 ## 2026-04-03 — Google OAuth Login
 
 ### Backend

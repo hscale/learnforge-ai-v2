@@ -1,0 +1,62 @@
+{
+  "name": "ISO BPMS",
+  "parentBrand": "NetADX AI",
+  "tagline": "Metadata-Driven Business Process Management",
+  "domain": "app.isobpms.com",
+  "colors": {
+    "primary": "#132f5e",
+    "secondary": "#7bc03b",
+    "accent": "#4f46e5",
+    "accentHover": "#4338ca",
+    "success": "#10b981",
+    "warning": "#f59e0b",
+    "danger": "#ef4444",
+    "info": "#3b82f6",
+    "primaryNavy": "#132f5e",
+    "primaryGreen": "#7bc03b",
+    "white": "#ffffff",
+    "gray50": "#f9fafb",
+    "gray100": "#f3f4f6",
+    "gray200": "#e5e7eb",
+    "gray300": "#d1d5db",
+    "gray400": "#9ca3af",
+    "gray500": "#6b7280",
+    "gray600": "#4b5563",
+    "gray700": "#374151",
+    "gray800": "#1f2937",
+    "gray900": "#111827",
+    "darkBg": "#1a1a2e",
+    "darkCard": "#1e1e3a",
+    "darkSidebar": "#16162b"
+  },
+  "typography": {
+    "fontFamily": "Inter, system-ui, -apple-system, sans-serif",
+    "headings": {
+      "h1": { "size": "32px", "weight": "700" },
+      "h2": { "size": "24px", "weight": "700" },
+      "h3": { "size": "20px", "weight": "600" },
+      "h4": { "size": "16px", "weight": "600" },
+      "h5": { "size": "14px", "weight": "600" }
+    },
+    "body": {
+      "regular": { "size": "14px", "weight": "400" },
+      "large": { "size": "16px", "weight": "400" },
+      "small": { "size": "12px", "weight": "400" }
+    }
+  },
+  "spacing": {
+    "xs": "4px",
+    "sm": "8px",
+    "md": "16px",
+    "lg": "24px",
+    "xl": "32px",
+    "2xl": "48px"
+  },
+  "borderRadius": {
+    "sm": "4px",
+    "md": "8px",
+    "lg": "12px",
+    "xl": "16px",
+    "full": "9999px"
+  }
+}

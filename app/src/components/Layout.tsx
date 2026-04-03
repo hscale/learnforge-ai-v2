@@ -240,8 +240,18 @@ export default function Layout({ children }: { children: ReactNode }) {
   const sidebarContent = (
     <>
       <div className="sidebar-brand" onClick={() => { navigate('/crm'); closeMobileMenu() }} style={{ cursor: 'pointer' }}>
-        <span style={{ fontSize: '16px' }}>&#9671;</span>
-        BPMS
+        <svg width="24" height="24" viewBox="0 0 64 64" style={{ flexShrink: 0 }}>
+          <circle cx="32" cy="32" r="30" fill="#132f5e"/>
+          <rect x="12" y="24" width="12" height="12" rx="2" fill="#ffffff"/>
+          <rect x="28" y="14" width="12" height="12" rx="2" fill="#7bc03b"/>
+          <rect x="28" y="34" width="12" height="12" rx="2" fill="#ffffff" opacity="0.6"/>
+          <rect x="44" y="24" width="12" height="12" rx="2" fill="#7bc03b"/>
+          <line x1="24" y1="30" x2="28" y2="20" stroke="#ffffff" strokeWidth="1.5" strokeLinecap="round"/>
+          <line x1="24" y1="30" x2="28" y2="40" stroke="#ffffff" strokeWidth="1.5" strokeLinecap="round" opacity="0.6"/>
+          <line x1="40" y1="20" x2="44" y2="30" stroke="#7bc03b" strokeWidth="1.5" strokeLinecap="round"/>
+          <line x1="40" y1="40" x2="44" y2="30" stroke="#7bc03b" strokeWidth="1.5" strokeLinecap="round" opacity="0.6"/>
+        </svg>
+        <span>ISO <span style={{ color: '#7bc03b' }}>BPMS</span></span>
         <IconChevronDown size={12} stroke={2} style={{ marginLeft: 'auto', opacity: 0.4 }} />
       </div>
 
