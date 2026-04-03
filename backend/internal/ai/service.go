@@ -17,7 +17,7 @@ import (
 )
 
 const (
-	maxToolIterations = 5
+	maxToolIterations = 10
 	maxTokens         = 16384
 )
 

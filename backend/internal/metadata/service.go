@@ -119,9 +119,11 @@ func (s *Service) CreateObject(ctx context.Context, workspaceID uuid.UUID, wsSch
 	}
 
 	// Trigger DDL: create real DB table (empty, fields added later)
+	// Table name must be snake_case to match ConfigBuilder's resolution
 	if s.tableManager != nil && wsSchema != "" {
-		if err := s.tableManager.CreateTable(ctx, wsSchema, o.NameSingular, nil); err != nil {
-			return nil, fmt.Errorf("create table for %s: %w", o.NameSingular, err)
+		tableName := camelToSnake(o.NameSingular)
+		if err := s.tableManager.CreateTable(ctx, wsSchema, tableName, nil); err != nil {
+			return nil, fmt.Errorf("create table for %s: %w", tableName, err)
 		}
 	}
 
@@ -164,9 +166,10 @@ func (s *Service) DeleteObject(ctx context.Context, id uuid.UUID, wsSchema strin
 
 	// Drop the actual table
 	if s.tableManager != nil && wsSchema != "" {
-		if err := s.tableManager.DropTable(ctx, wsSchema, obj.NameSingular); err != nil {
+		tableName := camelToSnake(obj.NameSingular)
+		if err := s.tableManager.DropTable(ctx, wsSchema, tableName); err != nil {
 			// Log but don't fail — metadata is already deleted
-			fmt.Printf("warning: failed to drop table %s.%s: %v\n", wsSchema, obj.NameSingular, err)
+			fmt.Printf("warning: failed to drop table %s.%s: %v\n", wsSchema, tableName, err)
 		}
 	}
 
@@ -249,7 +252,7 @@ func (s *Service) CreateField(ctx context.Context, workspaceID uuid.UUID, wsSche
 			return nil, fmt.Errorf("resolve object for field DDL: %w", err)
 		}
 
-		if err := s.tableManager.AddColumn(ctx, wsSchema, obj.NameSingular, entity.FieldDef{
+		if err := s.tableManager.AddColumn(ctx, wsSchema, camelToSnake(obj.NameSingular), entity.FieldDef{
 			Name:     f.Name,
 			Column:   camelToSnake(f.Name),
 			Type:     f.Type,
