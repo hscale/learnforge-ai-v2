@@ -167,7 +167,7 @@ export default function InboxPage() {
   if (loading) {
     return (
       <div className="inbox-page">
-        <h2 style={{ fontSize: 20, fontWeight: 600, marginBottom: 16 }}>{t('inbox')}</h2>
+        <h2 style={{ fontSize: 20, fontWeight: 600, marginBottom: 16 }}>{t('my_tasks')}</h2>
         <div className="inbox-empty">{t('loading')}</div>
       </div>
     )
@@ -175,7 +175,7 @@ export default function InboxPage() {
 
   return (
     <div className="inbox-page">
-      <h2 style={{ fontSize: 20, fontWeight: 600, marginBottom: 16 }}>{t('inbox')}</h2>
+      <h2 style={{ fontSize: 20, fontWeight: 600, marginBottom: 16 }}>{t('my_tasks')}</h2>
 
       {/* Filters */}
       <div className="inbox-filters">

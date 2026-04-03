@@ -35,7 +35,7 @@ func NewActionRegistry(pool *pgxpool.Pool) *ActionRegistry {
 	r.Register("deleteRecord", &DeleteRecordAction{pool: pool})
 	r.Register("sendEmail", &StubAction{name: "sendEmail"})
 	r.Register("sendNotification", &StubAction{name: "sendNotification"})
-	r.Register("createTask", &CreateRecordAction{pool: pool}) // reuse generic create
+	r.Register("createTask", &CreateTaskAction{pool: pool})
 	r.Register("addNote", &CreateRecordAction{pool: pool})    // reuse generic create
 	r.Register("assignOwner", &UpdateRecordAction{pool: pool})
 	return r
@@ -223,6 +223,78 @@ type StubAction struct {
 func (a *StubAction) Execute(ctx context.Context, config map[string]interface{}, wfCtx *ExecutionContext) (map[string]interface{}, error) {
 	log.Printf("workflow: stub action %s executed (not implemented)", a.name)
 	return map[string]interface{}{"stub": true, "action": a.name}, nil
+}
+
+// CreateTaskAction creates a task_assignment (inbox task) instead of a CRM record.
+type CreateTaskAction struct {
+	pool *pgxpool.Pool
+}
+
+func (a *CreateTaskAction) Execute(ctx context.Context, config map[string]interface{}, wfCtx *ExecutionContext) (map[string]interface{}, error) {
+	title, _ := config["title"].(string)
+	if title == "" {
+		title = "New Task"
+	}
+
+	wsID, _ := wfCtx.Variables["__workspaceId"].(string)
+	if wsID == "" {
+		return nil, fmt.Errorf("createTask: workspace ID not found")
+	}
+
+	objectName := toString(wfCtx.Record["__objectName"])
+	recordID := toString(wfCtx.Record["id"])
+
+	// Determine assignee
+	assignTo, _ := config["assignTo"].(string)
+	var assigneeID string
+	switch assignTo {
+	case "specific_user":
+		assigneeID, _ = config["userId"].(string)
+	case "record_owner":
+		assigneeID = toString(wfCtx.Record["owner_id"])
+	default: // "creator" or empty
+		assigneeID = toString(wfCtx.Record["created_by"])
+		if assigneeID == "" {
+			assigneeID, _ = wfCtx.Variables["__userId"].(string)
+		}
+	}
+	if assigneeID == "" {
+		assigneeID = wsID // fallback
+	}
+
+	body, _ := config["description"].(string)
+	priority, _ := config["priority"].(string)
+	if priority == "" {
+		priority = "normal"
+	}
+
+	moduleName := toString(wfCtx.Variables["__moduleName"])
+
+	id := uuid.New()
+
+	dueInDays, _ := config["dueInDays"].(float64)
+
+	var err error
+	if dueInDays > 0 {
+		_, err = a.pool.Exec(ctx,
+			`INSERT INTO metadata.task_assignment
+			 (id, workspace_id, assignee_id, source_type, source_id, title, description, body, record_id, object_name, module_name, priority, status, due_at)
+			 VALUES ($1, $2, $3, 'workflow_task', $4, $5, $6, $7, $8, $9, $10, $11, 'pending', now() + make_interval(days => $12))`,
+			id, wsID, assigneeID, id, title, body, body, recordID, objectName, moduleName, priority, int(dueInDays),
+		)
+	} else {
+		_, err = a.pool.Exec(ctx,
+			`INSERT INTO metadata.task_assignment
+			 (id, workspace_id, assignee_id, source_type, source_id, title, description, body, record_id, object_name, module_name, priority, status)
+			 VALUES ($1, $2, $3, 'workflow_task', $4, $5, $6, $7, $8, $9, $10, $11, 'pending')`,
+			id, wsID, assigneeID, id, title, body, body, recordID, objectName, moduleName, priority,
+		)
+	}
+	if err != nil {
+		return nil, fmt.Errorf("createTask: %w", err)
+	}
+
+	return map[string]interface{}{"id": id.String(), "title": title, "assigneeId": assigneeID}, nil
 }
 
 // --- Helpers ---

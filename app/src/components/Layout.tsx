@@ -215,7 +215,7 @@ export default function Layout({ children }: { children: ReactNode }) {
       const newTokens = tokenData?.data?.getAccessTokensFromLoginToken?.tokens
       if (newTokens) {
         localStorage.setItem('bpms_tokens', JSON.stringify(newTokens))
-        window.location.href = '/crm'
+        window.location.href = '/tasks'
       }
     } catch {
       // ignore
@@ -332,7 +332,7 @@ export default function Layout({ children }: { children: ReactNode }) {
     <>
       <div className="sidebar-brand" style={{ position: 'relative' }}>
         <div
-          onClick={() => workspaces.length > 1 ? setWsDropdownOpen(!wsDropdownOpen) : (navigate('/crm'), closeMobileMenu())}
+          onClick={() => workspaces.length > 1 ? setWsDropdownOpen(!wsDropdownOpen) : (navigate('/tasks'), closeMobileMenu())}
           style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px', width: '100%' }}
         >
           <svg width="24" height="24" viewBox="0 0 64 64" style={{ flexShrink: 0 }}>
@@ -385,22 +385,22 @@ export default function Layout({ children }: { children: ReactNode }) {
       <nav className="sidebar-nav">
         {/* Inbox — always visible */}
         <div className="sidebar-section">
-          <NavLink to="/inbox" className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}>
+          <NavLink to="/tasks" className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}>
             <IconInbox size={16} stroke={1.5} style={{ flexShrink: 0 }} />
-            <span className="nav-label">{t('inbox')}</span>
+            <span className="nav-label">{t('my_tasks')}</span>
             {inboxCounts.total > 0 && (
               <span className="sidebar-badge">{inboxCounts.total}</span>
             )}
           </NavLink>
           {inboxCounts.approvals > 0 && (
-            <NavLink to="/inbox?type=workflow_approval" className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}>
+            <NavLink to="/tasks?type=workflow_approval" className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}>
               <IconCheck size={16} stroke={1.5} style={{ flexShrink: 0 }} />
               <span className="nav-label">{t('pending_approvals')}</span>
               <span className="sidebar-badge">{inboxCounts.approvals}</span>
             </NavLink>
           )}
           {inboxCounts.overdue > 0 && (
-            <NavLink to="/inbox?filter=overdue" className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}>
+            <NavLink to="/tasks?filter=overdue" className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}>
               <IconAlertTriangle size={16} stroke={1.5} style={{ flexShrink: 0 }} />
               <span className="nav-label">{t('overdue')}</span>
               <span className="sidebar-badge sidebar-badge--danger">{inboxCounts.overdue}</span>

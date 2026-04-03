@@ -26,7 +26,7 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 
 function GuestRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated } = useAuth()
-  if (isAuthenticated) return <Navigate to="/inbox" replace />
+  if (isAuthenticated) return <Navigate to="/tasks" replace />
   return <>{children}</>
 }
 
@@ -142,7 +142,7 @@ export default function App() {
       <Route path="/login" element={<GuestRoute><LoginPage /></GuestRoute>} />
       <Route path="/signup" element={<GuestRoute><SignupPage /></GuestRoute>} />
       <Route path="/auth" element={<GuestRoute><LoginPage /></GuestRoute>} />
-      <Route path="/" element={<Navigate to="/inbox" replace />} />
+      <Route path="/" element={<Navigate to="/tasks" replace />} />
       <Route
         path="/crm"
         element={
@@ -204,13 +204,14 @@ export default function App() {
         }
       />
       <Route
-        path="/inbox"
+        path="/tasks"
         element={
           <ProtectedRoute>
             <Layout><InboxPage /></Layout>
           </ProtectedRoute>
         }
       />
+      <Route path="/inbox" element={<Navigate to="/tasks" replace />} />
     </Routes>
     </>
   )

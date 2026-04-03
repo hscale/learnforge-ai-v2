@@ -69,22 +69,6 @@
       ]
     },
     {
-      "nameSingular": "task",
-      "namePlural": "tasks",
-      "labelSingular": "Activity",
-      "labelPlural": "Activities",
-      "description": "A sales activity — call, email, follow-up, meeting",
-      "icon": "IconCheckbox",
-      "isSearchable": false,
-      "fields": [
-        {"name": "title", "label": "Title", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
-        {"name": "body", "label": "Body", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
-        {"name": "status", "label": "Status", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["TODO", "IN_PROGRESS", "DONE"]}},
-        {"name": "dueAt", "label": "Due Date", "type": "DATE_TIME", "isNullable": true, "isUnique": false, "isSystem": false},
-        {"name": "assigneeId", "label": "Assignee", "type": "UUID", "isNullable": true, "isUnique": false, "isSystem": false}
-      ]
-    },
-    {
       "nameSingular": "note",
       "namePlural": "notes",
       "labelSingular": "Note",
