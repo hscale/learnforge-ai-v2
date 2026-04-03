@@ -10,6 +10,7 @@ import SidePanel from '../components/SidePanel'
 import EditableCell from '../components/EditableCell'
 import { snakeToLabel, pluralToSingular } from '../utils/strings'
 import { useLocale } from '../hooks/useLocale'
+import { useAuth } from '../hooks/useAuth'
 import ProcessBadge from '../components/ProcessBadge'
 
 // Convert camelCase field name to snake_case i18n key
@@ -58,6 +59,10 @@ export default function RecordListPage() {
   const { plural } = useParams<{ plural: string }>()
   const navigate = useNavigate()
   const { t } = useLocale()
+  const { user } = useAuth()
+  const userRole = user?.role || 'admin'
+  const canCreate = userRole !== 'viewer'
+  const canEdit = userRole !== 'viewer'
   const [showCreate, setShowCreate] = useState(false)
   const [viewMode, setViewMode] = useState<'table' | 'kanban'>('table')
   const [filters, setFilters] = useState<FilterCondition[]>([])
@@ -348,9 +353,11 @@ export default function RecordListPage() {
               </button>
             </div>
           )}
-          <button className="btn btn-primary" onClick={() => setShowCreate(true)}>
-            {t('new')}
-          </button>
+          {canCreate && (
+            <button className="btn btn-primary" onClick={() => setShowCreate(true)}>
+              {t('new')}
+            </button>
+          )}
         </div>
       </div>
 
@@ -461,7 +468,7 @@ export default function RecordListPage() {
                           fieldType={fieldTypeMap[col] || 'TEXT'}
                           fieldName={col}
                           options={fieldOptionsMap[col]}
-                          onSave={(val) => handleCellSave(rec.id as string, col, String(val ?? ''))}
+                          onSave={canEdit ? (val) => handleCellSave(rec.id as string, col, String(val ?? '')) : () => {}}
                         />
                       </td>
                     ))}
@@ -490,14 +497,16 @@ export default function RecordListPage() {
                   </tr>
                 )}
 
-                <tr className="add-row" onClick={() => {
-                  setInlineAddRow(true)
-                  setInlineValues({})
-                }}>
-                  <td colSpan={visibleCols.length + 1} style={{ color: 'var(--text-light)', fontSize: 12, cursor: 'pointer' }}>
-                    {t('add_new')}
-                  </td>
-                </tr>
+                {canCreate && (
+                  <tr className="add-row" onClick={() => {
+                    setInlineAddRow(true)
+                    setInlineValues({})
+                  }}>
+                    <td colSpan={visibleCols.length + 1} style={{ color: 'var(--text-light)', fontSize: 12, cursor: 'pointer' }}>
+                      {t('add_new')}
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
 

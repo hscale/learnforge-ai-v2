@@ -62,9 +62,11 @@ export default function RecordForm({ fields, values, onSubmit, onCancel, submitL
             Cancel
           </button>
         )}
-        <button type="submit" className="btn btn-primary" disabled={submitting}>
-          {submitLabel}
-        </button>
+        {submitLabel && (
+          <button type="submit" className="btn btn-primary" disabled={submitting}>
+            {submitLabel}
+          </button>
+        )}
       </div>
     </form>
   )

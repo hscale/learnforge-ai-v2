@@ -14,6 +14,7 @@ interface AuthUser {
   email: string
   firstName: string
   lastName: string
+  role: string
 }
 
 interface AuthCtx {
@@ -62,7 +63,7 @@ const SIGN_UP = gql`
 `
 
 const CURRENT_USER = gql`
-  query { currentUser { id email firstName lastName } }
+  query { currentUser { id email firstName lastName role } }
 `
 
 function loadTokens(): Tokens | null {

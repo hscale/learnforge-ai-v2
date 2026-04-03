@@ -131,6 +131,8 @@ var authRoutes = map[string]bool{
 	"removeMember":                  true,
 	"updateMemberRole":              true,
 	"listWorkspaceMembers":          true,
+	"listUserWorkspaces":            true,
+	"switchWorkspace":               true,
 }
 
 func (h *Handler) execute(ctx context.Context, req *Request) (interface{}, error) {
@@ -194,6 +196,10 @@ func (h *Handler) executeAuth(ctx context.Context, op string, vars map[string]in
 		return h.resolveUpdateMemberRole(ctx, vars)
 	case "listWorkspaceMembers":
 		return h.resolveListWorkspaceMembers(ctx)
+	case "listUserWorkspaces":
+		return h.resolveListUserWorkspaces(ctx)
+	case "switchWorkspace":
+		return h.resolveSwitchWorkspace(ctx, vars)
 	default:
 		return nil, fmt.Errorf("unknown auth operation: %s", op)
 	}
@@ -228,14 +234,12 @@ func (h *Handler) executeEntity(ctx context.Context, op string, vars map[string]
 	}
 
 	// Permission enforcement based on role
-	role := auth.RoleFromCtx(ctx)
-	if isMutationAction(action) {
-		if role == "viewer" {
-			return nil, fmt.Errorf("permission denied: viewers cannot modify records")
-		}
-		if isDeleteAction(action) && role == "editor" {
-			return nil, fmt.Errorf("permission denied: editors cannot delete records")
-		}
+	// Matrix:
+	//   admin/manager: all actions
+	//   editor/member: create, read, update — no delete
+	//   viewer: read only
+	if err := checkPermission(auth.RoleFromCtx(ctx), action); err != nil {
+		return nil, err
 	}
 
 	switch action {
@@ -328,6 +332,31 @@ func (ol *objectCacheLookup) load(ctx context.Context, wsID uuid.UUID) (map[stri
 }
 
 // Permission helpers
+
+// checkPermission enforces RBAC at the GraphQL entity level.
+//
+//	admin/manager: all actions allowed
+//	editor/member: create, read, update — delete/destroy blocked
+//	viewer: read only (findMany, findOne)
+//	unknown/"": allow (backward compat for unauthenticated auth routes)
+func checkPermission(role string, action string) error {
+	switch role {
+	case "admin", "manager", "":
+		return nil
+	case "editor", "member":
+		if action == "delete" || action == "destroy" {
+			return fmt.Errorf("permission denied: %ss cannot delete records", role)
+		}
+		return nil
+	case "viewer":
+		if action == "findMany" || action == "findOne" {
+			return nil
+		}
+		return fmt.Errorf("permission denied: viewers cannot %s records", action)
+	default:
+		return nil
+	}
+}
 
 func isMutationAction(action string) bool {
 	switch action {

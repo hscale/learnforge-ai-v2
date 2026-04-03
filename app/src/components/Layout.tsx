@@ -5,6 +5,7 @@ import { useLocale } from '../hooks/useLocale'
 import { useTheme } from '../hooks/useTheme'
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import type { ReactNode } from 'react'
+import NotificationBell from './NotificationBell'
 import {
   IconSearch,
   IconSettings,
@@ -60,6 +61,7 @@ import {
   IconTrendingUp,
   IconInbox,
   IconCheck,
+  IconLayoutDashboard,
 } from '@tabler/icons-react'
 
 // Module display order and labels
@@ -383,6 +385,12 @@ export default function Layout({ children }: { children: ReactNode }) {
       </div>
 
       <nav className="sidebar-nav">
+        {/* Dashboard */}
+        <NavLink to="/dashboard" className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}>
+          <IconLayoutDashboard size={16} stroke={1.5} style={{ flexShrink: 0 }} />
+          <span className="nav-label">{t('dashboard')}</span>
+        </NavLink>
+
         {/* Inbox — always visible */}
         <div className="sidebar-section">
           <NavLink to="/tasks" className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}>
@@ -527,6 +535,7 @@ export default function Layout({ children }: { children: ReactNode }) {
             </nav>
           </div>
           <div className="topbar-right">
+            <NotificationBell />
             {user && <span className="topbar-username">{user.firstName}</span>}
             <button className="btn btn-ghost btn-sm" onClick={handleLogout}>{t('logout')}</button>
           </div>

@@ -7,8 +7,10 @@ import (
 	"strings"
 	"time"
 
+	"bpms/internal/audit"
 	"bpms/internal/auth"
 	"bpms/internal/engine/workflow"
+	"bpms/internal/notification"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -18,14 +20,22 @@ import (
 type ExecutionResolver struct {
 	pool     *pgxpool.Pool
 	executor *workflow.Executor
+	notifSvc *notification.Service
+	auditSvc *audit.Service
 }
 
 // NewExecutionResolver creates a new execution resolver.
-func NewExecutionResolver(pool *pgxpool.Pool, executor *workflow.Executor) *ExecutionResolver {
+func NewExecutionResolver(pool *pgxpool.Pool, executor *workflow.Executor, notifSvc *notification.Service) *ExecutionResolver {
 	return &ExecutionResolver{
 		pool:     pool,
 		executor: executor,
+		notifSvc: notifSvc,
 	}
+}
+
+// SetAuditService sets the audit service for audit log queries.
+func (r *ExecutionResolver) SetAuditService(svc *audit.Service) {
+	r.auditSvc = svc
 }
 
 // executionOps lists the operations this resolver handles.
@@ -39,6 +49,12 @@ var executionOps = map[string]bool{
 	"dismissTask":              true,
 	"completeHumanTask":        true,
 	"recordApprovals":          true,
+	"myNotifications":          true,
+	"notificationCount":        true,
+	"markNotificationRead":     true,
+	"markAllNotificationsRead": true,
+	"dashboardMetrics":         true,
+	"auditLog":                 true,
 }
 
 // IsExecutionOp returns true if the operation name is handled by this resolver.
@@ -67,6 +83,18 @@ func (r *ExecutionResolver) Resolve(ctx context.Context, op string, vars map[str
 		return r.resolveCompleteHumanTask(ctx, vars)
 	case "recordApprovals":
 		return r.resolveRecordApprovals(ctx, vars)
+	case "myNotifications":
+		return r.resolveMyNotifications(ctx, vars)
+	case "notificationCount":
+		return r.resolveNotificationCount(ctx, vars)
+	case "markNotificationRead":
+		return r.resolveMarkNotificationRead(ctx, vars)
+	case "markAllNotificationsRead":
+		return r.resolveMarkAllNotificationsRead(ctx, vars)
+	case "dashboardMetrics":
+		return r.resolveDashboardMetrics(ctx)
+	case "auditLog":
+		return r.resolveAuditLog(ctx, vars)
 	default:
 		return nil, fmt.Errorf("unknown execution operation: %s", op)
 	}
@@ -902,5 +930,278 @@ func (r *ExecutionResolver) resolveRecordApprovals(ctx context.Context, vars map
 
 	return map[string]interface{}{
 		"recordApprovals": approvals,
+	}, nil
+}
+
+// ─── Dashboard Metrics ─────────────────────────────────────────
+
+// resolveDashboardMetrics returns workspace-level metrics for the dashboard.
+func (r *ExecutionResolver) resolveDashboardMetrics(ctx context.Context) (interface{}, error) {
+	wsIDStr := auth.WorkspaceIDFromCtx(ctx)
+	if wsIDStr == "" {
+		return nil, fmt.Errorf("workspace context required")
+	}
+	wsID, err := uuid.Parse(wsIDStr)
+	if err != nil {
+		return nil, fmt.Errorf("invalid workspace ID: %w", err)
+	}
+	userIDStr := auth.UserIDFromCtx(ctx)
+	if userIDStr == "" {
+		return nil, fmt.Errorf("user context required")
+	}
+	userID, err := uuid.Parse(userIDStr)
+	if err != nil {
+		return nil, fmt.Errorf("invalid user ID: %w", err)
+	}
+
+	// Active workflow count
+	var activeWF int
+	r.pool.QueryRow(ctx, "SELECT COUNT(*) FROM metadata.workflow_definition WHERE workspace_id = $1 AND status = 'active'", wsID).Scan(&activeWF)
+
+	// Pending task count (for current user)
+	var pendingTasks int
+	r.pool.QueryRow(ctx, "SELECT COUNT(*) FROM metadata.task_assignment WHERE workspace_id = $1 AND assignee_id = $2 AND status = 'pending'", wsID, userID).Scan(&pendingTasks)
+
+	// Pending approval count
+	var pendingApprovals int
+	r.pool.QueryRow(ctx, "SELECT COUNT(*) FROM metadata.task_assignment WHERE workspace_id = $1 AND assignee_id = $2 AND status = 'pending' AND source_type = 'workflow_approval'", wsID, userID).Scan(&pendingApprovals)
+
+	// Overdue count
+	var overdueCount int
+	r.pool.QueryRow(ctx, "SELECT COUNT(*) FROM metadata.task_assignment WHERE workspace_id = $1 AND assignee_id = $2 AND status = 'pending' AND due_at IS NOT NULL AND due_at < now()", wsID, userID).Scan(&overdueCount)
+
+	// Running workflow executions
+	var runningExec int
+	r.pool.QueryRow(ctx, "SELECT COUNT(*) FROM metadata.workflow_execution WHERE workspace_id = $1 AND status IN ('running', 'paused')", wsID).Scan(&runningExec)
+
+	// Failed workflow executions (last 24h)
+	var failedExec int
+	r.pool.QueryRow(ctx, "SELECT COUNT(*) FROM metadata.workflow_execution WHERE workspace_id = $1 AND status = 'failed' AND updated_at > now() - interval '24 hours'", wsID).Scan(&failedExec)
+
+	return map[string]interface{}{
+		"dashboardMetrics": map[string]interface{}{
+			"activeWorkflows":   activeWF,
+			"pendingTasks":      pendingTasks,
+			"pendingApprovals":  pendingApprovals,
+			"overdueItems":      overdueCount,
+			"runningExecutions": runningExec,
+			"failedExecutions":  failedExec,
+		},
+	}, nil
+}
+
+// ─── Notification Resolvers ────────────────────────────────────
+
+// resolveMyNotifications returns recent notifications for the current user.
+func (r *ExecutionResolver) resolveMyNotifications(ctx context.Context, vars map[string]interface{}) (interface{}, error) {
+	wsIDStr := auth.WorkspaceIDFromCtx(ctx)
+	if wsIDStr == "" {
+		return nil, fmt.Errorf("workspace context required")
+	}
+	wsID, err := uuid.Parse(wsIDStr)
+	if err != nil {
+		return nil, fmt.Errorf("invalid workspace ID: %w", err)
+	}
+	userIDStr := auth.UserIDFromCtx(ctx)
+	if userIDStr == "" {
+		return nil, fmt.Errorf("user context required")
+	}
+	userID, err := uuid.Parse(userIDStr)
+	if err != nil {
+		return nil, fmt.Errorf("invalid user ID: %w", err)
+	}
+
+	limit := 20
+	if l, ok := vars["limit"].(float64); ok && l > 0 {
+		limit = int(l)
+	}
+
+	notifs, err := r.notifSvc.ListForUser(ctx, wsID, userID, limit)
+	if err != nil {
+		return nil, fmt.Errorf("list notifications: %w", err)
+	}
+
+	var items []interface{}
+	for _, n := range notifs {
+		items = append(items, map[string]interface{}{
+			"id":        n.ID.String(),
+			"type":      n.Type,
+			"title":     n.Title,
+			"body":      n.Body,
+			"link":      n.Link,
+			"isRead":    n.IsRead,
+			"createdAt": n.CreatedAt,
+		})
+	}
+
+	return map[string]interface{}{
+		"myNotifications": items,
+	}, nil
+}
+
+// resolveNotificationCount returns unread notification count.
+func (r *ExecutionResolver) resolveNotificationCount(ctx context.Context, vars map[string]interface{}) (interface{}, error) {
+	wsIDStr := auth.WorkspaceIDFromCtx(ctx)
+	if wsIDStr == "" {
+		return nil, fmt.Errorf("workspace context required")
+	}
+	wsID, err := uuid.Parse(wsIDStr)
+	if err != nil {
+		return nil, fmt.Errorf("invalid workspace ID: %w", err)
+	}
+	userIDStr := auth.UserIDFromCtx(ctx)
+	if userIDStr == "" {
+		return nil, fmt.Errorf("user context required")
+	}
+	userID, err := uuid.Parse(userIDStr)
+	if err != nil {
+		return nil, fmt.Errorf("invalid user ID: %w", err)
+	}
+
+	count, err := r.notifSvc.CountUnread(ctx, wsID, userID)
+	if err != nil {
+		return nil, fmt.Errorf("count unread: %w", err)
+	}
+
+	return map[string]interface{}{
+		"notificationCount": map[string]interface{}{
+			"unread": count,
+		},
+	}, nil
+}
+
+// resolveMarkNotificationRead marks a notification as read.
+func (r *ExecutionResolver) resolveMarkNotificationRead(ctx context.Context, vars map[string]interface{}) (interface{}, error) {
+	userIDStr := auth.UserIDFromCtx(ctx)
+	if userIDStr == "" {
+		return nil, fmt.Errorf("user context required")
+	}
+	userID, err := uuid.Parse(userIDStr)
+	if err != nil {
+		return nil, fmt.Errorf("invalid user ID: %w", err)
+	}
+
+	idStr, _ := vars["id"].(string)
+	if idStr == "" {
+		return nil, fmt.Errorf("id is required")
+	}
+	id, err := uuid.Parse(idStr)
+	if err != nil {
+		return nil, fmt.Errorf("invalid id: %w", err)
+	}
+
+	if err := r.notifSvc.MarkRead(ctx, id, userID); err != nil {
+		return nil, fmt.Errorf("mark read: %w", err)
+	}
+
+	return map[string]interface{}{
+		"markNotificationRead": map[string]interface{}{
+			"id":     id.String(),
+			"isRead": true,
+		},
+	}, nil
+}
+
+// resolveMarkAllNotificationsRead marks all notifications as read for the user.
+func (r *ExecutionResolver) resolveMarkAllNotificationsRead(ctx context.Context, vars map[string]interface{}) (interface{}, error) {
+	wsIDStr := auth.WorkspaceIDFromCtx(ctx)
+	if wsIDStr == "" {
+		return nil, fmt.Errorf("workspace context required")
+	}
+	wsID, err := uuid.Parse(wsIDStr)
+	if err != nil {
+		return nil, fmt.Errorf("invalid workspace ID: %w", err)
+	}
+	userIDStr := auth.UserIDFromCtx(ctx)
+	if userIDStr == "" {
+		return nil, fmt.Errorf("user context required")
+	}
+	userID, err := uuid.Parse(userIDStr)
+	if err != nil {
+		return nil, fmt.Errorf("invalid user ID: %w", err)
+	}
+
+	if err := r.notifSvc.MarkAllRead(ctx, wsID, userID); err != nil {
+		return nil, fmt.Errorf("mark all read: %w", err)
+	}
+
+	return map[string]interface{}{
+		"markAllNotificationsRead": map[string]interface{}{
+			"success": true,
+		},
+	}, nil
+}
+
+// ─── Audit Log ────────────────────────────────────────────────
+
+// resolveAuditLog returns paginated audit entries. Restricted to admin/manager role.
+func (r *ExecutionResolver) resolveAuditLog(ctx context.Context, vars map[string]interface{}) (interface{}, error) {
+	if r.auditSvc == nil {
+		return nil, fmt.Errorf("audit service not available")
+	}
+
+	wsIDStr := auth.WorkspaceIDFromCtx(ctx)
+	if wsIDStr == "" {
+		return nil, fmt.Errorf("workspace context required")
+	}
+	wsID, err := uuid.Parse(wsIDStr)
+	if err != nil {
+		return nil, fmt.Errorf("invalid workspace ID: %w", err)
+	}
+
+	// Restrict to admin/manager role (empty role = backward compat = allow)
+	role := auth.RoleFromCtx(ctx)
+	if role != "admin" && role != "manager" && role != "" {
+		return nil, fmt.Errorf("permission denied: audit log is restricted to admins")
+	}
+
+	// Parse pagination
+	limit := 50
+	offset := 0
+	if l, ok := vars["limit"].(float64); ok && l > 0 {
+		limit = int(l)
+	}
+	if o, ok := vars["offset"].(float64); ok && o >= 0 {
+		offset = int(o)
+	}
+
+	// Parse filters
+	filters := make(map[string]interface{})
+	if f, ok := vars["filter"].(map[string]interface{}); ok {
+		filters = f
+	}
+	if at, ok := vars["actionType"].(string); ok && at != "" {
+		filters["actionType"] = at
+	}
+	if tt, ok := vars["targetType"].(string); ok && tt != "" {
+		filters["targetType"] = tt
+	}
+
+	entries, total, err := r.auditSvc.Query(ctx, wsID, filters, limit, offset)
+	if err != nil {
+		return nil, fmt.Errorf("query audit log: %w", err)
+	}
+
+	var edges []interface{}
+	for _, e := range entries {
+		node := map[string]interface{}{
+			"id":         e.ID.String(),
+			"actorId":    e.ActorID.String(),
+			"actorName":  e.ActorName,
+			"actionType": e.ActionType,
+			"targetType": e.TargetType,
+			"targetId":   e.TargetID.String(),
+			"targetName": e.TargetName,
+			"changes":    e.Changes,
+			"createdAt":  e.CreatedAt,
+		}
+		edges = append(edges, map[string]interface{}{"node": node})
+	}
+
+	return map[string]interface{}{
+		"auditLog": map[string]interface{}{
+			"totalCount": total,
+			"edges":      edges,
+		},
 	}, nil
 }

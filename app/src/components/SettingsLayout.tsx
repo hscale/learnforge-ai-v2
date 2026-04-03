@@ -1,5 +1,5 @@
 import { NavLink, Outlet } from 'react-router-dom'
-import { IconUser, IconSettings, IconDatabase, IconUsers, IconWebhook, IconPackages } from '@tabler/icons-react'
+import { IconUser, IconSettings, IconDatabase, IconUsers, IconWebhook, IconPackages, IconFileText } from '@tabler/icons-react'
 import { useLocale } from '../hooks/useLocale'
 
 const SETTINGS_NAV = [
@@ -9,6 +9,7 @@ const SETTINGS_NAV = [
   { labelKey: 'members', path: '/settings/members', icon: IconUsers },
   { labelKey: 'modules_title', path: '/settings/modules', icon: IconPackages },
   { labelKey: 'apis_webhooks', path: '/settings/apis', icon: IconWebhook },
+  { labelKey: 'audit_log', path: '/settings/audit-log', icon: IconFileText },
 ]
 
 export default function SettingsLayout() {

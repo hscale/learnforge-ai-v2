@@ -14,18 +14,21 @@ type Node struct {
 
 // Edge represents a connection between two nodes.
 type Edge struct {
-	ID     string `json:"id"`
-	Source string `json:"source"`
-	Target string `json:"target"`
+	ID           string `json:"id"`
+	Source       string `json:"source"`
+	Target       string `json:"target"`
+	SourceHandle string `json:"sourceHandle,omitempty"` // "true" or "false" for condition branches
+	Label        string `json:"label,omitempty"`        // alternative branch label
 }
 
 // DAG is a parsed workflow definition (directed acyclic graph).
 type DAG struct {
-	Nodes     map[string]*Node // keyed by node ID
-	Adjacency map[string][]string // node ID -> list of successor node IDs
-	Incoming  map[string][]string // node ID -> list of predecessor node IDs
-	StartNode string              // the trigger node ID
-	Order     []string            // topological execution order (excludes start/trigger node)
+	Nodes      map[string]*Node            // keyed by node ID
+	Adjacency  map[string][]string         // node ID -> list of successor node IDs
+	Incoming   map[string][]string         // node ID -> list of predecessor node IDs
+	StartNode  string                      // the trigger node ID
+	Order      []string                    // topological execution order (excludes start/trigger node)
+	EdgeLabels map[string]map[string]string // sourceID -> targetID -> label ("true"/"false")
 }
 
 // BuilderState is the serialized DuraDX builder format.
@@ -42,9 +45,10 @@ func ParseDAG(definitionJSON json.RawMessage) (*DAG, error) {
 	}
 
 	dag := &DAG{
-		Nodes:     make(map[string]*Node, len(state.Nodes)),
-		Adjacency: make(map[string][]string),
-		Incoming:  make(map[string][]string),
+		Nodes:      make(map[string]*Node, len(state.Nodes)),
+		Adjacency:  make(map[string][]string),
+		Incoming:   make(map[string][]string),
+		EdgeLabels: make(map[string]map[string]string),
 	}
 
 	// Parse nodes
@@ -66,6 +70,18 @@ func ParseDAG(definitionJSON json.RawMessage) (*DAG, error) {
 		}
 		dag.Adjacency[e.Source] = append(dag.Adjacency[e.Source], e.Target)
 		dag.Incoming[e.Target] = append(dag.Incoming[e.Target], e.Source)
+
+		// Store edge labels for condition branching
+		if e.SourceHandle != "" || e.Label != "" {
+			if dag.EdgeLabels[e.Source] == nil {
+				dag.EdgeLabels[e.Source] = make(map[string]string)
+			}
+			label := e.SourceHandle
+			if label == "" {
+				label = e.Label
+			}
+			dag.EdgeLabels[e.Source][e.Target] = label
+		}
 	}
 
 	// Find start node (trigger category or node with no incoming edges)
@@ -163,5 +179,28 @@ func nodeCategory(nodeType string) string {
 	if nodeType == "approval" || nodeType == "manualTask" {
 		return "human"
 	}
+	if nodeType == "condition" {
+		return "condition"
+	}
 	return "action"
+}
+
+// Descendants returns all node IDs reachable from startID via BFS.
+func (d *DAG) Descendants(startID string) map[string]bool {
+	visited := map[string]bool{}
+	queue := []string{startID}
+	for len(queue) > 0 {
+		curr := queue[0]
+		queue = queue[1:]
+		if visited[curr] {
+			continue
+		}
+		visited[curr] = true
+		for _, succ := range d.Adjacency[curr] {
+			if !visited[succ] {
+				queue = append(queue, succ)
+			}
+		}
+	}
+	return visited
 }

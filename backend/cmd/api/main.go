@@ -5,6 +5,7 @@ import (
 	"log"
 	"net/http"
 
+	"bpms/internal/audit"
 	"bpms/internal/auth"
 	"bpms/internal/config"
 	"bpms/internal/core/repository"
@@ -19,6 +20,7 @@ import (
 	"bpms/internal/metadata"
 	"bpms/internal/migration"
 	"bpms/internal/module"
+	"bpms/internal/notification"
 	"bpms/internal/realtime"
 	"bpms/internal/workflow"
 
@@ -84,10 +86,18 @@ func main() {
 	// Workflow service
 	workflowSvc := workflow.NewService(pool)
 
+	// Notification service
+	notifSvc := notification.NewService(pool)
+
 	// Workflow execution engine
 	actionRegistry := wfengine.NewActionRegistry(pool)
 	wfExecutor := wfengine.NewExecutor(pool, eventBus, actionRegistry, workflowSvc)
+	wfExecutor.SetNotificationService(notifSvc)
 	wfExecutor.RegisterWithBus(eventBus)
+
+	// Audit service (subscribes to entity events for automatic auditing)
+	auditSvc := audit.NewService(pool)
+	auditSvc.RegisterWithBus(eventBus)
 
 	// SLA monitor (background goroutine)
 	slaMonitor := wfengine.NewSLAMonitor(pool, eventBus)
@@ -96,7 +106,8 @@ func main() {
 	// GraphQL handlers
 	graphqlHandler := gql.NewHandler(pool, entityEngine, authSvc, tokenSvc)
 	graphqlHandler.SetProcessResolver(gql.NewProcessResolver(processEngine))
-	execResolver := gql.NewExecutionResolver(pool, wfExecutor)
+	execResolver := gql.NewExecutionResolver(pool, wfExecutor, notifSvc)
+	execResolver.SetAuditService(auditSvc)
 	graphqlHandler.SetExecutionResolver(execResolver)
 	metadataHandler := gql.NewMetadataHandler(metaSvc, viewEngine)
 	metadataHandler.SetRegistry(registry)

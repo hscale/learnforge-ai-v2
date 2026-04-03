@@ -8,6 +8,7 @@ import RelatedRecords from '../components/RelatedRecords'
 import ActivityTimeline from '../components/ActivityTimeline'
 import { snakeToLabel, pluralToSingular } from '../utils/strings'
 import { useLocale } from '../hooks/useLocale'
+import { useAuth } from '../hooks/useAuth'
 import ApprovalBanner from '../components/ApprovalBanner'
 import ProcessBadge from '../components/ProcessBadge'
 
@@ -15,6 +16,10 @@ export default function RecordDetailPage() {
   const { singular, id } = useParams<{ singular: string; id: string }>()
   const navigate = useNavigate()
   const { t } = useLocale()
+  const { user } = useAuth()
+  const userRole = user?.role || 'admin'
+  const canEdit = userRole !== 'viewer'
+  const canDelete = userRole === 'admin' || userRole === 'manager'
   const [record, setRecord] = useState<Record<string, unknown> | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -117,7 +122,9 @@ export default function RecordDetailPage() {
       <div className="record-detail-header">
         <button className="btn btn-ghost" onClick={() => navigate(-1)}>{t('back')}</button>
         <h2>{cap}: {String(record.name || record.name_first_name || record.title || record.id)}</h2>
-        <button className="btn btn-danger" onClick={handleDelete}>{t('delete')}</button>
+        {canDelete && (
+          <button className="btn btn-danger" onClick={handleDelete}>{t('delete')}</button>
+        )}
       </div>
 
       <div className="detail-meta">
@@ -134,12 +141,21 @@ export default function RecordDetailPage() {
       <div className="record-detail-columns">
         <div className="record-detail-main">
           <div className="detail-form-wrap">
-            <RecordForm
-              fields={editableFields}
-              values={editableValues}
-              onSubmit={handleSave}
-              submitLabel={saving ? t('saving') : t('save_changes')}
-            />
+            {canEdit ? (
+              <RecordForm
+                fields={editableFields}
+                values={editableValues}
+                onSubmit={handleSave}
+                submitLabel={saving ? t('saving') : t('save_changes')}
+              />
+            ) : (
+              <RecordForm
+                fields={editableFields}
+                values={editableValues}
+                onSubmit={() => Promise.resolve()}
+                submitLabel=""
+              />
+            )}
           </div>
         </div>
 

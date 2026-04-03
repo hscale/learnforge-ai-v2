@@ -171,12 +171,18 @@ func (h *Handler) resolveCurrentUser(ctx context.Context) (interface{}, error) {
 	if err != nil {
 		return nil, err
 	}
+	// Include role from JWT context so frontend can enforce RBAC
+	role := auth.RoleFromCtx(ctx)
+	if role == "" {
+		role = "admin" // default for backward compat
+	}
 	return map[string]interface{}{
 		"currentUser": map[string]interface{}{
 			"id":        user.ID,
 			"email":     user.Email,
 			"firstName": user.FirstName,
 			"lastName":  user.LastName,
+			"role":      role,
 		},
 	}, nil
 }
@@ -218,6 +224,102 @@ func (h *Handler) resolveCurrentWorkspaceMember(ctx context.Context) (interface{
 			"role":      m.Role,
 			"createdAt": m.CreatedAt,
 			"updatedAt": m.UpdatedAt,
+		},
+	}, nil
+}
+
+func (h *Handler) resolveListUserWorkspaces(ctx context.Context) (interface{}, error) {
+	userIDStr := auth.UserIDFromCtx(ctx)
+	if userIDStr == "" {
+		return nil, fmt.Errorf("authentication required")
+	}
+
+	rows, err := h.pool.Query(ctx, `
+		SELECT w.id, w.display_name, w.logo, uw.role
+		FROM core.user_workspace uw
+		JOIN core.workspace w ON w.id = uw.workspace_id
+		WHERE uw.user_id = $1 AND uw.deleted_at IS NULL AND w.deleted_at IS NULL
+		ORDER BY w.created_at
+	`, userIDStr)
+	if err != nil {
+		return nil, fmt.Errorf("list workspaces: %w", err)
+	}
+	defer rows.Close()
+
+	var workspaces []map[string]interface{}
+	for rows.Next() {
+		var (
+			id   uuid.UUID
+			name string
+			logo *string
+			role string
+		)
+		if err := rows.Scan(&id, &name, &logo, &role); err != nil {
+			return nil, fmt.Errorf("scan workspace: %w", err)
+		}
+		workspaces = append(workspaces, map[string]interface{}{
+			"id":          id,
+			"displayName": name,
+			"logo":        logo,
+			"role":        role,
+		})
+	}
+	if workspaces == nil {
+		workspaces = []map[string]interface{}{}
+	}
+
+	return map[string]interface{}{
+		"listUserWorkspaces": workspaces,
+	}, nil
+}
+
+func (h *Handler) resolveSwitchWorkspace(ctx context.Context, vars map[string]interface{}) (interface{}, error) {
+	userIDStr := auth.UserIDFromCtx(ctx)
+	if userIDStr == "" {
+		return nil, fmt.Errorf("authentication required")
+	}
+
+	wsIDStr, _ := vars["workspaceId"].(string)
+	if wsIDStr == "" {
+		return nil, fmt.Errorf("workspaceId is required")
+	}
+	wsID, err := uuid.Parse(wsIDStr)
+	if err != nil {
+		return nil, fmt.Errorf("invalid workspace ID")
+	}
+
+	// Verify membership
+	var memberID uuid.UUID
+	err = h.pool.QueryRow(ctx,
+		`SELECT id FROM core.user_workspace WHERE user_id = $1 AND workspace_id = $2 AND deleted_at IS NULL`,
+		userIDStr, wsID,
+	).Scan(&memberID)
+	if err != nil {
+		return nil, fmt.Errorf("not a member of this workspace")
+	}
+
+	// Update default workspace
+	_, err = h.pool.Exec(ctx,
+		`UPDATE core."user" SET default_workspace_id = $1, updated_at = now() WHERE id = $2`,
+		wsID, userIDStr,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("switch workspace: %w", err)
+	}
+
+	// Generate new login token for re-auth with new workspace
+	email := auth.EmailFromCtx(ctx)
+	loginToken, err := h.tokenSvc.GenerateLoginToken(userIDStr, email)
+	if err != nil {
+		return nil, fmt.Errorf("generate login token: %w", err)
+	}
+
+	return map[string]interface{}{
+		"switchWorkspace": map[string]interface{}{
+			"loginToken": map[string]interface{}{
+				"token":     loginToken.Token,
+				"expiresAt": loginToken.ExpiresAt,
+			},
 		},
 	}, nil
 }

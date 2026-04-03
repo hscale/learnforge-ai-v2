@@ -11,12 +11,15 @@ import DataModelPage from './pages/DataModelPage'
 import DataModelDetailPage from './pages/DataModelDetailPage'
 import WorkflowListPage from './pages/WorkflowListPage'
 import WorkflowEditorPage from './pages/WorkflowEditorPage'
+import WorkflowExecutionsPage from './pages/WorkflowExecutionsPage'
 import InboxPage from './pages/InboxPage'
+import DashboardPage from './pages/DashboardPage'
 import CommandPalette from './components/CommandPalette'
 import Layout from './components/Layout'
 import SettingsLayout from './components/SettingsLayout'
 import SettingsModulesPage from './pages/SettingsModulesPage'
 import SettingsMembersPageNew from './pages/SettingsMembersPage'
+import AuditLogPage from './pages/AuditLogPage'
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated } = useAuth()
@@ -26,7 +29,7 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 
 function GuestRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated } = useAuth()
-  if (isAuthenticated) return <Navigate to="/tasks" replace />
+  if (isAuthenticated) return <Navigate to="/dashboard" replace />
   return <>{children}</>
 }
 
@@ -142,7 +145,15 @@ export default function App() {
       <Route path="/login" element={<GuestRoute><LoginPage /></GuestRoute>} />
       <Route path="/signup" element={<GuestRoute><SignupPage /></GuestRoute>} />
       <Route path="/auth" element={<GuestRoute><LoginPage /></GuestRoute>} />
-      <Route path="/" element={<Navigate to="/tasks" replace />} />
+      <Route path="/" element={<Navigate to="/dashboard" replace />} />
+      <Route
+        path="/dashboard"
+        element={
+          <ProtectedRoute>
+            <Layout><DashboardPage /></Layout>
+          </ProtectedRoute>
+        }
+      />
       <Route
         path="/crm"
         element={
@@ -185,6 +196,7 @@ export default function App() {
         <Route path="members" element={<SettingsMembersPageNew />} />
         <Route path="modules" element={<SettingsModulesPage />} />
         <Route path="apis" element={<SettingsApisPage />} />
+        <Route path="audit-log" element={<AuditLogPage />} />
       </Route>
 
       <Route
@@ -200,6 +212,14 @@ export default function App() {
         element={
           <ProtectedRoute>
             <Layout><WorkflowEditorPage /></Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/workflows/:workflowId/executions"
+        element={
+          <ProtectedRoute>
+            <Layout><WorkflowExecutionsPage /></Layout>
           </ProtectedRoute>
         }
       />

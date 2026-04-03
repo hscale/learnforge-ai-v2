@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"bpms/internal/engine/event"
+	"bpms/internal/notification"
 	wfservice "bpms/internal/workflow"
 
 	"github.com/google/uuid"
@@ -24,10 +25,11 @@ var eventToTrigger = map[event.EventType]string{
 
 // Executor runs workflow definitions in response to entity events.
 type Executor struct {
-	pool    *pgxpool.Pool
-	bus     *event.Bus
-	actions *ActionRegistry
-	wfSvc   *wfservice.Service
+	pool     *pgxpool.Pool
+	bus      *event.Bus
+	actions  *ActionRegistry
+	wfSvc    *wfservice.Service
+	notifSvc *notification.Service
 }
 
 // NewExecutor creates a workflow executor.
@@ -38,6 +40,11 @@ func NewExecutor(pool *pgxpool.Pool, bus *event.Bus, actions *ActionRegistry, wf
 		actions: actions,
 		wfSvc:   wfSvc,
 	}
+}
+
+// SetNotificationService sets the notification service for sending notifications.
+func (e *Executor) SetNotificationService(svc *notification.Service) {
+	e.notifSvc = svc
 }
 
 // RegisterWithBus subscribes to entity events that can trigger workflows.
@@ -148,8 +155,18 @@ func (e *Executor) Execute(ctx context.Context, definitionID uuid.UUID, evt even
 }
 
 // executeNodes iterates through the given node IDs and executes each one.
+// Condition nodes cause branching: only the taken branch is executed,
+// nodes on the skipped branch are marked as 'skipped'.
 func (e *Executor) executeNodes(ctx context.Context, executionID, wsID uuid.UUID, dag *DAG, nodeIDs []string, wfCtx *ExecutionContext, evt event.Event) error {
+	// skipSet tracks nodes that should be skipped due to condition branching
+	skipSet := make(map[string]bool)
+
 	for _, nodeID := range nodeIDs {
+		// Skip nodes on a not-taken condition branch
+		if skipSet[nodeID] {
+			continue
+		}
+
 		node, ok := dag.Nodes[nodeID]
 		if !ok {
 			continue
@@ -167,6 +184,84 @@ func (e *Executor) executeNodes(ctx context.Context, executionID, wsID uuid.UUID
 		}
 
 		category := nodeCategory(node.Type)
+
+		// Condition node: evaluate and determine branch
+		if category == "condition" {
+			result := EvalCondition(node.Data, wfCtx)
+			output := map[string]interface{}{"result": result}
+
+			// Determine which targets to follow vs skip
+			nextNodes := dag.NextNodes(nodeID)
+			var followTarget string
+			var skipTargets []string
+
+			branchLabel := "true"
+			if !result {
+				branchLabel = "false"
+			}
+
+			// Check labeled edges
+			for _, target := range nextNodes {
+				edgeLabel := ""
+				if labels, ok := dag.EdgeLabels[nodeID]; ok {
+					edgeLabel = labels[target]
+				}
+				if edgeLabel == branchLabel {
+					followTarget = target
+				} else if edgeLabel != "" {
+					skipTargets = append(skipTargets, target)
+				}
+			}
+
+			// Fallback: first edge = true, second = false
+			if followTarget == "" && len(nextNodes) >= 2 {
+				if result {
+					followTarget = nextNodes[0]
+					skipTargets = nextNodes[1:]
+				} else {
+					followTarget = nextNodes[1]
+					skipTargets = []string{nextNodes[0]}
+				}
+			} else if followTarget == "" && len(nextNodes) == 1 {
+				// Only one path — follow it regardless
+				followTarget = nextNodes[0]
+			}
+
+			// Collect all descendants of the follow target so we don't accidentally skip them
+			followDescendants := make(map[string]bool)
+			if followTarget != "" {
+				followDescendants = dag.Descendants(followTarget)
+			}
+
+			// Mark skipped branch nodes (and their exclusive descendants)
+			for _, skipID := range skipTargets {
+				skippedDescendants := dag.Descendants(skipID)
+				for id := range skippedDescendants {
+					// Don't skip nodes that are also reachable from the taken branch
+					if !followDescendants[id] {
+						skipSet[id] = true
+						e.markNodeSkipped(ctx, executionID, id, node.Type)
+					}
+				}
+			}
+
+			// Complete the condition node
+			outputJSON, _ := json.Marshal(output)
+			_, err = e.pool.Exec(ctx, `
+				UPDATE metadata.workflow_node_state
+				SET status = 'completed', output = $2, completed_at = now()
+				WHERE id = $1
+			`, nodeStateID, outputJSON)
+			if err != nil {
+				return fmt.Errorf("complete condition node state %s: %w", nodeID, err)
+			}
+
+			wfCtx.SetNodeOutput(nodeID, output)
+
+			log.Printf("workflow executor: condition node %s evaluated to %v, following=%s, skipping=%v",
+				nodeID, result, followTarget, skipTargets)
+			continue
+		}
 
 		// Human-in-the-loop: pause execution
 		if category == "human" {
@@ -277,6 +372,11 @@ func (e *Executor) executeNodes(ctx context.Context, executionID, wsID uuid.UUID
 		},
 	})
 
+	// Notify trigger record creator about completion
+	if e.notifSvc != nil {
+		e.notifyWorkflowResult(ctx, executionID, wsID, "workflow_completed", "Workflow completed", "")
+	}
+
 	return nil
 }
 
@@ -319,6 +419,16 @@ func (e *Executor) handleHumanNode(ctx context.Context, executionID, wsID uuid.U
 		evt.RecordID, evt.ObjectName, nil, "normal", timeoutAt)
 	if err != nil {
 		return fmt.Errorf("create task assignment: %w", err)
+	}
+
+	// Notify assignee
+	if e.notifSvc != nil && assigneeID != uuid.Nil {
+		notifType := "task_assigned"
+		if taskType == "approval" {
+			notifType = "approval_requested"
+		}
+		link := "/tasks"
+		_ = e.notifSvc.Create(ctx, wsID, assigneeID, notifType, title, description, link)
 	}
 
 	return nil
@@ -463,6 +573,20 @@ func (e *Executor) remainingNodes(dag *DAG, afterNodeID string) []string {
 	return remaining
 }
 
+// markNodeSkipped inserts a node state row with status 'skipped' for a condition branch not taken.
+func (e *Executor) markNodeSkipped(ctx context.Context, executionID uuid.UUID, nodeID string, conditionNodeType string) {
+	_, err := e.pool.Exec(ctx, `
+		INSERT INTO metadata.workflow_node_state
+			(id, execution_id, node_id, node_type, status, started_at, completed_at, output)
+		VALUES ($1, $2, $3, $4, 'skipped', now(), now(), $5)
+		ON CONFLICT DO NOTHING
+	`, uuid.New(), executionID, nodeID, conditionNodeType,
+		[]byte(`{"reason":"condition branch not taken"}`))
+	if err != nil {
+		log.Printf("workflow executor: failed to mark node %s as skipped: %v", nodeID, err)
+	}
+}
+
 // failNode marks a node state as failed.
 func (e *Executor) failNode(ctx context.Context, nodeStateID uuid.UUID, errMsg string) {
 	_, err := e.pool.Exec(ctx, `
@@ -496,4 +620,48 @@ func (e *Executor) failExecution(ctx context.Context, executionID, wsID uuid.UUI
 			"error":       errMsg,
 		},
 	})
+
+	// Notify about failure
+	if e.notifSvc != nil {
+		e.notifyWorkflowResult(ctx, executionID, wsID, "workflow_failed", "Workflow failed", errMsg)
+	}
+}
+
+// notifyWorkflowResult sends a notification about a workflow execution result.
+func (e *Executor) notifyWorkflowResult(ctx context.Context, executionID, wsID uuid.UUID, notifType, title, body string) {
+	// Look up the definition name and trigger record creator
+	var defName string
+	var triggerRecordID *uuid.UUID
+	var triggerObjectName *string
+	err := e.pool.QueryRow(ctx, `
+		SELECT wd.name, we.trigger_record_id, we.trigger_object_name
+		FROM metadata.workflow_execution we
+		JOIN metadata.workflow_definition wd ON we.definition_id = wd.id
+		WHERE we.id = $1
+	`, executionID).Scan(&defName, &triggerRecordID, &triggerObjectName)
+	if err != nil {
+		return
+	}
+
+	fullTitle := title + ": " + defName
+	link := "/workflows"
+
+	// Try to find the workspace members to notify (use first admin/owner)
+	rows, err := e.pool.Query(ctx, `
+		SELECT user_id FROM core.workspace_member
+		WHERE workspace_id = $1 AND role IN ('owner', 'admin')
+		LIMIT 3
+	`, wsID)
+	if err != nil {
+		return
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var userID uuid.UUID
+		if err := rows.Scan(&userID); err != nil {
+			continue
+		}
+		_ = e.notifSvc.Create(ctx, wsID, userID, notifType, fullTitle, body, link)
+	}
 }

@@ -268,6 +268,7 @@ func (s *AuthService) RenewToken(ctx context.Context, refreshTokenStr string) (a
 		claims.Email,
 		claims.WorkspaceID,
 		claims.WorkspaceMemberID,
+		claims.Role,
 	)
 }
 
