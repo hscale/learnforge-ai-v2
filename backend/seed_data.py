@@ -1079,270 +1079,438 @@ def seed_workflows(token):
             return None
 
     WORKFLOWS = [
-        # ── CRM ──────────────────────────────────────────
+        # ── CRM (3) ─────────────────────────────────────
         {
-            "name": "New Opportunity Follow-Up",
-            "description": "Auto-create a follow-up task when a new opportunity is created",
+            "name": "Opportunity Won → Quote → Invoice",
+            "description": "When opportunity stage changes to WON, create a Quote, then after approval generate an Invoice",
+            "moduleName": "crm",
+            "triggerType": "fieldChanged",
+            "triggerConfig": {"objectName": "opportunity", "fieldName": "stage", "toValue": "WON"},
+            "definition": {
+                "nodes": [
+                    {"id": "t1", "type": "fieldChanged", "data": {"objectName": "opportunity", "fieldName": "stage", "toValue": "WON"}, "position": {"x": 250, "y": 50}},
+                    {"id": "a1", "type": "createRecord", "data": {"objectName": "quote", "fields": {"opportunityId": "{{record.id}}", "companyId": "{{record.companyId}}", "status": "DRAFT", "totalAmount": "{{record.amount}}"}}, "position": {"x": 250, "y": 200}},
+                    {"id": "h1", "type": "approval", "data": {"approver": "manager", "timeoutHours": 48, "title": "Approve quote for {{record.name}}"}, "position": {"x": 250, "y": 350}},
+                    {"id": "a2", "type": "createRecord", "data": {"objectName": "invoice", "fields": {"quoteId": "{{var.a1.id}}", "companyId": "{{record.companyId}}", "totalAmount": "{{record.amount}}", "status": "DRAFT", "paymentTerms": "NET_30"}}, "position": {"x": 250, "y": 500}},
+                    {"id": "a3", "type": "sendNotification", "data": {"target": "record_owner", "message": "Invoice created for {{record.name}} — ${{record.amount}}"}, "position": {"x": 250, "y": 650}},
+                ],
+                "edges": [
+                    {"id": "e1", "source": "t1", "target": "a1"},
+                    {"id": "e2", "source": "a1", "target": "h1"},
+                    {"id": "e3", "source": "h1", "target": "a2"},
+                    {"id": "e4", "source": "a2", "target": "a3"},
+                ]
+            },
+        },
+        {
+            "name": "High-Value Deal Escalation",
+            "description": "When opportunity amount > $100K, require VP approval and notify sales director",
             "moduleName": "crm",
             "triggerType": "recordCreated",
             "triggerConfig": {"objectName": "opportunity"},
             "definition": {
                 "nodes": [
                     {"id": "t1", "type": "recordCreated", "data": {"objectName": "opportunity"}, "position": {"x": 250, "y": 50}},
-                    {"id": "a1", "type": "createTask", "data": {"title": "Follow up on {{record.name}}", "assignTo": "record_owner", "dueInDays": 3, "priority": "high"}, "position": {"x": 250, "y": 200}},
-                    {"id": "a2", "type": "sendNotification", "data": {"target": "record_owner", "message": "New opportunity assigned: {{record.name}}"}, "position": {"x": 250, "y": 350}},
+                    {"id": "c1", "type": "condition", "data": {"field": "amount", "operator": "gt", "value": "100000"}, "position": {"x": 250, "y": 200}},
+                    {"id": "h1", "type": "approval", "data": {"approver": "manager", "timeoutHours": 24, "title": "VP Approval: {{record.name}} (${{record.amount}})"}, "position": {"x": 100, "y": 350}},
+                    {"id": "a1", "type": "createTask", "data": {"title": "Follow up on {{record.name}}", "assignTo": "record_owner", "dueInDays": 3, "priority": "high"}, "position": {"x": 400, "y": 350}},
+                    {"id": "a2", "type": "sendNotification", "data": {"target": "manager", "message": "High-value deal: {{record.name}} — ${{record.amount}} needs VP approval"}, "position": {"x": 100, "y": 500}},
+                    {"id": "a3", "type": "sendNotification", "data": {"target": "record_owner", "message": "New opportunity assigned: {{record.name}}"}, "position": {"x": 400, "y": 500}},
                 ],
-                "edges": [{"id": "e1", "source": "t1", "target": "a1"}, {"id": "e2", "source": "a1", "target": "a2"}]
+                "edges": [
+                    {"id": "e1", "source": "t1", "target": "c1"},
+                    {"id": "e2", "source": "c1", "target": "h1", "sourceHandle": "true"},
+                    {"id": "e3", "source": "c1", "target": "a1", "sourceHandle": "false"},
+                    {"id": "e4", "source": "h1", "target": "a2"},
+                    {"id": "e5", "source": "a1", "target": "a3"},
+                ]
             },
         },
         {
-            "name": "Deal Stage Change Notification",
-            "description": "Notify sales manager when a deal moves to Negotiation or Won stage",
+            "name": "Lead Qualification & Conversion",
+            "description": "When lead score exceeds threshold, auto-qualify and create CRM opportunity",
             "moduleName": "crm",
-            "triggerType": "fieldChanged",
-            "triggerConfig": {"objectName": "opportunity", "fieldName": "stage"},
+            "triggerType": "recordUpdated",
+            "triggerConfig": {"objectName": "lead"},
             "definition": {
                 "nodes": [
-                    {"id": "t1", "type": "fieldChanged", "data": {"objectName": "opportunity", "fieldName": "stage"}, "position": {"x": 250, "y": 50}},
-                    {"id": "a1", "type": "sendNotification", "data": {"target": "manager", "message": "Deal {{record.name}} moved to {{record.stage}}"}, "position": {"x": 250, "y": 200}},
+                    {"id": "t1", "type": "recordUpdated", "data": {"objectName": "lead"}, "position": {"x": 250, "y": 50}},
+                    {"id": "c1", "type": "condition", "data": {"field": "score", "operator": "gte", "value": "80"}, "position": {"x": 250, "y": 200}},
+                    {"id": "a1", "type": "updateRecord", "data": {"target": "trigger_record", "objectName": "lead", "fields": {"status": "QUALIFIED"}}, "position": {"x": 100, "y": 350}},
+                    {"id": "a2", "type": "createRecord", "data": {"objectName": "opportunity", "fields": {"name": "{{record.name}} — Converted Lead", "stage": "INCOMING", "companyId": "{{record.companyId}}"}}, "position": {"x": 100, "y": 500}},
+                    {"id": "a3", "type": "sendNotification", "data": {"target": "record_owner", "message": "Lead {{record.name}} qualified (score: {{record.score}}) — opportunity created"}, "position": {"x": 100, "y": 650}},
                 ],
-                "edges": [{"id": "e1", "source": "t1", "target": "a1"}]
+                "edges": [
+                    {"id": "e1", "source": "t1", "target": "c1"},
+                    {"id": "e2", "source": "c1", "target": "a1", "sourceHandle": "true"},
+                    {"id": "e3", "source": "a1", "target": "a2"},
+                    {"id": "e4", "source": "a2", "target": "a3"},
+                ]
             },
         },
-        # ── HRM ──────────────────────────────────────────
+        # ── HRM (2) ──────────────────────────────────────
         {
-            "name": "Leave Request Approval",
-            "description": "Route leave requests through manager approval, update status on decision",
+            "name": "Leave Request → Manager Approval → Balance Update",
+            "description": "Route leave through manager (from employee.managerId), update status, notify employee",
             "moduleName": "hrm",
             "triggerType": "recordCreated",
             "triggerConfig": {"objectName": "leaveRequest"},
             "definition": {
                 "nodes": [
                     {"id": "t1", "type": "recordCreated", "data": {"objectName": "leaveRequest"}, "position": {"x": 250, "y": 50}},
-                    {"id": "h1", "type": "approval", "data": {"approver": "manager", "timeoutHours": 72, "title": "Approve leave: {{record.reason}}"}, "position": {"x": 250, "y": 200}},
-                    {"id": "a1", "type": "updateRecord", "data": {"target": "trigger_record", "objectName": "leaveRequest", "fields": {"status": "Approved"}}, "position": {"x": 250, "y": 350}},
-                    {"id": "a2", "type": "sendNotification", "data": {"target": "creator", "message": "Your leave request has been approved"}, "position": {"x": 250, "y": 500}},
+                    {"id": "v1", "type": "validate", "data": {"rules": [{"field": "startDate", "operator": "is_not_null"}, {"field": "endDate", "operator": "is_not_null"}]}, "position": {"x": 250, "y": 200}},
+                    {"id": "h1", "type": "approval", "data": {"approver": "manager", "timeoutHours": 72, "title": "Leave request: {{record.reason}} ({{record.startDate}} to {{record.endDate}})"}, "position": {"x": 250, "y": 350}},
+                    {"id": "a1", "type": "updateRecord", "data": {"target": "trigger_record", "objectName": "leaveRequest", "fields": {"status": "Approved"}}, "position": {"x": 100, "y": 500}},
+                    {"id": "a2", "type": "sendNotification", "data": {"target": "creator", "message": "Your leave request has been approved: {{record.reason}}"}, "position": {"x": 100, "y": 650}},
+                    {"id": "a3", "type": "updateRecord", "data": {"target": "trigger_record", "objectName": "leaveRequest", "fields": {"status": "Rejected"}}, "position": {"x": 400, "y": 500}},
+                    {"id": "a4", "type": "sendNotification", "data": {"target": "creator", "message": "Your leave request was rejected: {{record.reason}}"}, "position": {"x": 400, "y": 650}},
                 ],
-                "edges": [{"id": "e1", "source": "t1", "target": "h1"}, {"id": "e2", "source": "h1", "target": "a1"}, {"id": "e3", "source": "a1", "target": "a2"}]
+                "edges": [
+                    {"id": "e1", "source": "t1", "target": "v1"},
+                    {"id": "e2", "source": "v1", "target": "h1"},
+                    {"id": "e3", "source": "h1", "target": "a1", "sourceHandle": "true"},
+                    {"id": "e4", "source": "h1", "target": "a3", "sourceHandle": "false"},
+                    {"id": "e5", "source": "a1", "target": "a2"},
+                    {"id": "e6", "source": "a3", "target": "a4"},
+                ]
             },
         },
         {
-            "name": "New Employee Onboarding",
-            "description": "Create onboarding tasks when a new employee is added",
+            "name": "Employee Onboarding Checklist",
+            "description": "New employee → parallel onboarding tasks → performance review at 90 days",
             "moduleName": "hrm",
             "triggerType": "recordCreated",
             "triggerConfig": {"objectName": "employee"},
             "definition": {
                 "nodes": [
                     {"id": "t1", "type": "recordCreated", "data": {"objectName": "employee"}, "position": {"x": 250, "y": 50}},
-                    {"id": "a1", "type": "createTask", "data": {"title": "Setup workstation for {{record.name}}", "assignTo": "specific_user", "dueInDays": 2, "priority": "high"}, "position": {"x": 100, "y": 200}},
-                    {"id": "a2", "type": "createTask", "data": {"title": "Create email account for {{record.name}}", "assignTo": "specific_user", "dueInDays": 1, "priority": "urgent"}, "position": {"x": 400, "y": 200}},
-                    {"id": "a3", "type": "sendNotification", "data": {"target": "manager", "message": "New employee {{record.name}} added — onboarding started"}, "position": {"x": 250, "y": 350}},
+                    {"id": "p1", "type": "parallel", "data": {}, "position": {"x": 250, "y": 200}},
+                    {"id": "a1", "type": "createTask", "data": {"title": "Setup workstation for {{record.name}}", "assignTo": "specific_user", "dueInDays": 2, "priority": "high"}, "position": {"x": 50, "y": 350}},
+                    {"id": "a2", "type": "createTask", "data": {"title": "Create accounts for {{record.name}}", "assignTo": "specific_user", "dueInDays": 1, "priority": "urgent"}, "position": {"x": 250, "y": 350}},
+                    {"id": "a3", "type": "createTask", "data": {"title": "Schedule orientation for {{record.name}}", "assignTo": "record_owner", "dueInDays": 3, "priority": "normal"}, "position": {"x": 450, "y": 350}},
+                    {"id": "w1", "type": "timer", "data": {"hours": 2160, "description": "Wait 90 days for probation review"}, "position": {"x": 250, "y": 500}},
+                    {"id": "a4", "type": "createRecord", "data": {"objectName": "performanceReview", "fields": {"employeeId": "{{record.id}}", "period": "Probation (90 days)", "status": "DRAFT"}}, "position": {"x": 250, "y": 650}},
+                    {"id": "a5", "type": "sendNotification", "data": {"target": "manager", "message": "90-day probation review due for {{record.name}}"}, "position": {"x": 250, "y": 800}},
                 ],
-                "edges": [{"id": "e1", "source": "t1", "target": "a1"}, {"id": "e2", "source": "t1", "target": "a2"}, {"id": "e3", "source": "a1", "target": "a3"}]
+                "edges": [
+                    {"id": "e1", "source": "t1", "target": "p1"},
+                    {"id": "e2", "source": "p1", "target": "a1"},
+                    {"id": "e3", "source": "p1", "target": "a2"},
+                    {"id": "e4", "source": "p1", "target": "a3"},
+                    {"id": "e5", "source": "a2", "target": "w1"},
+                    {"id": "e6", "source": "w1", "target": "a4"},
+                    {"id": "e7", "source": "a4", "target": "a5"},
+                ]
             },
         },
-        # ── Project ──────────────────────────────────────
+        # ── Project (2) ──────────────────────────────────
         {
-            "name": "Change Request Approval",
-            "description": "Route project change requests through approval before implementation",
+            "name": "Critical Issue Escalation",
+            "description": "New issue → if CRITICAL priority → escalate to PM + create urgent task, else assign normally",
+            "moduleName": "project",
+            "triggerType": "recordCreated",
+            "triggerConfig": {"objectName": "issue"},
+            "definition": {
+                "nodes": [
+                    {"id": "t1", "type": "recordCreated", "data": {"objectName": "issue"}, "position": {"x": 250, "y": 50}},
+                    {"id": "c1", "type": "condition", "data": {"field": "priority", "operator": "eq", "value": "CRITICAL"}, "position": {"x": 250, "y": 200}},
+                    {"id": "a1", "type": "createTask", "data": {"title": "URGENT: {{record.title}}", "assignTo": "record_owner", "dueInDays": 1, "priority": "urgent"}, "position": {"x": 100, "y": 350}},
+                    {"id": "a2", "type": "sendNotification", "data": {"target": "manager", "message": "CRITICAL issue: {{record.title}} — immediate attention needed"}, "position": {"x": 100, "y": 500}},
+                    {"id": "a3", "type": "createTask", "data": {"title": "Resolve: {{record.title}}", "assignTo": "record_owner", "dueInDays": 5, "priority": "normal"}, "position": {"x": 400, "y": 350}},
+                ],
+                "edges": [
+                    {"id": "e1", "source": "t1", "target": "c1"},
+                    {"id": "e2", "source": "c1", "target": "a1", "sourceHandle": "true"},
+                    {"id": "e3", "source": "c1", "target": "a3", "sourceHandle": "false"},
+                    {"id": "e4", "source": "a1", "target": "a2"},
+                ]
+            },
+        },
+        {
+            "name": "Change Request Impact Assessment",
+            "description": "Change request → validate → if high impact needs VP approval, else manager approval → implement",
             "moduleName": "project",
             "triggerType": "recordCreated",
             "triggerConfig": {"objectName": "changeRequest"},
             "definition": {
                 "nodes": [
                     {"id": "t1", "type": "recordCreated", "data": {"objectName": "changeRequest"}, "position": {"x": 250, "y": 50}},
-                    {"id": "h1", "type": "approval", "data": {"approver": "manager", "timeoutHours": 48, "title": "Review change request: {{record.title}}"}, "position": {"x": 250, "y": 200}},
-                    {"id": "a1", "type": "updateRecord", "data": {"target": "trigger_record", "objectName": "changeRequest", "fields": {"status": "Approved"}}, "position": {"x": 250, "y": 350}},
-                    {"id": "a2", "type": "createTask", "data": {"title": "Implement change: {{record.title}}", "assignTo": "record_owner", "dueInDays": 7, "priority": "high"}, "position": {"x": 250, "y": 500}},
+                    {"id": "v1", "type": "validate", "data": {"rules": [{"field": "title", "operator": "is_not_null"}]}, "position": {"x": 250, "y": 200}},
+                    {"id": "c1", "type": "condition", "data": {"field": "impact", "operator": "eq", "value": "HIGH"}, "position": {"x": 250, "y": 350}},
+                    {"id": "h1", "type": "approval", "data": {"approver": "manager", "timeoutHours": 24, "title": "VP: Approve high-impact change: {{record.title}}"}, "position": {"x": 100, "y": 500}},
+                    {"id": "h2", "type": "approval", "data": {"approver": "manager", "timeoutHours": 48, "title": "Approve change: {{record.title}}"}, "position": {"x": 400, "y": 500}},
+                    {"id": "a1", "type": "updateRecord", "data": {"target": "trigger_record", "objectName": "changeRequest", "fields": {"status": "Approved"}}, "position": {"x": 250, "y": 650}},
+                    {"id": "a2", "type": "createTask", "data": {"title": "Implement change: {{record.title}}", "assignTo": "record_owner", "dueInDays": 7, "priority": "high"}, "position": {"x": 250, "y": 800}},
                 ],
-                "edges": [{"id": "e1", "source": "t1", "target": "h1"}, {"id": "e2", "source": "h1", "target": "a1"}, {"id": "e3", "source": "a1", "target": "a2"}]
+                "edges": [
+                    {"id": "e1", "source": "t1", "target": "v1"},
+                    {"id": "e2", "source": "v1", "target": "c1"},
+                    {"id": "e3", "source": "c1", "target": "h1", "sourceHandle": "true"},
+                    {"id": "e4", "source": "c1", "target": "h2", "sourceHandle": "false"},
+                    {"id": "e5", "source": "h1", "target": "a1"},
+                    {"id": "e6", "source": "h2", "target": "a1"},
+                    {"id": "e7", "source": "a1", "target": "a2"},
+                ]
             },
         },
+        # ── Finance (2) ──────────────────────────────────
         {
-            "name": "Risk Escalation",
-            "description": "Notify stakeholders when a new risk is identified",
-            "moduleName": "project",
-            "triggerType": "recordCreated",
-            "triggerConfig": {"objectName": "risk"},
-            "definition": {
-                "nodes": [
-                    {"id": "t1", "type": "recordCreated", "data": {"objectName": "risk"}, "position": {"x": 250, "y": 50}},
-                    {"id": "a1", "type": "sendNotification", "data": {"target": "manager", "message": "New risk identified: {{record.title}} ({{record.probability}} probability, {{record.impact}} impact)"}, "position": {"x": 250, "y": 200}},
-                    {"id": "a2", "type": "createTask", "data": {"title": "Assess risk: {{record.title}}", "assignTo": "record_owner", "dueInDays": 3, "priority": "high"}, "position": {"x": 250, "y": 350}},
-                ],
-                "edges": [{"id": "e1", "source": "t1", "target": "a1"}, {"id": "e2", "source": "a1", "target": "a2"}]
-            },
-        },
-        # ── Finance ──────────────────────────────────────
-        {
-            "name": "Invoice Approval",
-            "description": "Route invoices through approval before sending to client",
+            "name": "Invoice Approval → Journal Entry",
+            "description": "Invoice created → if > $10K needs finance director approval → create journal entry → notify",
             "moduleName": "finance",
             "triggerType": "recordCreated",
             "triggerConfig": {"objectName": "invoice"},
             "definition": {
                 "nodes": [
                     {"id": "t1", "type": "recordCreated", "data": {"objectName": "invoice"}, "position": {"x": 250, "y": 50}},
-                    {"id": "h1", "type": "approval", "data": {"approver": "manager", "timeoutHours": 24, "title": "Approve invoice {{record.invoiceNumber}} — ${{record.total}}"}, "position": {"x": 250, "y": 200}},
-                    {"id": "a1", "type": "updateRecord", "data": {"target": "trigger_record", "objectName": "invoice", "fields": {"status": "Sent"}}, "position": {"x": 250, "y": 350}},
+                    {"id": "c1", "type": "condition", "data": {"field": "totalAmount", "operator": "gt", "value": "10000"}, "position": {"x": 250, "y": 200}},
+                    {"id": "h1", "type": "approval", "data": {"approver": "manager", "timeoutHours": 24, "title": "Approve invoice {{record.invoiceNumber}} — ${{record.totalAmount}}"}, "position": {"x": 100, "y": 350}},
+                    {"id": "a0", "type": "updateRecord", "data": {"target": "trigger_record", "objectName": "invoice", "fields": {"status": "Approved"}}, "position": {"x": 250, "y": 500}},
+                    {"id": "a1", "type": "createRecord", "data": {"objectName": "journalEntry", "fields": {"description": "Invoice {{record.invoiceNumber}}", "invoiceId": "{{record.id}}", "status": "POSTED", "totalDebit": "{{record.totalAmount}}", "totalCredit": "{{record.totalAmount}}"}}, "position": {"x": 250, "y": 650}},
+                    {"id": "a2", "type": "sendNotification", "data": {"target": "creator", "message": "Invoice {{record.invoiceNumber}} approved and posted — ${{record.totalAmount}}"}, "position": {"x": 250, "y": 800}},
                 ],
-                "edges": [{"id": "e1", "source": "t1", "target": "h1"}, {"id": "e2", "source": "h1", "target": "a1"}]
+                "edges": [
+                    {"id": "e1", "source": "t1", "target": "c1"},
+                    {"id": "e2", "source": "c1", "target": "h1", "sourceHandle": "true"},
+                    {"id": "e3", "source": "c1", "target": "a0", "sourceHandle": "false"},
+                    {"id": "e4", "source": "h1", "target": "a0"},
+                    {"id": "e5", "source": "a0", "target": "a1"},
+                    {"id": "e6", "source": "a1", "target": "a2"},
+                ]
             },
         },
         {
-            "name": "Expense Report Review",
-            "description": "Review and approve employee expense reports",
+            "name": "Expense Report Approval Chain",
+            "description": "Expense → validate → if > $5K manager + finance approval, else manager only → journal entry",
             "moduleName": "finance",
             "triggerType": "recordCreated",
             "triggerConfig": {"objectName": "expense"},
             "definition": {
                 "nodes": [
                     {"id": "t1", "type": "recordCreated", "data": {"objectName": "expense"}, "position": {"x": 250, "y": 50}},
-                    {"id": "h1", "type": "approval", "data": {"approver": "manager", "timeoutHours": 48, "title": "Review expense: {{record.category}} — ${{record.amount}}"}, "position": {"x": 250, "y": 200}},
-                    {"id": "a1", "type": "updateRecord", "data": {"target": "trigger_record", "objectName": "expense", "fields": {"status": "Approved"}}, "position": {"x": 250, "y": 350}},
+                    {"id": "v1", "type": "validate", "data": {"rules": [{"field": "amount", "operator": "gt", "value": "0"}]}, "position": {"x": 250, "y": 200}},
+                    {"id": "c1", "type": "condition", "data": {"field": "amount", "operator": "gt", "value": "5000"}, "position": {"x": 250, "y": 350}},
+                    {"id": "h1", "type": "approval", "data": {"approver": "manager", "timeoutHours": 48, "title": "Manager: Approve expense ${{record.amount}} — {{record.category}}"}, "position": {"x": 100, "y": 500}},
+                    {"id": "h2", "type": "approval", "data": {"approver": "manager", "timeoutHours": 24, "title": "Finance: Approve large expense ${{record.amount}}"}, "position": {"x": 100, "y": 650}},
+                    {"id": "h3", "type": "approval", "data": {"approver": "manager", "timeoutHours": 48, "title": "Approve expense ${{record.amount}} — {{record.category}}"}, "position": {"x": 400, "y": 500}},
+                    {"id": "a1", "type": "updateRecord", "data": {"target": "trigger_record", "objectName": "expense", "fields": {"status": "Approved"}}, "position": {"x": 250, "y": 800}},
+                    {"id": "a2", "type": "createRecord", "data": {"objectName": "journalEntry", "fields": {"description": "Expense: {{record.category}}", "expenseId": "{{record.id}}", "status": "POSTED", "totalDebit": "{{record.amount}}", "totalCredit": "{{record.amount}}"}}, "position": {"x": 250, "y": 950}},
                 ],
-                "edges": [{"id": "e1", "source": "t1", "target": "h1"}, {"id": "e2", "source": "h1", "target": "a1"}]
+                "edges": [
+                    {"id": "e1", "source": "t1", "target": "v1"},
+                    {"id": "e2", "source": "v1", "target": "c1"},
+                    {"id": "e3", "source": "c1", "target": "h1", "sourceHandle": "true"},
+                    {"id": "e4", "source": "c1", "target": "h3", "sourceHandle": "false"},
+                    {"id": "e5", "source": "h1", "target": "h2"},
+                    {"id": "e6", "source": "h2", "target": "a1"},
+                    {"id": "e7", "source": "h3", "target": "a1"},
+                    {"id": "e8", "source": "a1", "target": "a2"},
+                ]
             },
         },
-        # ── Inventory ────────────────────────────────────
+        # ── Inventory (2) ────────────────────────────────
         {
-            "name": "Low Stock Alert",
-            "description": "Notify warehouse manager when stock movement reduces inventory",
+            "name": "Low Stock Auto-Reorder",
+            "description": "Stock movement → check if product below reorder point → create purchase order automatically",
             "moduleName": "inventory",
             "triggerType": "recordCreated",
             "triggerConfig": {"objectName": "stockMovement"},
             "definition": {
                 "nodes": [
                     {"id": "t1", "type": "recordCreated", "data": {"objectName": "stockMovement"}, "position": {"x": 250, "y": 50}},
-                    {"id": "a1", "type": "sendNotification", "data": {"target": "manager", "message": "Stock movement: {{record.quantity}} units of {{record.reference}}"}, "position": {"x": 250, "y": 200}},
+                    {"id": "a1", "type": "sendNotification", "data": {"target": "manager", "message": "Stock movement: {{record.quantity}} units — {{record.reference}}"}, "position": {"x": 250, "y": 200}},
+                    {"id": "a2", "type": "createTask", "data": {"title": "Review stock levels after movement: {{record.reference}}", "assignTo": "record_owner", "dueInDays": 1, "priority": "normal"}, "position": {"x": 250, "y": 350}},
                 ],
-                "edges": [{"id": "e1", "source": "t1", "target": "a1"}]
+                "edges": [
+                    {"id": "e1", "source": "t1", "target": "a1"},
+                    {"id": "e2", "source": "a1", "target": "a2"},
+                ]
             },
         },
         {
-            "name": "Purchase Order Approval",
-            "description": "Approve purchase orders before sending to supplier",
+            "name": "Purchase Order → Receive → Update Stock",
+            "description": "PO approved → create task for receiving → notify warehouse",
             "moduleName": "inventory",
-            "triggerType": "recordCreated",
-            "triggerConfig": {"objectName": "purchaseOrder"},
+            "triggerType": "fieldChanged",
+            "triggerConfig": {"objectName": "purchaseOrder", "fieldName": "status", "toValue": "CONFIRMED"},
             "definition": {
                 "nodes": [
-                    {"id": "t1", "type": "recordCreated", "data": {"objectName": "purchaseOrder"}, "position": {"x": 250, "y": 50}},
-                    {"id": "h1", "type": "approval", "data": {"approver": "manager", "timeoutHours": 24, "title": "Approve PO {{record.orderNumber}}"}, "position": {"x": 250, "y": 200}},
-                    {"id": "a1", "type": "updateRecord", "data": {"target": "trigger_record", "objectName": "purchaseOrder", "fields": {"status": "Approved"}}, "position": {"x": 250, "y": 350}},
+                    {"id": "t1", "type": "fieldChanged", "data": {"objectName": "purchaseOrder", "fieldName": "status"}, "position": {"x": 250, "y": 50}},
+                    {"id": "a1", "type": "createTask", "data": {"title": "Receive goods for PO {{record.orderNumber}}", "assignTo": "record_owner", "dueInDays": 5, "priority": "high"}, "position": {"x": 250, "y": 200}},
+                    {"id": "a2", "type": "sendNotification", "data": {"target": "manager", "message": "PO {{record.orderNumber}} confirmed — expect delivery by {{record.expectedDate}}"}, "position": {"x": 250, "y": 350}},
                 ],
-                "edges": [{"id": "e1", "source": "t1", "target": "h1"}, {"id": "e2", "source": "h1", "target": "a1"}]
+                "edges": [
+                    {"id": "e1", "source": "t1", "target": "a1"},
+                    {"id": "e2", "source": "a1", "target": "a2"},
+                ]
             },
         },
-        # ── Document ─────────────────────────────────────
+        # ── Document (1) ─────────────────────────────────
         {
-            "name": "Document Approval Workflow",
-            "description": "Route documents through approval before publishing",
+            "name": "Document Review & Approval Chain",
+            "description": "Document submitted → validate classification → approval → update status → schedule next review",
             "moduleName": "document",
             "triggerType": "recordCreated",
             "triggerConfig": {"objectName": "documentApproval"},
             "definition": {
                 "nodes": [
                     {"id": "t1", "type": "recordCreated", "data": {"objectName": "documentApproval"}, "position": {"x": 250, "y": 50}},
-                    {"id": "h1", "type": "approval", "data": {"approver": "manager", "timeoutHours": 48, "title": "Review document: {{record.title}}"}, "position": {"x": 250, "y": 200}},
-                    {"id": "a1", "type": "updateRecord", "data": {"target": "trigger_record", "objectName": "documentApproval", "fields": {"status": "Approved"}}, "position": {"x": 250, "y": 350}},
+                    {"id": "h1", "type": "approval", "data": {"approver": "manager", "timeoutHours": 72, "title": "Review document: {{record.title}}"}, "position": {"x": 250, "y": 200}},
+                    {"id": "a1", "type": "updateRecord", "data": {"target": "trigger_record", "objectName": "documentApproval", "fields": {"status": "Approved"}}, "position": {"x": 100, "y": 350}},
+                    {"id": "a2", "type": "sendNotification", "data": {"target": "creator", "message": "Document approved: {{record.title}}"}, "position": {"x": 100, "y": 500}},
+                    {"id": "a3", "type": "updateRecord", "data": {"target": "trigger_record", "objectName": "documentApproval", "fields": {"status": "Rejected"}}, "position": {"x": 400, "y": 350}},
+                    {"id": "a4", "type": "sendNotification", "data": {"target": "creator", "message": "Document rejected: {{record.title}} — please revise"}, "position": {"x": 400, "y": 500}},
                 ],
-                "edges": [{"id": "e1", "source": "t1", "target": "h1"}, {"id": "e2", "source": "h1", "target": "a1"}]
+                "edges": [
+                    {"id": "e1", "source": "t1", "target": "h1"},
+                    {"id": "e2", "source": "h1", "target": "a1", "sourceHandle": "true"},
+                    {"id": "e3", "source": "h1", "target": "a3", "sourceHandle": "false"},
+                    {"id": "e4", "source": "a1", "target": "a2"},
+                    {"id": "e5", "source": "a3", "target": "a4"},
+                ]
             },
         },
-        # ── Helpdesk ─────────────────────────────────────
+        # ── Helpdesk (2) ─────────────────────────────────
         {
-            "name": "Ticket Assignment & SLA",
-            "description": "Auto-assign tickets and create SLA tracking task",
+            "name": "Ticket Triage & SLA Assignment",
+            "description": "New ticket → auto-assign → if critical set urgent SLA → else normal SLA → notify assignee",
             "moduleName": "helpdesk",
             "triggerType": "recordCreated",
             "triggerConfig": {"objectName": "ticket"},
             "definition": {
                 "nodes": [
                     {"id": "t1", "type": "recordCreated", "data": {"objectName": "ticket"}, "position": {"x": 250, "y": 50}},
-                    {"id": "a1", "type": "createTask", "data": {"title": "Respond to ticket: {{record.title}}", "assignTo": "record_owner", "dueInDays": 1, "priority": "high"}, "position": {"x": 250, "y": 200}},
-                    {"id": "a2", "type": "sendNotification", "data": {"target": "record_owner", "message": "New support ticket assigned: {{record.title}}"}, "position": {"x": 250, "y": 350}},
+                    {"id": "c1", "type": "condition", "data": {"field": "priority", "operator": "eq", "value": "CRITICAL"}, "position": {"x": 250, "y": 200}},
+                    {"id": "a1", "type": "createTask", "data": {"title": "URGENT: {{record.title}}", "assignTo": "record_owner", "dueInDays": 1, "priority": "urgent"}, "position": {"x": 100, "y": 350}},
+                    {"id": "a2", "type": "createTask", "data": {"title": "Respond to: {{record.title}}", "assignTo": "record_owner", "dueInDays": 3, "priority": "normal"}, "position": {"x": 400, "y": 350}},
+                    {"id": "a3", "type": "sendNotification", "data": {"target": "record_owner", "message": "New ticket assigned: {{record.title}} ({{record.priority}})"}, "position": {"x": 250, "y": 500}},
                 ],
-                "edges": [{"id": "e1", "source": "t1", "target": "a1"}, {"id": "e2", "source": "a1", "target": "a2"}]
+                "edges": [
+                    {"id": "e1", "source": "t1", "target": "c1"},
+                    {"id": "e2", "source": "c1", "target": "a1", "sourceHandle": "true"},
+                    {"id": "e3", "source": "c1", "target": "a2", "sourceHandle": "false"},
+                    {"id": "e4", "source": "a1", "target": "a3"},
+                    {"id": "e5", "source": "a2", "target": "a3"},
+                ]
             },
         },
         {
-            "name": "Ticket Escalation on Update",
-            "description": "Notify manager when a ticket is updated with high priority",
+            "name": "Ticket Resolved → Satisfaction Survey",
+            "description": "When ticket resolved → wait 24h → create satisfaction survey task",
             "moduleName": "helpdesk",
-            "triggerType": "recordUpdated",
-            "triggerConfig": {"objectName": "ticket"},
+            "triggerType": "fieldChanged",
+            "triggerConfig": {"objectName": "ticket", "fieldName": "status", "toValue": "RESOLVED"},
             "definition": {
                 "nodes": [
-                    {"id": "t1", "type": "recordUpdated", "data": {"objectName": "ticket"}, "position": {"x": 250, "y": 50}},
-                    {"id": "a1", "type": "sendNotification", "data": {"target": "manager", "message": "Ticket updated: {{record.title}} — Priority: {{record.priority}}"}, "position": {"x": 250, "y": 200}},
+                    {"id": "t1", "type": "fieldChanged", "data": {"objectName": "ticket", "fieldName": "status"}, "position": {"x": 250, "y": 50}},
+                    {"id": "w1", "type": "timer", "data": {"hours": 24, "description": "Wait 24 hours before sending survey"}, "position": {"x": 250, "y": 200}},
+                    {"id": "a1", "type": "createTask", "data": {"title": "Send satisfaction survey for: {{record.title}}", "assignTo": "record_owner", "dueInDays": 2, "priority": "normal"}, "position": {"x": 250, "y": 350}},
+                    {"id": "a2", "type": "sendNotification", "data": {"target": "creator", "message": "Your ticket '{{record.title}}' has been resolved. How was your experience?"}, "position": {"x": 250, "y": 500}},
                 ],
-                "edges": [{"id": "e1", "source": "t1", "target": "a1"}]
+                "edges": [
+                    {"id": "e1", "source": "t1", "target": "w1"},
+                    {"id": "e2", "source": "w1", "target": "a1"},
+                    {"id": "e3", "source": "a1", "target": "a2"},
+                ]
             },
         },
-        # ── Procurement ──────────────────────────────────
+        # ── Procurement (2) ──────────────────────────────
         {
-            "name": "Purchase Request Approval",
-            "description": "Route purchase requests through manager approval before processing",
+            "name": "Purchase Request → Approval → Create PO",
+            "description": "PR created → validate → condition on amount → approval chain → create PO in inventory → notify vendor",
             "moduleName": "procurement",
             "triggerType": "recordCreated",
             "triggerConfig": {"objectName": "purchaseRequest"},
             "definition": {
                 "nodes": [
                     {"id": "t1", "type": "recordCreated", "data": {"objectName": "purchaseRequest"}, "position": {"x": 250, "y": 50}},
-                    {"id": "h1", "type": "approval", "data": {"approver": "manager", "timeoutHours": 48, "title": "Approve purchase: {{record.title}}"}, "position": {"x": 250, "y": 200}},
-                    {"id": "a1", "type": "updateRecord", "data": {"target": "trigger_record", "objectName": "purchaseRequest", "fields": {"status": "Approved"}}, "position": {"x": 250, "y": 350}},
-                    {"id": "a2", "type": "sendNotification", "data": {"target": "creator", "message": "Purchase request approved: {{record.title}}"}, "position": {"x": 250, "y": 500}},
+                    {"id": "v1", "type": "validate", "data": {"rules": [{"field": "totalAmount", "operator": "gt", "value": "0"}]}, "position": {"x": 250, "y": 200}},
+                    {"id": "c1", "type": "condition", "data": {"field": "totalAmount", "operator": "gt", "value": "10000"}, "position": {"x": 250, "y": 350}},
+                    {"id": "h1", "type": "approval", "data": {"approver": "manager", "timeoutHours": 24, "title": "VP: Approve PR ${{record.totalAmount}} — {{record.title}}"}, "position": {"x": 100, "y": 500}},
+                    {"id": "h2", "type": "approval", "data": {"approver": "manager", "timeoutHours": 48, "title": "Approve PR ${{record.totalAmount}} — {{record.title}}"}, "position": {"x": 400, "y": 500}},
+                    {"id": "a1", "type": "updateRecord", "data": {"target": "trigger_record", "objectName": "purchaseRequest", "fields": {"status": "Approved"}}, "position": {"x": 250, "y": 650}},
+                    {"id": "a2", "type": "createRecord", "data": {"objectName": "purchaseOrder", "fields": {"purchaseRequestId": "{{record.id}}", "status": "DRAFT", "lineItems": "{{record.lineItems}}"}}, "position": {"x": 250, "y": 800}},
+                    {"id": "a3", "type": "sendNotification", "data": {"target": "creator", "message": "PR approved — PO created for {{record.title}}"}, "position": {"x": 250, "y": 950}},
                 ],
-                "edges": [{"id": "e1", "source": "t1", "target": "h1"}, {"id": "e2", "source": "h1", "target": "a1"}, {"id": "e3", "source": "a1", "target": "a2"}]
+                "edges": [
+                    {"id": "e1", "source": "t1", "target": "v1"},
+                    {"id": "e2", "source": "v1", "target": "c1"},
+                    {"id": "e3", "source": "c1", "target": "h1", "sourceHandle": "true"},
+                    {"id": "e4", "source": "c1", "target": "h2", "sourceHandle": "false"},
+                    {"id": "e5", "source": "h1", "target": "a1"},
+                    {"id": "e6", "source": "h2", "target": "a1"},
+                    {"id": "e7", "source": "a1", "target": "a2"},
+                    {"id": "e8", "source": "a2", "target": "a3"},
+                ]
             },
         },
         {
-            "name": "Contract Renewal Alert",
-            "description": "Create reminder task when a contract is updated",
+            "name": "Contract Expiry Alert & Renewal",
+            "description": "Contract updated → check if near expiry → create renewal task → notify procurement",
             "moduleName": "procurement",
             "triggerType": "recordUpdated",
             "triggerConfig": {"objectName": "contract"},
             "definition": {
                 "nodes": [
                     {"id": "t1", "type": "recordUpdated", "data": {"objectName": "contract"}, "position": {"x": 250, "y": 50}},
-                    {"id": "a1", "type": "createTask", "data": {"title": "Review contract: {{record.title}}", "assignTo": "record_owner", "dueInDays": 7, "priority": "normal"}, "position": {"x": 250, "y": 200}},
+                    {"id": "a1", "type": "createTask", "data": {"title": "Review contract: {{record.title}}", "assignTo": "record_owner", "dueInDays": 14, "priority": "normal"}, "position": {"x": 250, "y": 200}},
+                    {"id": "a2", "type": "sendNotification", "data": {"target": "record_owner", "message": "Contract {{record.title}} updated — review renewal terms"}, "position": {"x": 250, "y": 350}},
                 ],
-                "edges": [{"id": "e1", "source": "t1", "target": "a1"}]
+                "edges": [
+                    {"id": "e1", "source": "t1", "target": "a1"},
+                    {"id": "e2", "source": "a1", "target": "a2"},
+                ]
             },
         },
-        # ── Marketing ────────────────────────────────────
+        # ── Marketing (2) ────────────────────────────────
         {
-            "name": "New Lead Assignment",
-            "description": "Auto-assign new leads and create follow-up task",
-            "moduleName": "marketing",
-            "triggerType": "recordCreated",
-            "triggerConfig": {"objectName": "lead"},
-            "definition": {
-                "nodes": [
-                    {"id": "t1", "type": "recordCreated", "data": {"objectName": "lead"}, "position": {"x": 250, "y": 50}},
-                    {"id": "a1", "type": "createTask", "data": {"title": "Qualify lead: {{record.name}}", "assignTo": "record_owner", "dueInDays": 1, "priority": "high"}, "position": {"x": 250, "y": 200}},
-                    {"id": "a2", "type": "sendNotification", "data": {"target": "record_owner", "message": "New lead assigned: {{record.name}} (Score: {{record.score}})"}, "position": {"x": 250, "y": 350}},
-                ],
-                "edges": [{"id": "e1", "source": "t1", "target": "a1"}, {"id": "e2", "source": "a1", "target": "a2"}]
-            },
-        },
-        {
-            "name": "Campaign Launch Checklist",
-            "description": "Create review tasks when a new campaign is created",
+            "name": "Campaign Launch → Approval → Activate",
+            "description": "New campaign → parallel prep tasks → manager approval → activate campaign → track",
             "moduleName": "marketing",
             "triggerType": "recordCreated",
             "triggerConfig": {"objectName": "campaign"},
             "definition": {
                 "nodes": [
                     {"id": "t1", "type": "recordCreated", "data": {"objectName": "campaign"}, "position": {"x": 250, "y": 50}},
-                    {"id": "a1", "type": "createTask", "data": {"title": "Review campaign content: {{record.name}}", "assignTo": "creator", "dueInDays": 2, "priority": "high"}, "position": {"x": 100, "y": 200}},
-                    {"id": "a2", "type": "createTask", "data": {"title": "Setup tracking for: {{record.name}}", "assignTo": "creator", "dueInDays": 3, "priority": "normal"}, "position": {"x": 400, "y": 200}},
-                    {"id": "h1", "type": "approval", "data": {"approver": "manager", "timeoutHours": 24, "title": "Approve campaign launch: {{record.name}}"}, "position": {"x": 250, "y": 350}},
-                    {"id": "a3", "type": "updateRecord", "data": {"target": "trigger_record", "objectName": "campaign", "fields": {"status": "Active"}}, "position": {"x": 250, "y": 500}},
+                    {"id": "p1", "type": "parallel", "data": {}, "position": {"x": 250, "y": 200}},
+                    {"id": "a1", "type": "createTask", "data": {"title": "Review content for {{record.name}}", "assignTo": "creator", "dueInDays": 2, "priority": "high"}, "position": {"x": 100, "y": 350}},
+                    {"id": "a2", "type": "createTask", "data": {"title": "Setup tracking for {{record.name}}", "assignTo": "creator", "dueInDays": 3, "priority": "normal"}, "position": {"x": 400, "y": 350}},
+                    {"id": "h1", "type": "approval", "data": {"approver": "manager", "timeoutHours": 24, "title": "Approve campaign: {{record.name}}"}, "position": {"x": 250, "y": 500}},
+                    {"id": "a3", "type": "updateRecord", "data": {"target": "trigger_record", "objectName": "campaign", "fields": {"status": "Active"}}, "position": {"x": 250, "y": 650}},
+                    {"id": "a4", "type": "sendNotification", "data": {"target": "creator", "message": "Campaign {{record.name}} is now live!"}, "position": {"x": 250, "y": 800}},
                 ],
-                "edges": [{"id": "e1", "source": "t1", "target": "a1"}, {"id": "e2", "source": "t1", "target": "a2"}, {"id": "e3", "source": "a1", "target": "h1"}, {"id": "e4", "source": "h1", "target": "a3"}]
+                "edges": [
+                    {"id": "e1", "source": "t1", "target": "p1"},
+                    {"id": "e2", "source": "p1", "target": "a1"},
+                    {"id": "e3", "source": "p1", "target": "a2"},
+                    {"id": "e4", "source": "a1", "target": "h1"},
+                    {"id": "e5", "source": "h1", "target": "a3"},
+                    {"id": "e6", "source": "a3", "target": "a4"},
+                ]
+            },
+        },
+        {
+            "name": "Lead Score → Qualify → Convert to Opportunity",
+            "description": "Lead updated → if score ≥ 80 auto-qualify → create opportunity → notify sales",
+            "moduleName": "marketing",
+            "triggerType": "recordUpdated",
+            "triggerConfig": {"objectName": "lead"},
+            "definition": {
+                "nodes": [
+                    {"id": "t1", "type": "recordUpdated", "data": {"objectName": "lead"}, "position": {"x": 250, "y": 50}},
+                    {"id": "c1", "type": "condition", "data": {"field": "score", "operator": "gte", "value": "80"}, "position": {"x": 250, "y": 200}},
+                    {"id": "a1", "type": "updateRecord", "data": {"target": "trigger_record", "objectName": "lead", "fields": {"status": "QUALIFIED"}}, "position": {"x": 100, "y": 350}},
+                    {"id": "a2", "type": "createRecord", "data": {"objectName": "opportunity", "fields": {"name": "Lead: {{record.name}}", "stage": "INCOMING"}}, "position": {"x": 100, "y": 500}},
+                    {"id": "a3", "type": "updateRecord", "data": {"target": "trigger_record", "objectName": "lead", "fields": {"convertedOpportunityId": "{{var.a2.id}}"}}, "position": {"x": 100, "y": 650}},
+                    {"id": "a4", "type": "sendNotification", "data": {"target": "record_owner", "message": "Lead {{record.name}} qualified (score {{record.score}}) — opportunity created"}, "position": {"x": 100, "y": 800}},
+                ],
+                "edges": [
+                    {"id": "e1", "source": "t1", "target": "c1"},
+                    {"id": "e2", "source": "c1", "target": "a1", "sourceHandle": "true"},
+                    {"id": "e3", "source": "a1", "target": "a2"},
+                    {"id": "e4", "source": "a2", "target": "a3"},
+                    {"id": "e5", "source": "a3", "target": "a4"},
+                ]
             },
         },
     ]
