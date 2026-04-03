@@ -22,7 +22,12 @@
         {"name": "description", "label": "Description", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
         {"name": "companyId", "label": "Company", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
         {"name": "createdBy", "label": "Created By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
-        {"name": "modifiedBy", "label": "Modified By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false}
+        {"name": "modifiedBy", "label": "Modified By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "channel", "label": "Channel", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["EMAIL", "SOCIAL", "ADS", "CONTENT", "EVENT", "WEBINAR", "DIRECT_MAIL"]}},
+        {"name": "targetAudienceSize", "label": "Target Audience Size", "type": "INTEGER", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "actualSpend", "label": "Actual Spend", "type": "CURRENCY", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "leadsGenerated", "label": "Leads Generated", "type": "INTEGER", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "roi", "label": "ROI %", "type": "PERCENT", "isNullable": true, "isUnique": false, "isSystem": false}
       ]
     },
     {
@@ -44,7 +49,12 @@
         {"name": "assignedTo", "label": "Assigned To", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
         {"name": "classification", "label": "Classification", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["PUBLIC", "INTERNAL", "CONFIDENTIAL", "RESTRICTED"]}},
         {"name": "createdBy", "label": "Created By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
-        {"name": "modifiedBy", "label": "Modified By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false}
+        {"name": "modifiedBy", "label": "Modified By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "companyName", "label": "Company Name", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "industry", "label": "Industry", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "budget", "label": "Budget", "type": "CURRENCY", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "convertedOpportunityId", "label": "Converted Opportunity", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "lastActivityAt", "label": "Last Activity", "type": "DATE_TIME", "isNullable": true, "isUnique": false, "isSystem": false}
       ]
     },
     {
@@ -96,9 +106,31 @@
         {"name": "createdBy", "label": "Created By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
         {"name": "modifiedBy", "label": "Modified By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false}
       ]
+    },
+    {
+      "nameSingular": "leadActivity",
+      "namePlural": "leadActivities",
+      "labelSingular": "Lead Activity",
+      "labelPlural": "Lead Activities",
+      "description": "Marketing engagement activity on a lead",
+      "icon": "IconActivity",
+      "isSearchable": false,
+      "fields": [
+        {"name": "leadId", "label": "Lead", "type": "RELATION", "isNullable": false, "isUnique": false, "isSystem": false},
+        {"name": "activityType", "label": "Activity Type", "type": "SELECT", "isNullable": false, "isUnique": false, "isSystem": false, "options": {"values": ["EMAIL_OPEN", "EMAIL_CLICK", "FORM_SUBMIT", "PAGE_VIEW", "WEBINAR_ATTEND", "DOWNLOAD", "SOCIAL_ENGAGE"]}},
+        {"name": "source", "label": "Source", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "details", "label": "Details", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "score", "label": "Score Impact", "type": "INTEGER", "isNullable": true, "isUnique": false, "isSystem": false}
+      ]
     }
   ],
   "relations": [
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "leadActivity",
+      "sourceField": "leadId",
+      "targetObject": "lead"
+    },
     {
       "type": "MANY_TO_ONE",
       "sourceObject": "lead",

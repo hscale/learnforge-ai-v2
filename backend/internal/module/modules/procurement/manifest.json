@@ -24,7 +24,11 @@
         {"name": "projectId", "label": "Project", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
         {"name": "classification", "label": "Classification", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["PUBLIC", "INTERNAL", "CONFIDENTIAL", "RESTRICTED"]}},
         {"name": "createdBy", "label": "Created By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
-        {"name": "modifiedBy", "label": "Modified By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false}
+        {"name": "modifiedBy", "label": "Modified By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "lineItems", "label": "Line Items", "type": "JSON", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "totalAmount", "label": "Total Amount", "type": "CURRENCY", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "budgetCode", "label": "Budget Code", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "urgency", "label": "Urgency", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["LOW", "NORMAL", "HIGH", "CRITICAL"]}}
       ]
     },
     {
@@ -40,10 +44,15 @@
         {"name": "contactName", "label": "Contact Name", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
         {"name": "contactEmail", "label": "Contact Email", "type": "EMAIL", "isNullable": true, "isUnique": false, "isSystem": false},
         {"name": "contactPhone", "label": "Contact Phone", "type": "PHONE", "isNullable": true, "isUnique": false, "isSystem": false},
-        {"name": "category", "label": "Category", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "category", "label": "Category", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["GOODS", "SERVICES", "RAW_MATERIALS", "EQUIPMENT", "IT", "CONSULTING"]}},
         {"name": "rating", "label": "Rating", "type": "RATING", "isNullable": true, "isUnique": false, "isSystem": false},
         {"name": "status", "label": "Status", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["ACTIVE", "INACTIVE", "BLACKLISTED"]}},
         {"name": "address", "label": "Address", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "taxId", "label": "Tax ID", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "bankAccount", "label": "Bank Account", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "website", "label": "Website", "type": "LINK", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "onTimeDeliveryRate", "label": "On-Time Delivery %", "type": "PERCENT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "qualityScore", "label": "Quality Score", "type": "RATING", "isNullable": true, "isUnique": false, "isSystem": false},
         {"name": "createdBy", "label": "Created By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
         {"name": "modifiedBy", "label": "Modified By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false}
       ]
@@ -66,6 +75,10 @@
         {"name": "autoRenew", "label": "Auto Renew", "type": "BOOLEAN", "isNullable": true, "isUnique": false, "isSystem": false},
         {"name": "description", "label": "Description", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
         {"name": "classification", "label": "Classification", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["PUBLIC", "INTERNAL", "CONFIDENTIAL", "RESTRICTED"]}},
+        {"name": "totalValue", "label": "Total Value", "type": "CURRENCY", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "paymentSchedule", "label": "Payment Schedule", "type": "JSON", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "renewalDate", "label": "Renewal Date", "type": "DATE_TIME", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "signedDate", "label": "Signed Date", "type": "DATE_TIME", "isNullable": true, "isUnique": false, "isSystem": false},
         {"name": "createdBy", "label": "Created By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
         {"name": "modifiedBy", "label": "Modified By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false}
       ]

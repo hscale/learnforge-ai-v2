@@ -24,7 +24,15 @@
         {"name": "description", "label": "Description", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
         {"name": "classification", "label": "Classification", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["PUBLIC", "INTERNAL", "CONFIDENTIAL", "RESTRICTED"]}},
         {"name": "createdBy", "label": "Created By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
-        {"name": "modifiedBy", "label": "Modified By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false}
+        {"name": "modifiedBy", "label": "Modified By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "lineItems", "label": "Line Items", "type": "JSON", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "subtotal", "label": "Subtotal", "type": "CURRENCY", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "taxRate", "label": "Tax Rate", "type": "PERCENT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "paidAmount", "label": "Paid Amount", "type": "CURRENCY", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "balanceDue", "label": "Balance Due", "type": "CURRENCY", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "paymentTerms", "label": "Payment Terms", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["NET_15", "NET_30", "NET_60", "NET_90", "DUE_ON_RECEIPT", "PREPAID"]}},
+        {"name": "quoteId", "label": "Quote", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "opportunityId", "label": "Opportunity", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false}
       ]
     },
     {
@@ -104,6 +112,27 @@
         {"name": "classification", "label": "Classification", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["PUBLIC", "INTERNAL", "CONFIDENTIAL", "RESTRICTED"]}},
         {"name": "createdBy", "label": "Created By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
         {"name": "modifiedBy", "label": "Modified By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false}
+      ]
+    },
+    {
+      "nameSingular": "journalEntry",
+      "namePlural": "journalEntries",
+      "labelSingular": "Journal Entry",
+      "labelPlural": "Journal Entries",
+      "description": "Accounting journal entry with debit/credit lines",
+      "icon": "IconReceipt",
+      "isSearchable": true,
+      "fields": [
+        {"name": "entryNumber", "label": "Entry #", "type": "TEXT", "isNullable": false, "isUnique": true, "isSystem": false},
+        {"name": "date", "label": "Date", "type": "DATE_TIME", "isNullable": false, "isUnique": false, "isSystem": false},
+        {"name": "description", "label": "Description", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "lines", "label": "Lines", "type": "JSON", "isNullable": false, "isUnique": false, "isSystem": false},
+        {"name": "totalDebit", "label": "Total Debit", "type": "CURRENCY", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "totalCredit", "label": "Total Credit", "type": "CURRENCY", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "status", "label": "Status", "type": "SELECT", "isNullable": false, "isUnique": false, "isSystem": false, "options": {"values": ["DRAFT", "POSTED", "REVERSED"]}},
+        {"name": "invoiceId", "label": "Invoice", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "expenseId", "label": "Expense", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "accountId", "label": "Account", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false}
       ]
     }
   ],

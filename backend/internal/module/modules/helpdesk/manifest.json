@@ -20,10 +20,14 @@
         {"name": "priority", "label": "Priority", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["LOW", "MEDIUM", "HIGH", "URGENT"]}},
         {"name": "status", "label": "Status", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["NEW", "OPEN", "IN_PROGRESS", "WAITING", "RESOLVED", "CLOSED"]}},
         {"name": "slaId", "label": "SLA", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
-        {"name": "category", "label": "Category", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "channel", "label": "Channel", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["EMAIL", "PHONE", "CHAT", "PORTAL", "SOCIAL"]}},
+        {"name": "category", "label": "Category", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["BUG", "FEATURE_REQUEST", "QUESTION", "BILLING", "ACCOUNT", "OTHER"]}},
         {"name": "companyId", "label": "Company", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
         {"name": "firstResponseTime", "label": "First Response Time", "type": "DATE_TIME", "isNullable": true, "isUnique": false, "isSystem": false, "defaultValue": "2000-01-01T00:00:00.000Z"},
         {"name": "classification", "label": "Classification", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["PUBLIC", "INTERNAL", "CONFIDENTIAL", "RESTRICTED"]}},
+        {"name": "resolvedAt", "label": "Resolved At", "type": "DATE_TIME", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "satisfactionRating", "label": "Satisfaction", "type": "RATING", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "firstResponseAt", "label": "First Response At", "type": "DATE_TIME", "isNullable": true, "isUnique": false, "isSystem": false},
         {"name": "createdBy", "label": "Created By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
         {"name": "modifiedBy", "label": "Modified By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false}
       ]
@@ -82,9 +86,31 @@
         {"name": "createdBy", "label": "Created By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
         {"name": "modifiedBy", "label": "Modified By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false}
       ]
+    },
+    {
+      "nameSingular": "ticketComment",
+      "namePlural": "ticketComments",
+      "labelSingular": "Ticket Comment",
+      "labelPlural": "Ticket Comments",
+      "description": "Comment or reply on a support ticket",
+      "icon": "IconMessage",
+      "isSearchable": false,
+      "fields": [
+        {"name": "ticketId", "label": "Ticket", "type": "RELATION", "isNullable": false, "isUnique": false, "isSystem": false},
+        {"name": "authorId", "label": "Author", "type": "UUID", "isNullable": false, "isUnique": false, "isSystem": false},
+        {"name": "body", "label": "Body", "type": "TEXT", "isNullable": false, "isUnique": false, "isSystem": false},
+        {"name": "isInternal", "label": "Internal Note", "type": "BOOLEAN", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "attachmentUrl", "label": "Attachment", "type": "LINK", "isNullable": true, "isUnique": false, "isSystem": false}
+      ]
     }
   ],
   "relations": [
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "ticketComment",
+      "sourceField": "ticketId",
+      "targetObject": "ticket"
+    },
     {
       "type": "MANY_TO_ONE",
       "sourceObject": "ticket",

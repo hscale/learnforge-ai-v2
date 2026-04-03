@@ -26,7 +26,15 @@
         {"name": "companyId", "label": "Company", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
         {"name": "classification", "label": "Classification", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["PUBLIC", "INTERNAL", "CONFIDENTIAL", "RESTRICTED"]}},
         {"name": "createdBy", "label": "Created By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
-        {"name": "modifiedBy", "label": "Modified By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false}
+        {"name": "modifiedBy", "label": "Modified By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "managerId", "label": "Manager", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "employmentType", "label": "Employment Type", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["FULL_TIME", "PART_TIME", "CONTRACT", "INTERN", "FREELANCE"]}},
+        {"name": "probationEndDate", "label": "Probation End Date", "type": "DATE_TIME", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "emergencyContactName", "label": "Emergency Contact", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "emergencyContactPhone", "label": "Emergency Phone", "type": "PHONE", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "skills", "label": "Skills", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "terminationDate", "label": "Termination Date", "type": "DATE_TIME", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "terminationReason", "label": "Termination Reason", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false}
       ]
     },
     {
@@ -102,6 +110,26 @@
         {"name": "classification", "label": "Classification", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["PUBLIC", "INTERNAL", "CONFIDENTIAL", "RESTRICTED"]}},
         {"name": "createdBy", "label": "Created By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
         {"name": "modifiedBy", "label": "Modified By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false}
+      ]
+    },
+    {
+      "nameSingular": "performanceReview",
+      "namePlural": "performanceReviews",
+      "labelSingular": "Performance Review",
+      "labelPlural": "Performance Reviews",
+      "description": "Employee performance evaluation",
+      "icon": "IconChartBar",
+      "isSearchable": true,
+      "fields": [
+        {"name": "employeeId", "label": "Employee", "type": "RELATION", "isNullable": false, "isUnique": false, "isSystem": false},
+        {"name": "reviewerId", "label": "Reviewer", "type": "RELATION", "isNullable": false, "isUnique": false, "isSystem": false},
+        {"name": "period", "label": "Review Period", "type": "TEXT", "isNullable": false, "isUnique": false, "isSystem": false},
+        {"name": "overallRating", "label": "Overall Rating", "type": "RATING", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "goals", "label": "Goals", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "achievements", "label": "Achievements", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "areasForImprovement", "label": "Areas for Improvement", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "comments", "label": "Comments", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "status", "label": "Status", "type": "SELECT", "isNullable": false, "isUnique": false, "isSystem": false, "options": {"values": ["DRAFT", "SUBMITTED", "ACKNOWLEDGED", "COMPLETED"]}}
       ]
     }
   ],

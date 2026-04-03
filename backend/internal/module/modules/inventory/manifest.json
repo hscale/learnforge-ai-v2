@@ -23,7 +23,14 @@
         {"name": "currentStock", "label": "Current Stock", "type": "INTEGER", "isNullable": true, "isUnique": false, "isSystem": false},
         {"name": "companyId", "label": "Company", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
         {"name": "createdBy", "label": "Created By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
-        {"name": "modifiedBy", "label": "Modified By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false}
+        {"name": "modifiedBy", "label": "Modified By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "costPrice", "label": "Cost Price", "type": "CURRENCY", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "reorderPoint", "label": "Reorder Point", "type": "INTEGER", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "safetyStock", "label": "Safety Stock", "type": "INTEGER", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "leadTimeDays", "label": "Lead Time (days)", "type": "INTEGER", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "barcode", "label": "Barcode", "type": "TEXT", "isNullable": true, "isUnique": true, "isSystem": false},
+        {"name": "weight", "label": "Weight (kg)", "type": "NUMBER", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "isActive", "label": "Active", "type": "BOOLEAN", "isNullable": true, "isUnique": false, "isSystem": false}
       ]
     },
     {
@@ -39,7 +46,9 @@
         {"name": "address", "label": "Address", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
         {"name": "capacity", "label": "Capacity", "type": "INTEGER", "isNullable": true, "isUnique": false, "isSystem": false},
         {"name": "managerId", "label": "Manager", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
-        {"name": "status", "label": "Status", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["ACTIVE", "INACTIVE"]}}
+        {"name": "status", "label": "Status", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["ACTIVE", "INACTIVE"]}},
+        {"name": "type", "label": "Type", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["MAIN", "DISTRIBUTION", "RETURNS", "COLD_STORAGE"]}},
+        {"name": "isActive", "label": "Active", "type": "BOOLEAN", "isNullable": true, "isUnique": false, "isSystem": false}
       ]
     },
     {
@@ -78,7 +87,12 @@
         {"name": "expectedDate", "label": "Expected Date", "type": "DATE_TIME", "isNullable": true, "isUnique": false, "isSystem": false},
         {"name": "description", "label": "Description", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
         {"name": "createdBy", "label": "Created By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
-        {"name": "modifiedBy", "label": "Modified By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false}
+        {"name": "modifiedBy", "label": "Modified By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "lineItems", "label": "Line Items", "type": "JSON", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "subtotal", "label": "Subtotal", "type": "CURRENCY", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "taxAmount", "label": "Tax Amount", "type": "CURRENCY", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "shippingCost", "label": "Shipping Cost", "type": "CURRENCY", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "purchaseRequestId", "label": "Purchase Request", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false}
       ]
     },
     {

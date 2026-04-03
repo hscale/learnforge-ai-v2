@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.9.0] - 2026-04-04 — Real Business Data Models
+
+### Added
+- CRM: Quote object (13 fields) with line items, cross-module links to Opportunity/Invoice
+- CRM: 6 new Person fields (source, phone, linkedIn, leadScore, lastContacted), 5 Company fields (industry, revenue, website), 4 Opportunity fields (quoteId, expectedRevenue, lostReason)
+- HRM: PerformanceReview object (9 fields), 8 new Employee fields (managerId, employmentType, emergencyContact, skills, termination)
+- Project: Issue object (8 fields), 3 new WorkPackage fields (estimatedHours, actualHours, completionPercent)
+- Finance: JournalEntry object (10 fields) for double-entry accounting, 8 new Invoice fields (lineItems, subtotal, balanceDue, paymentTerms, quoteId)
+- Inventory: 7 new Product fields (costPrice, reorderPoint, safetyStock, barcode, weight), 5 PO fields (lineItems, subtotal, purchaseRequestId)
+- Document: 5 new Document fields (retention, confidentiality, review dates), 3 DocumentApproval fields (signedAt, signatureMethod)
+- Helpdesk: TicketComment object (5 fields), 5 new Ticket fields (channel, category, resolvedAt, satisfaction)
+- Procurement: 6 new Vendor fields (taxId, category, quality metrics), 4 PR fields (lineItems, totalAmount, urgency), 4 Contract fields (totalValue, renewalDate)
+- Marketing: LeadActivity object (5 fields), 5 Campaign fields (channel, spend, ROI), 5 Lead fields (budget, industry, convertedOpportunityId)
+
+### Stats
+- 6 new objects added across modules (Quote, PerformanceReview, Issue, JournalEntry, TicketComment, LeadActivity)
+- ~95 new fields added across 9 modules
+- Cross-module relations: Opportunity→Quote→Invoice, PurchaseRequest→PurchaseOrder, Lead→Opportunity
+
+---
+
 ## [0.8.0] - 2026-04-04 — Complete Workflow Engine (26/26 Nodes)
 
 ### Added

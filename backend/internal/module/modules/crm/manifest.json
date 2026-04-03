@@ -22,7 +22,12 @@
         {"name": "linkedinUrl", "label": "LinkedIn", "type": "LINK", "isNullable": true, "isUnique": false, "isSystem": false},
         {"name": "xUrl", "label": "X (Twitter)", "type": "LINK", "isNullable": true, "isUnique": false, "isSystem": false},
         {"name": "avatarUrl", "label": "Avatar", "type": "LINK", "isNullable": true, "isUnique": false, "isSystem": false},
-        {"name": "jobTitle", "label": "Job Title", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false}
+        {"name": "jobTitle", "label": "Job Title", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "source", "label": "Source", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["INBOUND", "OUTBOUND", "REFERRAL", "CONFERENCE", "WEBSITE", "SOCIAL", "PARTNER"]}},
+        {"name": "phone", "label": "Phone", "type": "PHONE", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "linkedInUrl", "label": "LinkedIn", "type": "LINK", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "lastContactedAt", "label": "Last Contacted", "type": "DATE_TIME", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "leadScore", "label": "Lead Score", "type": "INTEGER", "isNullable": true, "isUnique": false, "isSystem": false}
       ]
     },
     {
@@ -47,7 +52,12 @@
         {"name": "idealCustomerProfile", "label": "ICP", "type": "BOOLEAN", "isNullable": true, "isUnique": false, "isSystem": false},
         {"name": "linkedinUrl", "label": "LinkedIn", "type": "LINK", "isNullable": true, "isUnique": false, "isSystem": false},
         {"name": "xUrl", "label": "X (Twitter)", "type": "LINK", "isNullable": true, "isUnique": false, "isSystem": false},
-        {"name": "accountOwnerId", "label": "Account Owner", "type": "UUID", "isNullable": true, "isUnique": false, "isSystem": false}
+        {"name": "accountOwnerId", "label": "Account Owner", "type": "UUID", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "industry", "label": "Industry", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["TECHNOLOGY", "FINANCE", "HEALTHCARE", "MANUFACTURING", "RETAIL", "EDUCATION", "GOVERNMENT", "CONSULTING", "OTHER"]}},
+        {"name": "employeeCount", "label": "Employee Count", "type": "INTEGER", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "annualRevenue", "label": "Annual Revenue", "type": "CURRENCY", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "website", "label": "Website", "type": "LINK", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "billingAddress", "label": "Billing Address", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false}
       ]
     },
     {
@@ -65,7 +75,11 @@
         {"name": "closeDate", "label": "Close Date", "type": "DATE_TIME", "isNullable": true, "isUnique": false, "isSystem": false},
         {"name": "probability", "label": "Probability", "type": "PERCENT", "isNullable": true, "isUnique": false, "isSystem": false},
         {"name": "companyId", "label": "Company", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
-        {"name": "pointOfContactId", "label": "Point of Contact", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false}
+        {"name": "pointOfContactId", "label": "Point of Contact", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "quoteId", "label": "Quote", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "expectedRevenue", "label": "Expected Revenue", "type": "CURRENCY", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "lostReason", "label": "Lost Reason", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "nextStepDate", "label": "Next Step Date", "type": "DATE_TIME", "isNullable": true, "isUnique": false, "isSystem": false}
       ]
     },
     {
@@ -79,6 +93,30 @@
       "fields": [
         {"name": "title", "label": "Title", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
         {"name": "body", "label": "Body", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false}
+      ]
+    },
+    {
+      "nameSingular": "quote",
+      "namePlural": "quotes",
+      "labelSingular": "Quote",
+      "labelPlural": "Quotes",
+      "description": "Sales quote with line items linked to an opportunity",
+      "icon": "IconFileInvoice",
+      "isSearchable": true,
+      "fields": [
+        {"name": "quoteNumber", "label": "Quote #", "type": "TEXT", "isNullable": false, "isUnique": true, "isSystem": false},
+        {"name": "opportunityId", "label": "Opportunity", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "companyId", "label": "Company", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "contactId", "label": "Contact", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "lineItems", "label": "Line Items", "type": "JSON", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "subtotal", "label": "Subtotal", "type": "CURRENCY", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "taxRate", "label": "Tax Rate", "type": "PERCENT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "taxAmount", "label": "Tax Amount", "type": "CURRENCY", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "totalAmount", "label": "Total", "type": "CURRENCY", "isNullable": false, "isUnique": false, "isSystem": false},
+        {"name": "status", "label": "Status", "type": "SELECT", "isNullable": false, "isUnique": false, "isSystem": false, "options": {"values": ["DRAFT", "SENT", "ACCEPTED", "REJECTED", "EXPIRED"]}},
+        {"name": "validUntil", "label": "Valid Until", "type": "DATE_TIME", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "terms", "label": "Terms & Conditions", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "notes", "label": "Notes", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false}
       ]
     }
   ],

@@ -87,7 +87,10 @@
         {"name": "parentWorkPackageId", "label": "Parent Work Package", "type": "UUID", "isNullable": true, "isUnique": false, "isSystem": false},
         {"name": "dependsOnId", "label": "Depends On", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
         {"name": "createdBy", "label": "Created By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
-        {"name": "modifiedBy", "label": "Modified By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false}
+        {"name": "modifiedBy", "label": "Modified By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "estimatedHours", "label": "Estimated Hours", "type": "NUMBER", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "actualHours", "label": "Actual Hours", "type": "NUMBER", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "completionPercent", "label": "Completion %", "type": "PERCENT", "isNullable": true, "isUnique": false, "isSystem": false}
       ]
     },
     {
@@ -193,6 +196,25 @@
         {"name": "endDate", "label": "End Date", "type": "DATE_TIME", "isNullable": true, "isUnique": false, "isSystem": false},
         {"name": "createdBy", "label": "Created By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
         {"name": "modifiedBy", "label": "Modified By", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false}
+      ]
+    },
+    {
+      "nameSingular": "issue",
+      "namePlural": "issues",
+      "labelSingular": "Issue",
+      "labelPlural": "Issues",
+      "description": "Project issue requiring resolution",
+      "icon": "IconAlertCircle",
+      "isSearchable": true,
+      "fields": [
+        {"name": "title", "label": "Title", "type": "TEXT", "isNullable": false, "isUnique": false, "isSystem": false},
+        {"name": "description", "label": "Description", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "projectId", "label": "Project", "type": "RELATION", "isNullable": false, "isUnique": false, "isSystem": false},
+        {"name": "assigneeId", "label": "Assignee", "type": "UUID", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "priority", "label": "Priority", "type": "SELECT", "isNullable": false, "isUnique": false, "isSystem": false, "options": {"values": ["LOW", "MEDIUM", "HIGH", "CRITICAL"]}},
+        {"name": "status", "label": "Status", "type": "SELECT", "isNullable": false, "isUnique": false, "isSystem": false, "options": {"values": ["OPEN", "IN_PROGRESS", "BLOCKED", "RESOLVED", "CLOSED"]}},
+        {"name": "dueDate", "label": "Due Date", "type": "DATE_TIME", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "resolution", "label": "Resolution", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false}
       ]
     }
   ],
