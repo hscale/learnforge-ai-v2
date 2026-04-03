@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026-04-03 — Brand Complete (PR #13)
+
+### Added
+- signup page branded logo (matching login page)
+- PWA manifest.json with brand name and navy theme color
+- meta tags: theme-color (`#132f5e`) and description
+
+### Changed
+- dark theme primary color from purple (`#7c3aed`) to brand indigo (`#4f46e5`)
+- i18n strings: "BPMS" → "ISO BPMS" in welcome/signup text (EN + VI)
+
+### Removed
+- dead Vite scaffold files (`App.css`, `react.svg`, `vite.svg`)
+
+---
+
 ## 2026-04-03 — Brand Assets & Frontend Branding
 
 ### Added
