@@ -1,4 +1,3 @@
-import { useState, useEffect } from 'react'
 import { Routes, Route, Navigate } from 'react-router-dom'
 import { useAuth } from './hooks/useAuth'
 import { useLocale } from './hooks/useLocale'
@@ -20,6 +19,10 @@ import SettingsLayout from './components/SettingsLayout'
 import SettingsModulesPage from './pages/SettingsModulesPage'
 import SettingsMembersPageNew from './pages/SettingsMembersPage'
 import AuditLogPage from './pages/AuditLogPage'
+import SettingsWorkspacePage from './pages/SettingsWorkspacePage'
+import SettingsAccountPage from './pages/SettingsAccountPage'
+import SettingsAppearancePage from './pages/SettingsAppearancePage'
+import SettingsWorkspacesPage from './pages/SettingsWorkspacesPage'
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated } = useAuth()
@@ -31,71 +34,6 @@ function GuestRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated } = useAuth()
   if (isAuthenticated) return <Navigate to="/dashboard" replace />
   return <>{children}</>
-}
-
-function SettingsProfilePage() {
-  const { user } = useAuth()
-  const { t } = useLocale()
-  return (
-    <div style={{ maxWidth: 500 }}>
-      <h2 style={{ fontSize: 20, fontWeight: 600, marginBottom: 16 }}>{t('profile_title')}</h2>
-      <p style={{ color: 'var(--text-light)', fontSize: 13, marginBottom: 20 }}>{t('profile_description')}</p>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-        <div>
-          <div style={{ fontSize: 12, color: 'var(--text-light)', marginBottom: 4 }}>{t('first_name_label')}</div>
-          <div className="settings-field-value">{user?.firstName || '—'}</div>
-        </div>
-        <div>
-          <div style={{ fontSize: 12, color: 'var(--text-light)', marginBottom: 4 }}>{t('last_name_label')}</div>
-          <div className="settings-field-value">{user?.lastName || '—'}</div>
-        </div>
-        <div>
-          <div style={{ fontSize: 12, color: 'var(--text-light)', marginBottom: 4 }}>{t('email_label')}</div>
-          <div className="settings-field-value">{user?.email || '—'}</div>
-        </div>
-      </div>
-    </div>
-  )
-}
-
-function SettingsGeneralPage() {
-  const { user } = useAuth()
-  const { t } = useLocale()
-  const [wsName, setWsName] = useState('')
-  const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:9090'
-    const tokens = localStorage.getItem('bpms_tokens')
-    if (!tokens) return
-    let token = ''
-    try { token = JSON.parse(tokens).accessToken?.token || '' } catch { return }
-    fetch(`${API_URL}/graphql`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ query: '{ currentWorkspace { id displayName } }' }),
-    })
-      .then(r => r.json())
-      .then(d => { setWsName(d?.data?.currentWorkspace?.displayName || ''); setLoading(false) })
-      .catch(() => setLoading(false))
-  }, [])
-
-  return (
-    <div style={{ maxWidth: 500 }}>
-      <h2 style={{ fontSize: 20, fontWeight: 600, marginBottom: 16 }}>{t('general_title')}</h2>
-      <p style={{ color: 'var(--text-light)', fontSize: 13, marginBottom: 20 }}>{t('workspace_info')}</p>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-        <div>
-          <div style={{ fontSize: 12, color: 'var(--text-light)', marginBottom: 4 }}>{t('workspace_name_label')}</div>
-          <div className="settings-field-value">{loading ? t('loading') : wsName || '—'}</div>
-        </div>
-        <div>
-          <div style={{ fontSize: 12, color: 'var(--text-light)', marginBottom: 4 }}>{t('user_label')}</div>
-          <div className="settings-field-value">{user?.email || '—'}</div>
-        </div>
-      </div>
-    </div>
-  )
 }
 
 function SettingsApisPage() {
@@ -188,9 +126,11 @@ export default function App() {
           </ProtectedRoute>
         }
       >
-        <Route index element={<Navigate to="/settings/data-model" replace />} />
-        <Route path="profile" element={<SettingsProfilePage />} />
-        <Route path="general" element={<SettingsGeneralPage />} />
+        <Route index element={<Navigate to="/settings/general" replace />} />
+        <Route path="profile" element={<SettingsAccountPage />} />
+        <Route path="general" element={<SettingsWorkspacePage />} />
+        <Route path="appearance" element={<SettingsAppearancePage />} />
+        <Route path="workspaces" element={<SettingsWorkspacesPage />} />
         <Route path="data-model" element={<DataModelPage />} />
         <Route path="data-model/:objectName" element={<DataModelDetailPage />} />
         <Route path="members" element={<SettingsMembersPageNew />} />

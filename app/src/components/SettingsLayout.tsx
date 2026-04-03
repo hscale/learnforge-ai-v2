@@ -1,15 +1,32 @@
 import { NavLink, Outlet } from 'react-router-dom'
-import { IconUser, IconSettings, IconDatabase, IconUsers, IconWebhook, IconPackages, IconFileText } from '@tabler/icons-react'
+import { IconShieldLock, IconPalette, IconSettings, IconUsers, IconPackages, IconDatabase, IconWebhook, IconBuildingSkyscraper, IconFileText } from '@tabler/icons-react'
 import { useLocale } from '../hooks/useLocale'
 
-const SETTINGS_NAV = [
-  { labelKey: 'profile', path: '/settings/profile', icon: IconUser },
-  { labelKey: 'general', path: '/settings/general', icon: IconSettings },
-  { labelKey: 'data_model', path: '/settings/data-model', icon: IconDatabase },
-  { labelKey: 'members', path: '/settings/members', icon: IconUsers },
-  { labelKey: 'modules_title', path: '/settings/modules', icon: IconPackages },
-  { labelKey: 'apis_webhooks', path: '/settings/apis', icon: IconWebhook },
-  { labelKey: 'audit_log', path: '/settings/audit-log', icon: IconFileText },
+const SETTINGS_SECTIONS = [
+  {
+    label: 'account_section',
+    items: [
+      { labelKey: 'profile_security', path: '/settings/profile', icon: IconShieldLock },
+      { labelKey: 'appearance', path: '/settings/appearance', icon: IconPalette },
+    ],
+  },
+  {
+    label: 'workspace_section',
+    items: [
+      { labelKey: 'general', path: '/settings/general', icon: IconSettings },
+      { labelKey: 'members', path: '/settings/members', icon: IconUsers },
+      { labelKey: 'modules_title', path: '/settings/modules', icon: IconPackages },
+      { labelKey: 'workspaces_title', path: '/settings/workspaces', icon: IconBuildingSkyscraper },
+    ],
+  },
+  {
+    label: 'developer_section',
+    items: [
+      { labelKey: 'data_model', path: '/settings/data-model', icon: IconDatabase },
+      { labelKey: 'apis_webhooks', path: '/settings/apis', icon: IconWebhook },
+      { labelKey: 'audit_log', path: '/settings/audit-log', icon: IconFileText },
+    ],
+  },
 ]
 
 export default function SettingsLayout() {
@@ -18,18 +35,22 @@ export default function SettingsLayout() {
   return (
     <div className="settings-layout">
       <aside className="settings-sidebar">
-        <div style={{ fontSize: 11, fontWeight: 500, textTransform: 'uppercase', letterSpacing: 0.5, color: 'var(--text-light)', padding: '16px 16px 8px' }}>
-          {t('settings')}
-        </div>
-        {SETTINGS_NAV.map(item => (
-          <NavLink
-            key={item.path}
-            to={item.path}
-            className={({ isActive }) => `settings-sidebar-item${isActive ? ' active' : ''}`}
-          >
-            <item.icon size={15} stroke={1.5} />
-            {t(item.labelKey)}
-          </NavLink>
+        {SETTINGS_SECTIONS.map(section => (
+          <div key={section.label}>
+            <div className="settings-section-header">
+              {t(section.label)}
+            </div>
+            {section.items.map(item => (
+              <NavLink
+                key={item.path}
+                to={item.path}
+                className={({ isActive }) => `settings-sidebar-item${isActive ? ' active' : ''}`}
+              >
+                <item.icon size={15} stroke={1.5} />
+                {t(item.labelKey)}
+              </NavLink>
+            ))}
+          </div>
         ))}
       </aside>
       <div className="settings-content">

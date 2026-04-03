@@ -199,6 +199,9 @@ func (h *Handler) resolveCurrentWorkspace(ctx context.Context) (interface{}, err
 			"logo":               ws.Logo,
 			"subdomain":          ws.Subdomain,
 			"allowImpersonation": ws.AllowImpersonation,
+			"timezone":           ws.Timezone,
+			"defaultCurrency":    ws.DefaultCurrency,
+			"dateFormat":         ws.DateFormat,
 			"createdAt":          ws.CreatedAt,
 			"updatedAt":          ws.UpdatedAt,
 		},
@@ -510,5 +513,135 @@ func (h *Handler) resolveListWorkspaceMembers(ctx context.Context) (interface{},
 
 	return map[string]interface{}{
 		"listWorkspaceMembers": members,
+	}, nil
+}
+
+// =========================================================================
+// Workspace Settings Resolvers
+// =========================================================================
+
+func (h *Handler) resolveUpdateWorkspace(ctx context.Context, vars map[string]interface{}) (interface{}, error) {
+	input, _ := vars["input"].(map[string]interface{})
+	if input == nil {
+		return nil, fmt.Errorf("input is required")
+	}
+
+	ws, err := h.authSvc.UpdateWorkspace(ctx, input)
+	if err != nil {
+		return nil, err
+	}
+
+	return map[string]interface{}{
+		"updateWorkspace": map[string]interface{}{
+			"id":              ws.ID,
+			"displayName":    ws.DisplayName,
+			"logo":           ws.Logo,
+			"timezone":       ws.Timezone,
+			"defaultCurrency": ws.DefaultCurrency,
+			"dateFormat":     ws.DateFormat,
+			"updatedAt":      ws.UpdatedAt,
+		},
+	}, nil
+}
+
+func (h *Handler) resolveUpdateProfile(ctx context.Context, vars map[string]interface{}) (interface{}, error) {
+	input, _ := vars["input"].(map[string]interface{})
+	if input == nil {
+		return nil, fmt.Errorf("input is required")
+	}
+
+	firstName, _ := input["firstName"].(string)
+	lastName, _ := input["lastName"].(string)
+
+	user, err := h.authSvc.UpdateProfile(ctx, firstName, lastName)
+	if err != nil {
+		return nil, err
+	}
+
+	return map[string]interface{}{
+		"updateProfile": map[string]interface{}{
+			"id":        user.ID,
+			"email":     user.Email,
+			"firstName": user.FirstName,
+			"lastName":  user.LastName,
+		},
+	}, nil
+}
+
+func (h *Handler) resolveChangePassword(ctx context.Context, vars map[string]interface{}) (interface{}, error) {
+	input, _ := vars["input"].(map[string]interface{})
+	if input == nil {
+		return nil, fmt.Errorf("input is required")
+	}
+
+	currentPassword, _ := input["currentPassword"].(string)
+	newPassword, _ := input["newPassword"].(string)
+
+	success, err := h.authSvc.ChangePassword(ctx, currentPassword, newPassword)
+	if err != nil {
+		return nil, err
+	}
+
+	return map[string]interface{}{
+		"changePassword": map[string]interface{}{
+			"success": success,
+		},
+	}, nil
+}
+
+func (h *Handler) resolveLinkGoogleAccount(ctx context.Context, vars map[string]interface{}) (interface{}, error) {
+	idToken, _ := vars["idToken"].(string)
+	if idToken == "" {
+		return nil, fmt.Errorf("idToken is required")
+	}
+
+	success, err := h.authSvc.LinkGoogleAccount(ctx, idToken)
+	if err != nil {
+		return nil, err
+	}
+
+	email := auth.EmailFromCtx(ctx)
+
+	return map[string]interface{}{
+		"linkGoogleAccount": map[string]interface{}{
+			"success": success,
+			"email":   email,
+		},
+	}, nil
+}
+
+func (h *Handler) resolveCreateWorkspace(ctx context.Context, vars map[string]interface{}) (interface{}, error) {
+	displayName, _ := vars["displayName"].(string)
+
+	loginToken, err := h.authSvc.CreateWorkspaceForUser(ctx, displayName)
+	if err != nil {
+		return nil, err
+	}
+
+	return map[string]interface{}{
+		"createWorkspace": map[string]interface{}{
+			"loginToken": map[string]interface{}{
+				"token":     loginToken.Token,
+				"expiresAt": loginToken.ExpiresAt,
+			},
+		},
+	}, nil
+}
+
+func (h *Handler) resolveLeaveWorkspace(ctx context.Context, vars map[string]interface{}) (interface{}, error) {
+	workspaceId, _ := vars["workspaceId"].(string)
+	if workspaceId == "" {
+		return nil, fmt.Errorf("workspaceId is required")
+	}
+
+	success, err := h.authSvc.LeaveWorkspace(ctx, workspaceId)
+	if err != nil {
+		return nil, err
+	}
+
+	return map[string]interface{}{
+		"leaveWorkspace": map[string]interface{}{
+			"success": success,
+		},
 	}, nil
 }

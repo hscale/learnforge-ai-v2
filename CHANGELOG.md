@@ -1,5 +1,69 @@
 # Changelog
 
+## [2026-04-03] emdash-website — AI-first marketing site
+
+### Added
+- Marketing website at isobpms.com using Emdash CMS (Astro 6 SSR)
+- AI Core section: 6 AI capabilities (Workflow Builder, Data Architect, Process Copilot, Automation Rules, Process Insights, Multilingual)
+- Multilanguage support: English, Vietnamese (vi), Chinese (zh), Japanese (ja), Korean (ko)
+- 15 localized routes (5 languages x 3 pages: home, pricing, contact)
+- Language switcher dropdown with flag emojis in navigation
+- Custom hero SVG showing BPM workflow diagram
+- Brand-themed layout with light/dark logo variants
+- CMS admin panel at /_emdash/admin with passkey auth
+- systemd service (bpms-website) and nginx reverse proxy
+
+### Fixed
+- WebAuthn passkey security error behind Cloudflare SSL Flexible (proxy trust config)
+
+### Technical
+- Emdash v0.1.0, Astro 6, Node 22, SQLite, @astrojs/node standalone adapter
+- i18n via TypeScript translation files (~400 keys per language)
+- Noto Sans CJK fonts for Chinese/Japanese/Korean rendering
+- Astro security.allowedDomains for X-Forwarded-Proto trust
+
+---
+
+## [0.6.0] - 2026-04-03 — BPMS Production Ready
+
+### Added
+- Conditional workflow branching — if/else decision nodes with field comparisons (eq, neq, gt, lt, gte, lte, contains, is_null)
+- Workflow execution monitoring — Executions tab in editor, node timeline, retry/cancel buttons
+- In-app notification system — bell icon with unread badge, dropdown, SSE real-time delivery
+- Workspace dashboard — metric cards for active workflows, pending tasks, approvals, overdue items
+- Role-based access control — admin/manager/member/viewer permission matrix enforced on all mutations
+- Audit trail — field-level change logging with before/after values, filterable audit log page
+- 3 new database tables (migrations 011-013): notification, audit_entry (+ notification duplicate)
+- 33 new i18n keys in EN and VI
+- 13 new source files, 23 modified
+
+### Fixed
+- Production deployment crash: pgcrypto extension missing, table ownership for manually-created tables
+- Default landing page changed from /tasks to /dashboard
+
+---
+
+## 2026-04-03 — Workspace Settings Overhaul
+
+### Backend
+- 6 new GraphQL mutations: updateWorkspace, updateProfile, changePassword, linkGoogleAccount, createWorkspace, leaveWorkspace
+- Migration 014: workspace timezone/default_currency/date_format columns, user google_sub with partial unique index
+- Timezone validation via time.LoadLocation, currency via regex, date format allowlist
+- CreateWorkspaceForUser reuses signup logic (schema + CRM module + member entity)
+- LeaveWorkspace checks admin count, soft-deletes membership, reassigns default workspace
+
+### Frontend
+- Settings restructured into 3 sections: Account, Workspace, Developer
+- SettingsWorkspacePage: edit name, logo URL, timezone, currency, date format (admin-only, read-only for others)
+- SettingsAccountPage: profile editing, password change (handles Google-only users), Google account linking via GSI
+- SettingsWorkspacesPage: list/switch/create/leave workspaces with modals and confirmations
+- SettingsAppearancePage: theme cards (light/dark/system) + language cards (EN/VI)
+- useTheme enhanced with system theme detection via matchMedia
+- 43 new i18n keys in both EN and VI
+- Sidebar footer theme/locale controls removed (moved to Appearance page)
+
+---
+
 ## [0.4.0] - 2026-04-03 — BPM Execution Gap
 
 ### Added

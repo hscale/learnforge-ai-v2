@@ -2,7 +2,6 @@ import { NavLink, useNavigate, useLocation, Link } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { useInboxCount } from '../hooks/useInboxCount'
 import { useLocale } from '../hooks/useLocale'
-import { useTheme } from '../hooks/useTheme'
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import type { ReactNode } from 'react'
 import NotificationBell from './NotificationBell'
@@ -12,8 +11,6 @@ import {
   IconBolt,
   IconChevronDown,
   IconChevronRight,
-  IconSun,
-  IconMoon,
   IconMenu2,
   IconX,
   IconDatabase,
@@ -137,8 +134,6 @@ const OTHER_NAV = [
 export default function Layout({ children }: { children: ReactNode }) {
   const { logout, user } = useAuth()
   const { t } = useLocale()
-  const { theme, toggleTheme } = useTheme()
-  const { locale, setLocale } = useLocale()
   const inboxCounts = useInboxCount()
   const navigate = useNavigate()
   const location = useLocation()
@@ -475,20 +470,7 @@ export default function Layout({ children }: { children: ReactNode }) {
         ))}
       </nav>
 
-      <div className="sidebar-footer">
-        <button className="theme-toggle" onClick={toggleTheme}>
-          {theme === 'light' ? <IconMoon size={14} stroke={1.5} /> : <IconSun size={14} stroke={1.5} />}
-          {theme === 'light' ? t('theme_dark') : t('theme_light')}
-        </button>
-        <select
-          className="locale-select"
-          value={locale}
-          onChange={e => setLocale(e.target.value as 'en' | 'vi')}
-        >
-          <option value="en">EN</option>
-          <option value="vi">VI</option>
-        </select>
-      </div>
+      <div className="sidebar-footer" />
     </>
   )
 

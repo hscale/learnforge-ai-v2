@@ -8,6 +8,8 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"regexp"
+	"strings"
 	"time"
 
 	"bpms/internal/auth"
@@ -303,11 +305,13 @@ func (s *AuthService) GetCurrentWorkspace(ctx context.Context) (*models.Workspac
 	var ws models.Workspace
 	err := s.pool.QueryRow(ctx, `
 		SELECT id, display_name, subdomain, logo, database_schema, allow_impersonation,
-		       subscription_status, metadata_version, created_at, updated_at
+		       subscription_status, metadata_version, timezone, default_currency, date_format,
+		       created_at, updated_at
 		FROM core.workspace WHERE id = $1 AND deleted_at IS NULL
 	`, wsID).Scan(
 		&ws.ID, &ws.DisplayName, &ws.Subdomain, &ws.Logo, &ws.DatabaseSchema,
 		&ws.AllowImpersonation, &ws.SubscriptionStatus, &ws.MetadataVersion,
+		&ws.Timezone, &ws.DefaultCurrency, &ws.DateFormat,
 		&ws.CreatedAt, &ws.UpdatedAt,
 	)
 	if err != nil {
@@ -500,6 +504,350 @@ func (s *AuthService) googleSignUp(ctx context.Context, email, firstName, lastNa
 	}
 
 	return user, loginToken, nil
+}
+
+// UpdateWorkspace updates workspace settings (displayName, logo, timezone, defaultCurrency, dateFormat).
+func (s *AuthService) UpdateWorkspace(ctx context.Context, input map[string]interface{}) (*models.Workspace, error) {
+	wsID := auth.WorkspaceIDFromCtx(ctx)
+	if wsID == "" {
+		return nil, fmt.Errorf("no workspace in context")
+	}
+
+	setClauses := []string{}
+	args := []interface{}{}
+	argIdx := 1
+
+	if v, ok := input["displayName"].(string); ok {
+		setClauses = append(setClauses, fmt.Sprintf("display_name = $%d", argIdx))
+		args = append(args, v)
+		argIdx++
+	}
+	if v, ok := input["logo"].(string); ok {
+		setClauses = append(setClauses, fmt.Sprintf("logo = $%d", argIdx))
+		args = append(args, v)
+		argIdx++
+	}
+	if v, ok := input["timezone"].(string); ok {
+		if _, err := time.LoadLocation(v); err != nil {
+			return nil, fmt.Errorf("invalid timezone: %s", v)
+		}
+		setClauses = append(setClauses, fmt.Sprintf("timezone = $%d", argIdx))
+		args = append(args, v)
+		argIdx++
+	}
+	if v, ok := input["defaultCurrency"].(string); ok {
+		matched, _ := regexp.MatchString(`^[A-Z]{3}$`, v)
+		if !matched {
+			return nil, fmt.Errorf("invalid currency: must be 3 uppercase letters")
+		}
+		setClauses = append(setClauses, fmt.Sprintf("default_currency = $%d", argIdx))
+		args = append(args, v)
+		argIdx++
+	}
+	if v, ok := input["dateFormat"].(string); ok {
+		validFormats := map[string]bool{"YYYY-MM-DD": true, "DD/MM/YYYY": true, "MM/DD/YYYY": true}
+		if !validFormats[v] {
+			return nil, fmt.Errorf("invalid dateFormat: must be one of YYYY-MM-DD, DD/MM/YYYY, MM/DD/YYYY")
+		}
+		setClauses = append(setClauses, fmt.Sprintf("date_format = $%d", argIdx))
+		args = append(args, v)
+		argIdx++
+	}
+
+	if len(setClauses) == 0 {
+		return s.GetCurrentWorkspace(ctx)
+	}
+
+	setClauses = append(setClauses, "updated_at = now()")
+	args = append(args, wsID)
+
+	query := fmt.Sprintf("UPDATE core.workspace SET %s WHERE id = $%d AND deleted_at IS NULL",
+		strings.Join(setClauses, ", "), argIdx)
+
+	if _, err := s.pool.Exec(ctx, query, args...); err != nil {
+		return nil, fmt.Errorf("update workspace: %w", err)
+	}
+
+	return s.GetCurrentWorkspace(ctx)
+}
+
+// UpdateProfile updates user first/last name and syncs to all workspace memberships.
+func (s *AuthService) UpdateProfile(ctx context.Context, firstName, lastName string) (*models.User, error) {
+	userID := auth.UserIDFromCtx(ctx)
+	if userID == "" {
+		return nil, fmt.Errorf("not authenticated")
+	}
+
+	_, err := s.pool.Exec(ctx, `
+		UPDATE core."user" SET first_name = $1, last_name = $2, updated_at = now()
+		WHERE id = $3 AND deleted_at IS NULL
+	`, strPtr(firstName), strPtr(lastName), userID)
+	if err != nil {
+		return nil, fmt.Errorf("update user: %w", err)
+	}
+
+	// Sync to all workspace memberships
+	_, err = s.pool.Exec(ctx, `
+		UPDATE core.user_workspace SET name_first_name = $1, name_last_name = $2, updated_at = now()
+		WHERE user_id = $3 AND deleted_at IS NULL
+	`, strPtr(firstName), strPtr(lastName), userID)
+	if err != nil {
+		return nil, fmt.Errorf("sync workspace memberships: %w", err)
+	}
+
+	return s.GetCurrentUser(ctx)
+}
+
+// ChangePassword changes the user's password. If the user has no password (Google-only), currentPassword is not checked.
+func (s *AuthService) ChangePassword(ctx context.Context, currentPassword, newPassword string) (bool, error) {
+	userID := auth.UserIDFromCtx(ctx)
+	if userID == "" {
+		return false, fmt.Errorf("not authenticated")
+	}
+
+	if len(newPassword) < 8 {
+		return false, fmt.Errorf("new password must be at least 8 characters")
+	}
+
+	var passwordHash *string
+	err := s.pool.QueryRow(ctx, `
+		SELECT password_hash FROM core."user" WHERE id = $1 AND deleted_at IS NULL
+	`, userID).Scan(&passwordHash)
+	if err != nil {
+		return false, fmt.Errorf("query user: %w", err)
+	}
+
+	// If user has a password, verify current password
+	if passwordHash != nil {
+		if err := bcrypt.CompareHashAndPassword([]byte(*passwordHash), []byte(currentPassword)); err != nil {
+			return false, fmt.Errorf("current password is incorrect")
+		}
+	}
+
+	hash, err := bcrypt.GenerateFromPassword([]byte(newPassword), bcrypt.DefaultCost)
+	if err != nil {
+		return false, fmt.Errorf("hash password: %w", err)
+	}
+
+	_, err = s.pool.Exec(ctx, `
+		UPDATE core."user" SET password_hash = $1, updated_at = now() WHERE id = $2
+	`, string(hash), userID)
+	if err != nil {
+		return false, fmt.Errorf("update password: %w", err)
+	}
+
+	return true, nil
+}
+
+// LinkGoogleAccount links a Google account to the current user by verifying the ID token.
+func (s *AuthService) LinkGoogleAccount(ctx context.Context, idToken string) (bool, error) {
+	userID := auth.UserIDFromCtx(ctx)
+	userEmail := auth.EmailFromCtx(ctx)
+	if userID == "" {
+		return false, fmt.Errorf("not authenticated")
+	}
+
+	// Verify the ID token with Google
+	resp, err := http.Get("https://oauth2.googleapis.com/tokeninfo?id_token=" + idToken)
+	if err != nil {
+		return false, fmt.Errorf("verify google token: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != 200 {
+		return false, fmt.Errorf("invalid google token")
+	}
+
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return false, fmt.Errorf("read google response: %w", err)
+	}
+
+	var googleUser struct {
+		Email string `json:"email"`
+		Sub   string `json:"sub"`
+	}
+	if err := json.Unmarshal(body, &googleUser); err != nil {
+		return false, fmt.Errorf("parse google response: %w", err)
+	}
+
+	if googleUser.Email == "" || googleUser.Sub == "" {
+		return false, fmt.Errorf("google token missing email or sub")
+	}
+
+	// Check that the Google email matches the user's email
+	if googleUser.Email != userEmail {
+		return false, fmt.Errorf("google account email does not match your account email")
+	}
+
+	_, err = s.pool.Exec(ctx, `
+		UPDATE core."user" SET google_sub = $1, updated_at = now() WHERE id = $2
+	`, googleUser.Sub, userID)
+	if err != nil {
+		return false, fmt.Errorf("link google account: %w", err)
+	}
+
+	return true, nil
+}
+
+// CreateWorkspaceForUser creates a new workspace for the current user (without creating a new user).
+func (s *AuthService) CreateWorkspaceForUser(ctx context.Context, displayName string) (auth.Token, error) {
+	userID := auth.UserIDFromCtx(ctx)
+	userEmail := auth.EmailFromCtx(ctx)
+	if userID == "" {
+		return auth.Token{}, fmt.Errorf("not authenticated")
+	}
+
+	// Get user info for member entity
+	var firstName, lastName *string
+	err := s.pool.QueryRow(ctx, `
+		SELECT first_name, last_name FROM core."user" WHERE id = $1 AND deleted_at IS NULL
+	`, userID).Scan(&firstName, &lastName)
+	if err != nil {
+		return auth.Token{}, fmt.Errorf("query user: %w", err)
+	}
+
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return auth.Token{}, fmt.Errorf("begin tx: %w", err)
+	}
+	defer tx.Rollback(ctx)
+
+	// Create workspace
+	wsID := uuid.New()
+	schema := middleware.WorkspaceSchema(wsID.String())
+	if displayName == "" {
+		name := ""
+		if firstName != nil {
+			name = *firstName
+		}
+		displayName = name + "'s Workspace"
+	}
+
+	_, err = tx.Exec(ctx, `
+		INSERT INTO core.workspace (id, display_name, database_schema, allow_impersonation, subscription_status, metadata_version, created_at, updated_at)
+		VALUES ($1, $2, $3, false, 'active', 1, now(), now())
+	`, wsID, displayName, schema)
+	if err != nil {
+		return auth.Token{}, fmt.Errorf("insert workspace: %w", err)
+	}
+
+	// Create workspace membership as super_admin
+	memberID := uuid.New()
+	_, err = tx.Exec(ctx, `
+		INSERT INTO core.user_workspace (id, user_id, workspace_id, role, locale, name_first_name, name_last_name, created_at, updated_at)
+		VALUES ($1, $2, $3, 'super_admin', 'en', $4, $5, now(), now())
+	`, memberID, userID, wsID, firstName, lastName)
+	if err != nil {
+		return auth.Token{}, fmt.Errorf("insert workspace member: %w", err)
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return auth.Token{}, fmt.Errorf("commit: %w", err)
+	}
+
+	// Create workspace schema (outside tx since it creates schemas)
+	if err := s.migrator.CreateWorkspaceSchema(ctx, schema); err != nil {
+		return auth.Token{}, fmt.Errorf("create workspace schema: %w", err)
+	}
+
+	// Install CRM module
+	crmManifest, err := module.LoadBuiltinModule("crm")
+	if err != nil {
+		return auth.Token{}, fmt.Errorf("load CRM module: %w", err)
+	}
+	if err := s.registry.Install(ctx, wsID, schema, crmManifest); err != nil {
+		return auth.Token{}, fmt.Errorf("install CRM module: %w", err)
+	}
+
+	// Create core Member entity
+	fn := ""
+	ln := ""
+	if firstName != nil {
+		fn = *firstName
+	}
+	if lastName != nil {
+		ln = *lastName
+	}
+	if err := s.createMemberEntity(ctx, wsID, schema, memberID, fn, ln, userEmail); err != nil {
+		return auth.Token{}, fmt.Errorf("create member entity: %w", err)
+	}
+
+	// Generate login token for new workspace
+	loginToken, err := s.token.GenerateLoginToken(userID, userEmail)
+	if err != nil {
+		return auth.Token{}, fmt.Errorf("generate login token: %w", err)
+	}
+
+	return loginToken, nil
+}
+
+// LeaveWorkspace removes the current user from a workspace.
+func (s *AuthService) LeaveWorkspace(ctx context.Context, workspaceID string) (bool, error) {
+	userID := auth.UserIDFromCtx(ctx)
+	if userID == "" {
+		return false, fmt.Errorf("not authenticated")
+	}
+
+	wsID, err := uuid.Parse(workspaceID)
+	if err != nil {
+		return false, fmt.Errorf("invalid workspace ID")
+	}
+
+	// Check membership
+	var memberID uuid.UUID
+	var role string
+	err = s.pool.QueryRow(ctx, `
+		SELECT id, role FROM core.user_workspace
+		WHERE user_id = $1 AND workspace_id = $2 AND deleted_at IS NULL
+	`, userID, wsID).Scan(&memberID, &role)
+	if err != nil {
+		if err == pgx.ErrNoRows {
+			return false, fmt.Errorf("not a member of this workspace")
+		}
+		return false, fmt.Errorf("query membership: %w", err)
+	}
+
+	// If user is admin/super_admin, check there's at least one other admin
+	if role == "admin" || role == "super_admin" {
+		var adminCount int
+		err = s.pool.QueryRow(ctx, `
+			SELECT COUNT(*) FROM core.user_workspace
+			WHERE workspace_id = $1 AND role IN ('admin', 'super_admin') AND deleted_at IS NULL
+		`, wsID).Scan(&adminCount)
+		if err != nil {
+			return false, fmt.Errorf("count admins: %w", err)
+		}
+		if adminCount <= 1 {
+			return false, fmt.Errorf("cannot leave: you are the only admin in this workspace")
+		}
+	}
+
+	// Soft-delete membership
+	_, err = s.pool.Exec(ctx, `
+		UPDATE core.user_workspace SET deleted_at = now(), updated_at = now()
+		WHERE id = $1
+	`, memberID)
+	if err != nil {
+		return false, fmt.Errorf("leave workspace: %w", err)
+	}
+
+	// If this was default workspace, set to another or NULL
+	var defaultWsID *uuid.UUID
+	s.pool.QueryRow(ctx, `SELECT default_workspace_id FROM core."user" WHERE id = $1`, userID).Scan(&defaultWsID)
+	if defaultWsID != nil && *defaultWsID == wsID {
+		var otherWsID *uuid.UUID
+		s.pool.QueryRow(ctx, `
+			SELECT workspace_id FROM core.user_workspace
+			WHERE user_id = $1 AND deleted_at IS NULL
+			ORDER BY created_at LIMIT 1
+		`, userID).Scan(&otherWsID)
+
+		s.pool.Exec(ctx, `UPDATE core."user" SET default_workspace_id = $1, updated_at = now() WHERE id = $2`,
+			otherWsID, userID)
+	}
+
+	return true, nil
 }
 
 func strPtr(s string) *string {

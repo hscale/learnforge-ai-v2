@@ -19,6 +19,7 @@ type User struct {
 	LastName           *string    `json:"lastName" db:"last_name"`
 	IsEmailVerified    bool       `json:"isEmailVerified" db:"is_email_verified"`
 	DefaultWorkspaceID *uuid.UUID `json:"defaultWorkspaceId" db:"default_workspace_id"`
+	GoogleSub          *string    `json:"googleSub" db:"google_sub"`
 	CreatedAt          time.Time  `json:"createdAt" db:"created_at"`
 	UpdatedAt          time.Time  `json:"updatedAt" db:"updated_at"`
 	DeletedAt          *time.Time `json:"deletedAt" db:"deleted_at"`
@@ -34,6 +35,9 @@ type Workspace struct {
 	AllowImpersonation bool       `json:"allowImpersonation" db:"allow_impersonation"`
 	SubscriptionStatus string     `json:"subscriptionStatus" db:"subscription_status"`
 	MetadataVersion    int        `json:"metadataVersion" db:"metadata_version"`
+	Timezone           string     `json:"timezone" db:"timezone"`
+	DefaultCurrency    string     `json:"defaultCurrency" db:"default_currency"`
+	DateFormat         string     `json:"dateFormat" db:"date_format"`
 	CreatedAt          time.Time  `json:"createdAt" db:"created_at"`
 	UpdatedAt          time.Time  `json:"updatedAt" db:"updated_at"`
 	DeletedAt          *time.Time `json:"deletedAt" db:"deleted_at"`

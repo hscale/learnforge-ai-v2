@@ -133,6 +133,12 @@ var authRoutes = map[string]bool{
 	"listWorkspaceMembers":          true,
 	"listUserWorkspaces":            true,
 	"switchWorkspace":               true,
+	"updateWorkspace":               true,
+	"updateProfile":                 true,
+	"changePassword":                true,
+	"linkGoogleAccount":             true,
+	"createWorkspace":               true,
+	"leaveWorkspace":                true,
 }
 
 func (h *Handler) execute(ctx context.Context, req *Request) (interface{}, error) {
@@ -200,6 +206,18 @@ func (h *Handler) executeAuth(ctx context.Context, op string, vars map[string]in
 		return h.resolveListUserWorkspaces(ctx)
 	case "switchWorkspace":
 		return h.resolveSwitchWorkspace(ctx, vars)
+	case "updateWorkspace":
+		return h.resolveUpdateWorkspace(ctx, vars)
+	case "updateProfile":
+		return h.resolveUpdateProfile(ctx, vars)
+	case "changePassword":
+		return h.resolveChangePassword(ctx, vars)
+	case "linkGoogleAccount":
+		return h.resolveLinkGoogleAccount(ctx, vars)
+	case "createWorkspace":
+		return h.resolveCreateWorkspace(ctx, vars)
+	case "leaveWorkspace":
+		return h.resolveLeaveWorkspace(ctx, vars)
 	default:
 		return nil, fmt.Errorf("unknown auth operation: %s", op)
 	}
