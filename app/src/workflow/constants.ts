@@ -16,7 +16,7 @@ export const STATUS_COLORS: Record<string, { bg: string; text: string }> = {
 
 export const LIST_WORKFLOWS = gql`
   query { workflows {
-    id name status triggerType version updatedAt
+    id name status triggerType version moduleName updatedAt
   } }
 `
 

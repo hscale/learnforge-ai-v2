@@ -5,6 +5,7 @@ import { useLocale } from '../hooks/useLocale'
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import type { ReactNode } from 'react'
 import NotificationBell from './NotificationBell'
+import AIChatButton from './AIChatButton'
 import {
   IconSearch,
   IconSettings,
@@ -425,23 +426,35 @@ export default function Layout({ children }: { children: ReactNode }) {
                 <span style={{ opacity: 0.5, fontSize: '8px', lineHeight: 1 }}>&bull;</span>
                 {t(`module_${group.module}`) || group.label}
               </div>
-              {!isCollapsed && group.objects.map(obj => {
-                const ObjIcon = getIcon(obj.icon)
-                const snakeKey = camelToSnakeKey(obj.namePlural)
-                const translated = t(snakeKey)
-                const label = (translated !== snakeKey) ? translated : obj.labelPlural
-                return (
+              {!isCollapsed && (
+                <>
+                  {group.objects.map(obj => {
+                    const ObjIcon = getIcon(obj.icon)
+                    const snakeKey = camelToSnakeKey(obj.namePlural)
+                    const translated = t(snakeKey)
+                    const label = (translated !== snakeKey) ? translated : obj.labelPlural
+                    return (
+                      <NavLink
+                        key={obj.namePlural}
+                        to={`/objects/${obj.namePlural}`}
+                        className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}
+                        title={label}
+                      >
+                        <ObjIcon size={16} stroke={1.5} style={{ flexShrink: 0 }} />
+                        <span className="nav-label">{label}</span>
+                      </NavLink>
+                    )
+                  })}
                   <NavLink
-                    key={obj.namePlural}
-                    to={`/objects/${obj.namePlural}`}
-                    className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}
-                    title={label}
+                    to={`/workflows?module=${group.module}`}
+                    className={({ isActive }) => `nav-item${isActive && new URLSearchParams(location.search).get('module') === group.module ? ' active' : ''}`}
+                    title={t('workflows')}
                   >
-                    <ObjIcon size={16} stroke={1.5} style={{ flexShrink: 0 }} />
-                    <span className="nav-label">{label}</span>
+                    <IconBolt size={16} stroke={1.5} style={{ flexShrink: 0 }} />
+                    <span className="nav-label">{t('workflows')}</span>
                   </NavLink>
-                )
-              })}
+                </>
+              )}
             </div>
           )
         })}
@@ -524,6 +537,7 @@ export default function Layout({ children }: { children: ReactNode }) {
         </header>
         <main className={`content${location.pathname.match(/^\/workflows\/.+/) ? ' content-fullscreen' : ''}`}>{children}</main>
       </div>
+      <AIChatButton />
     </div>
   )
 }

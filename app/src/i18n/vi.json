@@ -451,6 +451,7 @@
   "field_on_destination": "Trường trên đích",
   "describe_relation": "Mô tả quan hệ...",
 
+  "all_modules": "Tất cả Module",
   "module_crm": "CRM",
   "module_hrm": "Nhân sự",
   "module_project": "Dự án",
@@ -621,5 +622,21 @@
   "cannot_leave_only_admin": "Không thể rời — bạn là admin duy nhất",
   "workspaces_desc": "Quản lý workspaces của bạn.",
   "no_workspaces": "Bạn không thuộc workspace nào.",
-  "admin_only": "Chỉ admin mới có thể sửa cài đặt workspace."
+  "admin_only": "Chỉ admin mới có thể sửa cài đặt workspace.",
+
+  "ai_chat": "Trợ lý AI",
+  "ai_chat_placeholder": "Hỏi tôi bất cứ điều gì về dữ liệu của bạn...",
+  "ai_chat_send": "Gửi",
+  "ai_chat_new": "Cuộc trò chuyện mới",
+  "ai_chat_thinking": "Đang suy nghĩ...",
+  "ai_chat_tool_running": "Đang chạy",
+  "ai_chat_tool_done": "Hoàn tất",
+  "ai_chat_tool_failed": "Thất bại",
+  "ai_chat_error": "Đã xảy ra lỗi. Vui lòng thử lại.",
+  "ai_chat_session_expired": "Phiên đã hết hạn. Bắt đầu cuộc trò chuyện mới.",
+  "ai_chat_limit_reached": "Đã đạt giới hạn gọi công cụ cho phiên này.",
+  "ai_chat_welcome": "Xin chào! Tôi là trợ lý AI của bạn. Tôi có thể truy vấn dữ liệu, tạo đối tượng, xây dựng quy trình, thiết lập tự động hóa, dịch nhãn và phân tích quy trình. Bạn muốn làm gì?",
+  "ai_chat_query_results": "Kết quả truy vấn",
+  "ai_chat_created": "Đã tạo",
+  "ai_chat_no_results": "Không tìm thấy kết quả"
 }

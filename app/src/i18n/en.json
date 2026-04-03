@@ -444,6 +444,7 @@
   "field_on_destination": "Field on destination",
   "describe_relation": "Describe this relation...",
 
+  "all_modules": "All Modules",
   "module_crm": "CRM",
   "module_hrm": "HRM",
   "module_project": "Projects",
@@ -614,5 +615,21 @@
   "cannot_leave_only_admin": "Cannot leave — you are the only admin",
   "workspaces_desc": "Manage your workspaces.",
   "no_workspaces": "You don't belong to any workspaces.",
-  "admin_only": "Only admins can edit workspace settings."
+  "admin_only": "Only admins can edit workspace settings.",
+
+  "ai_chat": "AI Assistant",
+  "ai_chat_placeholder": "Ask me anything about your data...",
+  "ai_chat_send": "Send",
+  "ai_chat_new": "New Chat",
+  "ai_chat_thinking": "Thinking...",
+  "ai_chat_tool_running": "Running",
+  "ai_chat_tool_done": "Done",
+  "ai_chat_tool_failed": "Failed",
+  "ai_chat_error": "Something went wrong. Please try again.",
+  "ai_chat_session_expired": "Session expired. Starting a new chat.",
+  "ai_chat_limit_reached": "Tool call limit reached for this session.",
+  "ai_chat_welcome": "Hi! I'm your AI assistant. I can query your data, create objects, build workflows, set up automations, translate labels, and analyze processes. What would you like to do?",
+  "ai_chat_query_results": "Query Results",
+  "ai_chat_created": "Created",
+  "ai_chat_no_results": "No results found"
 }

@@ -38,6 +38,7 @@ type Definition struct {
 	TriggerConfig json.RawMessage `json:"triggerConfig"`
 	Definition    json.RawMessage `json:"definition"`
 	Version       int             `json:"version"`
+	ModuleName    *string         `json:"moduleName,omitempty"`
 	CreatedBy     *uuid.UUID      `json:"createdBy,omitempty"`
 	CreatedAt     time.Time       `json:"createdAt"`
 	UpdatedAt     time.Time       `json:"updatedAt"`
@@ -52,6 +53,7 @@ type WorkflowSummary struct {
 	Status      string     `json:"status"`
 	TriggerType *string    `json:"triggerType,omitempty"`
 	Version     int        `json:"version"`
+	ModuleName  *string    `json:"moduleName,omitempty"`
 	CreatedBy   *uuid.UUID `json:"createdBy,omitempty"`
 	CreatedAt   time.Time  `json:"createdAt"`
 	UpdatedAt   time.Time  `json:"updatedAt"`
@@ -63,6 +65,7 @@ type CreateWorkflowInput struct {
 	TriggerType   *string
 	TriggerConfig json.RawMessage
 	Definition    json.RawMessage
+	ModuleName    *string
 }
 
 type UpdateWorkflowInput struct {
@@ -83,8 +86,8 @@ func NewService(pool *pgxpool.Pool) *Service {
 }
 
 const (
-	allColumns  = "id, workspace_id, name, description, status, trigger_type, trigger_config, definition, version, created_by, created_at, updated_at"
-	listColumns = "id, workspace_id, name, description, status, trigger_type, version, created_by, created_at, updated_at"
+	allColumns  = "id, workspace_id, name, description, status, trigger_type, trigger_config, definition, version, module_name, created_by, created_at, updated_at"
+	listColumns = "id, workspace_id, name, description, status, trigger_type, version, module_name, created_by, created_at, updated_at"
 )
 
 func scanDefinition(row pgx.Row) (*Definition, error) {
@@ -92,7 +95,7 @@ func scanDefinition(row pgx.Row) (*Definition, error) {
 	err := row.Scan(
 		&def.ID, &def.WorkspaceID, &def.Name, &def.Description, &def.Status,
 		&def.TriggerType, &def.TriggerConfig, &def.Definition, &def.Version,
-		&def.CreatedBy, &def.CreatedAt, &def.UpdatedAt,
+		&def.ModuleName, &def.CreatedBy, &def.CreatedAt, &def.UpdatedAt,
 	)
 	if err != nil {
 		return nil, err
@@ -104,7 +107,7 @@ func scanSummary(rows pgx.Rows) (WorkflowSummary, error) {
 	var s WorkflowSummary
 	err := rows.Scan(
 		&s.ID, &s.WorkspaceID, &s.Name, &s.Description, &s.Status,
-		&s.TriggerType, &s.Version, &s.CreatedBy, &s.CreatedAt, &s.UpdatedAt,
+		&s.TriggerType, &s.Version, &s.ModuleName, &s.CreatedBy, &s.CreatedAt, &s.UpdatedAt,
 	)
 	return s, err
 }
@@ -151,11 +154,11 @@ func (s *Service) CreateWorkflow(ctx context.Context, workspaceID uuid.UUID, inp
 
 	row := s.pool.QueryRow(ctx, `
 		INSERT INTO metadata.workflow_definition
-			(id, workspace_id, name, description, status, trigger_type, trigger_config, definition, version)
-		VALUES ($1, $2, $3, $4, 'draft', $5, $6, $7, 1)
+			(id, workspace_id, name, description, status, trigger_type, trigger_config, definition, version, module_name)
+		VALUES ($1, $2, $3, $4, 'draft', $5, $6, $7, 1, $8)
 		RETURNING `+allColumns,
 		id, workspaceID, input.Name, input.Description,
-		input.TriggerType, triggerConfig, definition,
+		input.TriggerType, triggerConfig, definition, input.ModuleName,
 	)
 	return scanDefinition(row)
 }

@@ -59,12 +59,13 @@ export interface WorkflowData {
   triggerConfig?: unknown
   definition?: unknown
   version: number
+  moduleName?: string
   createdAt?: string
   updatedAt?: string
 }
 
 export async function listWorkflows(): Promise<WorkflowData[]> {
-  const data = await metadataQuery(`{ workflows { id name status triggerType version updatedAt } }`)
+  const data = await metadataQuery(`{ workflows { id name status triggerType version moduleName updatedAt } }`)
   return (data.workflows as WorkflowData[]) || []
 }
 

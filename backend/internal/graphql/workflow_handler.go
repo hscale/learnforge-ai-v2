@@ -100,6 +100,7 @@ func (h *WorkflowHandler) resolveCreateWorkflow(ctx context.Context, wsID uuid.U
 		Name:        strVal(input, "name"),
 		Description: strPtrVal(input, "description"),
 		TriggerType: strPtrVal(input, "triggerType"),
+		ModuleName:  strPtrVal(input, "moduleName"),
 	}
 
 	if tc, ok := input["triggerConfig"]; ok {
@@ -196,7 +197,7 @@ func nodeTypeToMap(nt *workflow.NodeType) map[string]interface{} {
 }
 
 func workflowToMap(d *workflow.Definition) map[string]interface{} {
-	return map[string]interface{}{
+	m := map[string]interface{}{
 		"id":            d.ID,
 		"workspaceId":   d.WorkspaceID,
 		"name":          d.Name,
@@ -210,10 +211,14 @@ func workflowToMap(d *workflow.Definition) map[string]interface{} {
 		"createdAt":     d.CreatedAt,
 		"updatedAt":     d.UpdatedAt,
 	}
+	if d.ModuleName != nil {
+		m["moduleName"] = *d.ModuleName
+	}
+	return m
 }
 
 func summaryToMap(s *workflow.WorkflowSummary) map[string]interface{} {
-	return map[string]interface{}{
+	m := map[string]interface{}{
 		"id":          s.ID,
 		"workspaceId": s.WorkspaceID,
 		"name":        s.Name,
@@ -225,4 +230,8 @@ func summaryToMap(s *workflow.WorkflowSummary) map[string]interface{} {
 		"createdAt":   s.CreatedAt,
 		"updatedAt":   s.UpdatedAt,
 	}
+	if s.ModuleName != nil {
+		m["moduleName"] = *s.ModuleName
+	}
+	return m
 }

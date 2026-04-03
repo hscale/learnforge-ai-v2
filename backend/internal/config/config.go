@@ -15,6 +15,12 @@ type Config struct {
 	Redis    RedisConfig
 	DuraDX   DuraDXConfig
 	Storage  StorageConfig
+	AI       AIConfig
+}
+
+type AIConfig struct {
+	APIKey string
+	Model  string
 }
 
 type DatabaseConfig struct {
@@ -83,6 +89,10 @@ func Load() (*Config, error) {
 			Path:    envOr("LOCAL_STORAGE_PATH", "/var/bpms/storage"),
 			Bucket:  os.Getenv("S3_BUCKET"),
 			Region:  os.Getenv("S3_REGION"),
+		},
+		AI: AIConfig{
+			APIKey: os.Getenv("ANTHROPIC_API_KEY"),
+			Model:  envOr("ANTHROPIC_MODEL", "claude-sonnet-4-6-20250514"),
 		},
 	}, nil
 }

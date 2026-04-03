@@ -1083,6 +1083,7 @@ def seed_workflows(token):
         {
             "name": "New Opportunity Follow-Up",
             "description": "Auto-create a follow-up task when a new opportunity is created",
+            "moduleName": "crm",
             "triggerType": "recordCreated",
             "triggerConfig": {"objectName": "opportunity"},
             "definition": {
@@ -1097,6 +1098,7 @@ def seed_workflows(token):
         {
             "name": "Deal Stage Change Notification",
             "description": "Notify sales manager when a deal moves to Negotiation or Won stage",
+            "moduleName": "crm",
             "triggerType": "fieldChanged",
             "triggerConfig": {"objectName": "opportunity", "fieldName": "stage"},
             "definition": {
@@ -1111,6 +1113,7 @@ def seed_workflows(token):
         {
             "name": "Leave Request Approval",
             "description": "Route leave requests through manager approval, update status on decision",
+            "moduleName": "hrm",
             "triggerType": "recordCreated",
             "triggerConfig": {"objectName": "leaveRequest"},
             "definition": {
@@ -1126,6 +1129,7 @@ def seed_workflows(token):
         {
             "name": "New Employee Onboarding",
             "description": "Create onboarding tasks when a new employee is added",
+            "moduleName": "hrm",
             "triggerType": "recordCreated",
             "triggerConfig": {"objectName": "employee"},
             "definition": {
@@ -1142,6 +1146,7 @@ def seed_workflows(token):
         {
             "name": "Change Request Approval",
             "description": "Route project change requests through approval before implementation",
+            "moduleName": "project",
             "triggerType": "recordCreated",
             "triggerConfig": {"objectName": "changeRequest"},
             "definition": {
@@ -1157,6 +1162,7 @@ def seed_workflows(token):
         {
             "name": "Risk Escalation",
             "description": "Notify stakeholders when a new risk is identified",
+            "moduleName": "project",
             "triggerType": "recordCreated",
             "triggerConfig": {"objectName": "risk"},
             "definition": {
@@ -1172,6 +1178,7 @@ def seed_workflows(token):
         {
             "name": "Invoice Approval",
             "description": "Route invoices through approval before sending to client",
+            "moduleName": "finance",
             "triggerType": "recordCreated",
             "triggerConfig": {"objectName": "invoice"},
             "definition": {
@@ -1186,6 +1193,7 @@ def seed_workflows(token):
         {
             "name": "Expense Report Review",
             "description": "Review and approve employee expense reports",
+            "moduleName": "finance",
             "triggerType": "recordCreated",
             "triggerConfig": {"objectName": "expense"},
             "definition": {
@@ -1201,6 +1209,7 @@ def seed_workflows(token):
         {
             "name": "Low Stock Alert",
             "description": "Notify warehouse manager when stock movement reduces inventory",
+            "moduleName": "inventory",
             "triggerType": "recordCreated",
             "triggerConfig": {"objectName": "stockMovement"},
             "definition": {
@@ -1214,6 +1223,7 @@ def seed_workflows(token):
         {
             "name": "Purchase Order Approval",
             "description": "Approve purchase orders before sending to supplier",
+            "moduleName": "inventory",
             "triggerType": "recordCreated",
             "triggerConfig": {"objectName": "purchaseOrder"},
             "definition": {
@@ -1229,6 +1239,7 @@ def seed_workflows(token):
         {
             "name": "Document Approval Workflow",
             "description": "Route documents through approval before publishing",
+            "moduleName": "document",
             "triggerType": "recordCreated",
             "triggerConfig": {"objectName": "documentApproval"},
             "definition": {
@@ -1244,6 +1255,7 @@ def seed_workflows(token):
         {
             "name": "Ticket Assignment & SLA",
             "description": "Auto-assign tickets and create SLA tracking task",
+            "moduleName": "helpdesk",
             "triggerType": "recordCreated",
             "triggerConfig": {"objectName": "ticket"},
             "definition": {
@@ -1258,6 +1270,7 @@ def seed_workflows(token):
         {
             "name": "Ticket Escalation on Update",
             "description": "Notify manager when a ticket is updated with high priority",
+            "moduleName": "helpdesk",
             "triggerType": "recordUpdated",
             "triggerConfig": {"objectName": "ticket"},
             "definition": {
@@ -1272,6 +1285,7 @@ def seed_workflows(token):
         {
             "name": "Purchase Request Approval",
             "description": "Route purchase requests through manager approval before processing",
+            "moduleName": "procurement",
             "triggerType": "recordCreated",
             "triggerConfig": {"objectName": "purchaseRequest"},
             "definition": {
@@ -1287,6 +1301,7 @@ def seed_workflows(token):
         {
             "name": "Contract Renewal Alert",
             "description": "Create reminder task when a contract is updated",
+            "moduleName": "procurement",
             "triggerType": "recordUpdated",
             "triggerConfig": {"objectName": "contract"},
             "definition": {
@@ -1301,6 +1316,7 @@ def seed_workflows(token):
         {
             "name": "New Lead Assignment",
             "description": "Auto-assign new leads and create follow-up task",
+            "moduleName": "marketing",
             "triggerType": "recordCreated",
             "triggerConfig": {"objectName": "lead"},
             "definition": {
@@ -1315,6 +1331,7 @@ def seed_workflows(token):
         {
             "name": "Campaign Launch Checklist",
             "description": "Create review tasks when a new campaign is created",
+            "moduleName": "marketing",
             "triggerType": "recordCreated",
             "triggerConfig": {"objectName": "campaign"},
             "definition": {
