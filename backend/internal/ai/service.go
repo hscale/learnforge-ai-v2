@@ -18,7 +18,7 @@ import (
 
 const (
 	maxToolIterations = 5
-	maxTokens         = 4096
+	maxTokens         = 16384
 )
 
 // SSEEvent represents an event streamed to the frontend.
@@ -236,15 +236,20 @@ func (svc *AIService) parseOpenAIStream(ctx context.Context, body io.Reader, eve
 			continue
 		}
 		data := line[6:]
-		if data == "[DONE]" {
+		// Some proxies (aiproxies.win) send "data: data: {...}" — strip extra prefix
+		if strings.HasPrefix(data, "data: ") {
+			data = data[6:]
+		}
+		if data == "[DONE]" || data == "" {
 			break
 		}
 
 		var chunk struct {
 			Choices []struct {
 				Delta struct {
-					Content   *string `json:"content"`
-					ToolCalls []struct {
+					Content       *string `json:"content"`
+					ReasoningText *string `json:"reasoning_text"`
+					ToolCalls     []struct {
 						Index    int    `json:"index"`
 						ID       string `json:"id,omitempty"`
 						Type     string `json:"type,omitempty"`
@@ -254,6 +259,7 @@ func (svc *AIService) parseOpenAIStream(ctx context.Context, body io.Reader, eve
 						} `json:"function,omitempty"`
 					} `json:"tool_calls,omitempty"`
 				} `json:"delta"`
+				FinishReason *string `json:"finish_reason"`
 			} `json:"choices"`
 			Error *struct {
 				Message string `json:"message"`
