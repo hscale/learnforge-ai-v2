@@ -1,0 +1,52 @@
+---
+import Base from "../../layouts/Base.astro";
+import Hero from "../blocks/Hero.astro";
+import AICore from "../blocks/AICore.astro";
+import Features from "../blocks/Features.astro";
+import Modules from "../blocks/Modules.astro";
+import Testimonials from "../blocks/Testimonials.astro";
+import FAQ from "../blocks/FAQ.astro";
+import { t, type Locale } from "../../i18n";
+
+interface Props {
+	locale?: Locale;
+}
+
+const { locale = "en" } = Astro.props;
+const i = t(locale);
+---
+
+<Base locale={locale} description={i.meta.description}>
+	<Hero node={{
+		headline: i.hero.headline,
+		subheadline: i.hero.subheadline,
+		primaryCta: { label: i.hero.primaryCta, url: i.hero.primaryCtaUrl },
+		secondaryCta: { label: i.hero.secondaryCta, url: i.hero.secondaryCtaUrl },
+	}} />
+
+	<AICore data={i.aiCore} />
+
+	<Features node={{
+		_key: "features",
+		headline: i.features.headline,
+		subheadline: i.features.subheadline,
+		features: i.features.items,
+	}} />
+
+	<Modules node={{
+		_key: "modules",
+		headline: i.modules.headline,
+		subheadline: i.modules.subheadline,
+		modules: i.modules.items,
+	}} />
+
+	<Testimonials node={{
+		headline: i.testimonials.headline,
+		testimonials: i.testimonials.items,
+	}} />
+
+	<FAQ node={{
+		headline: i.faq.headline,
+		items: i.faq.items,
+	}} />
+</Base>
