@@ -1090,9 +1090,9 @@ def seed_workflows(token):
                 "nodes": [
                     {"id": "t1", "type": "fieldChanged", "data": {"objectName": "opportunity", "fieldName": "stage", "toValue": "WON"}, "position": {"x": 250, "y": 50}},
                     {"id": "a1", "type": "createRecord", "data": {"objectName": "quote", "fields": {"opportunityId": "{{record.id}}", "companyId": "{{record.companyId}}", "status": "DRAFT", "totalAmount": "{{record.amount}}"}}, "position": {"x": 250, "y": 200}},
-                    {"id": "h1", "type": "approval", "data": {"approver": "manager", "timeoutHours": 48, "title": "Approve quote for {{record.name}}"}, "position": {"x": 250, "y": 350}},
+                    {"id": "h1", "type": "approval", "data": {"approver": "manager", "timeoutHours": 48, "title": {"en": "Approve quote for {{record.name}}", "vi": "Phê duyệt báo giá cho {{record.name}}"}}, "position": {"x": 250, "y": 350}},
                     {"id": "a2", "type": "createRecord", "data": {"objectName": "invoice", "fields": {"quoteId": "{{var.a1.id}}", "companyId": "{{record.companyId}}", "totalAmount": "{{record.amount}}", "status": "DRAFT", "paymentTerms": "NET_30"}}, "position": {"x": 250, "y": 500}},
-                    {"id": "a3", "type": "sendNotification", "data": {"target": "record_owner", "message": "Invoice created for {{record.name}} — ${{record.amount}}"}, "position": {"x": 250, "y": 650}},
+                    {"id": "a3", "type": "sendNotification", "data": {"target": "record_owner", "message": {"en": "Invoice created for {{record.name}} — ${{record.amount}}", "vi": "Hóa đơn đã tạo cho {{record.name}} — ${{record.amount}}"}}, "position": {"x": 250, "y": 650}},
                 ],
                 "edges": [
                     {"id": "e1", "source": "t1", "target": "a1"},
@@ -1112,10 +1112,10 @@ def seed_workflows(token):
                 "nodes": [
                     {"id": "t1", "type": "recordCreated", "data": {"objectName": "opportunity"}, "position": {"x": 250, "y": 50}},
                     {"id": "c1", "type": "condition", "data": {"field": "amount", "operator": "gt", "value": "100000"}, "position": {"x": 250, "y": 200}},
-                    {"id": "h1", "type": "approval", "data": {"approver": "manager", "timeoutHours": 24, "title": "VP Approval: {{record.name}} (${{record.amount}})"}, "position": {"x": 100, "y": 350}},
-                    {"id": "a1", "type": "createTask", "data": {"title": "Follow up on {{record.name}}", "assignTo": "record_owner", "dueInDays": 3, "priority": "high"}, "position": {"x": 400, "y": 350}},
-                    {"id": "a2", "type": "sendNotification", "data": {"target": "manager", "message": "High-value deal: {{record.name}} — ${{record.amount}} needs VP approval"}, "position": {"x": 100, "y": 500}},
-                    {"id": "a3", "type": "sendNotification", "data": {"target": "record_owner", "message": "New opportunity assigned: {{record.name}}"}, "position": {"x": 400, "y": 500}},
+                    {"id": "h1", "type": "approval", "data": {"approver": "manager", "timeoutHours": 24, "title": {"en": "VP Approval: {{record.name}} (${{record.amount}})", "vi": "Phê duyệt VP: {{record.name}} (${{record.amount}})"}}, "position": {"x": 100, "y": 350}},
+                    {"id": "a1", "type": "createTask", "data": {"title": {"en": "Follow up on {{record.name}}", "vi": "Theo dõi {{record.name}}"}, "assignTo": "record_owner", "dueInDays": 3, "priority": "high"}, "position": {"x": 400, "y": 350}},
+                    {"id": "a2", "type": "sendNotification", "data": {"target": "manager", "message": {"en": "High-value deal: {{record.name}} — ${{record.amount}} needs VP approval", "vi": "Hợp đồng lớn: {{record.name}} — ${{record.amount}} cần VP phê duyệt"}}, "position": {"x": 100, "y": 500}},
+                    {"id": "a3", "type": "sendNotification", "data": {"target": "record_owner", "message": {"en": "New opportunity assigned: {{record.name}}", "vi": "Cơ hội mới được giao: {{record.name}}"}}, "position": {"x": 400, "y": 500}},
                 ],
                 "edges": [
                     {"id": "e1", "source": "t1", "target": "c1"},
@@ -1138,7 +1138,7 @@ def seed_workflows(token):
                     {"id": "c1", "type": "condition", "data": {"field": "score", "operator": "gte", "value": "80"}, "position": {"x": 250, "y": 200}},
                     {"id": "a1", "type": "updateRecord", "data": {"target": "trigger_record", "objectName": "lead", "fields": {"status": "QUALIFIED"}}, "position": {"x": 100, "y": 350}},
                     {"id": "a2", "type": "createRecord", "data": {"objectName": "opportunity", "fields": {"name": "{{record.name}} — Converted Lead", "stage": "INCOMING", "companyId": "{{record.companyId}}"}}, "position": {"x": 100, "y": 500}},
-                    {"id": "a3", "type": "sendNotification", "data": {"target": "record_owner", "message": "Lead {{record.name}} qualified (score: {{record.score}}) — opportunity created"}, "position": {"x": 100, "y": 650}},
+                    {"id": "a3", "type": "sendNotification", "data": {"target": "record_owner", "message": {"en": "Lead {{record.name}} qualified (score: {{record.score}}) — opportunity created", "vi": "Khách hàng tiềm năng {{record.name}} đạt chuẩn (điểm: {{record.score}}) — cơ hội đã tạo"}}, "position": {"x": 100, "y": 650}},
                 ],
                 "edges": [
                     {"id": "e1", "source": "t1", "target": "c1"},
@@ -1159,11 +1159,11 @@ def seed_workflows(token):
                 "nodes": [
                     {"id": "t1", "type": "recordCreated", "data": {"objectName": "leaveRequest"}, "position": {"x": 250, "y": 50}},
                     {"id": "v1", "type": "validate", "data": {"rules": [{"field": "startDate", "operator": "is_not_null"}, {"field": "endDate", "operator": "is_not_null"}]}, "position": {"x": 250, "y": 200}},
-                    {"id": "h1", "type": "approval", "data": {"approver": "manager", "timeoutHours": 72, "title": "Leave request: {{record.reason}} ({{record.startDate}} to {{record.endDate}})"}, "position": {"x": 250, "y": 350}},
+                    {"id": "h1", "type": "approval", "data": {"approver": "manager", "timeoutHours": 72, "title": {"en": "Leave request: {{record.reason}} ({{record.startDate}} to {{record.endDate}})", "vi": "Đơn nghỉ phép: {{record.reason}} ({{record.startDate}} đến {{record.endDate}})"}}, "position": {"x": 250, "y": 350}},
                     {"id": "a1", "type": "updateRecord", "data": {"target": "trigger_record", "objectName": "leaveRequest", "fields": {"status": "Approved"}}, "position": {"x": 100, "y": 500}},
-                    {"id": "a2", "type": "sendNotification", "data": {"target": "creator", "message": "Your leave request has been approved: {{record.reason}}"}, "position": {"x": 100, "y": 650}},
+                    {"id": "a2", "type": "sendNotification", "data": {"target": "creator", "message": {"en": "Your leave request has been approved: {{record.reason}}", "vi": "Đơn nghỉ phép đã được duyệt: {{record.reason}}"}}, "position": {"x": 100, "y": 650}},
                     {"id": "a3", "type": "updateRecord", "data": {"target": "trigger_record", "objectName": "leaveRequest", "fields": {"status": "Rejected"}}, "position": {"x": 400, "y": 500}},
-                    {"id": "a4", "type": "sendNotification", "data": {"target": "creator", "message": "Your leave request was rejected: {{record.reason}}"}, "position": {"x": 400, "y": 650}},
+                    {"id": "a4", "type": "sendNotification", "data": {"target": "creator", "message": {"en": "Your leave request was rejected: {{record.reason}}", "vi": "Đơn nghỉ phép bị từ chối: {{record.reason}}"}}, "position": {"x": 400, "y": 650}},
                 ],
                 "edges": [
                     {"id": "e1", "source": "t1", "target": "v1"},
@@ -1185,12 +1185,12 @@ def seed_workflows(token):
                 "nodes": [
                     {"id": "t1", "type": "recordCreated", "data": {"objectName": "employee"}, "position": {"x": 250, "y": 50}},
                     {"id": "p1", "type": "parallel", "data": {}, "position": {"x": 250, "y": 200}},
-                    {"id": "a1", "type": "createTask", "data": {"title": "Setup workstation for {{record.name}}", "assignTo": "specific_user", "dueInDays": 2, "priority": "high"}, "position": {"x": 50, "y": 350}},
-                    {"id": "a2", "type": "createTask", "data": {"title": "Create accounts for {{record.name}}", "assignTo": "specific_user", "dueInDays": 1, "priority": "urgent"}, "position": {"x": 250, "y": 350}},
-                    {"id": "a3", "type": "createTask", "data": {"title": "Schedule orientation for {{record.name}}", "assignTo": "record_owner", "dueInDays": 3, "priority": "normal"}, "position": {"x": 450, "y": 350}},
+                    {"id": "a1", "type": "createTask", "data": {"title": {"en": "Setup workstation for {{record.name}}", "vi": "Chuẩn bị máy tính cho {{record.name}}"}, "assignTo": "specific_user", "dueInDays": 2, "priority": "high"}, "position": {"x": 50, "y": 350}},
+                    {"id": "a2", "type": "createTask", "data": {"title": {"en": "Create accounts for {{record.name}}", "vi": "Tạo tài khoản cho {{record.name}}"}, "assignTo": "specific_user", "dueInDays": 1, "priority": "urgent"}, "position": {"x": 250, "y": 350}},
+                    {"id": "a3", "type": "createTask", "data": {"title": {"en": "Schedule orientation for {{record.name}}", "vi": "Lên lịch định hướng cho {{record.name}}"}, "assignTo": "record_owner", "dueInDays": 3, "priority": "normal"}, "position": {"x": 450, "y": 350}},
                     {"id": "w1", "type": "timer", "data": {"hours": 2160, "description": "Wait 90 days for probation review"}, "position": {"x": 250, "y": 500}},
                     {"id": "a4", "type": "createRecord", "data": {"objectName": "performanceReview", "fields": {"employeeId": "{{record.id}}", "period": "Probation (90 days)", "status": "DRAFT"}}, "position": {"x": 250, "y": 650}},
-                    {"id": "a5", "type": "sendNotification", "data": {"target": "manager", "message": "90-day probation review due for {{record.name}}"}, "position": {"x": 250, "y": 800}},
+                    {"id": "a5", "type": "sendNotification", "data": {"target": "manager", "message": {"en": "90-day probation review due for {{record.name}}", "vi": "Đánh giá thử việc 90 ngày cho {{record.name}}"}}, "position": {"x": 250, "y": 800}},
                 ],
                 "edges": [
                     {"id": "e1", "source": "t1", "target": "p1"},
@@ -1214,9 +1214,9 @@ def seed_workflows(token):
                 "nodes": [
                     {"id": "t1", "type": "recordCreated", "data": {"objectName": "issue"}, "position": {"x": 250, "y": 50}},
                     {"id": "c1", "type": "condition", "data": {"field": "priority", "operator": "eq", "value": "CRITICAL"}, "position": {"x": 250, "y": 200}},
-                    {"id": "a1", "type": "createTask", "data": {"title": "URGENT: {{record.title}}", "assignTo": "record_owner", "dueInDays": 1, "priority": "urgent"}, "position": {"x": 100, "y": 350}},
-                    {"id": "a2", "type": "sendNotification", "data": {"target": "manager", "message": "CRITICAL issue: {{record.title}} — immediate attention needed"}, "position": {"x": 100, "y": 500}},
-                    {"id": "a3", "type": "createTask", "data": {"title": "Resolve: {{record.title}}", "assignTo": "record_owner", "dueInDays": 5, "priority": "normal"}, "position": {"x": 400, "y": 350}},
+                    {"id": "a1", "type": "createTask", "data": {"title": {"en": "URGENT: {{record.title}}", "vi": "KHẨN CẤP: {{record.title}}"}, "assignTo": "record_owner", "dueInDays": 1, "priority": "urgent"}, "position": {"x": 100, "y": 350}},
+                    {"id": "a2", "type": "sendNotification", "data": {"target": "manager", "message": {"en": "CRITICAL issue: {{record.title}} — immediate attention needed", "vi": "Vấn đề NGHIÊM TRỌNG: {{record.title}} — cần xử lý ngay"}}, "position": {"x": 100, "y": 500}},
+                    {"id": "a3", "type": "createTask", "data": {"title": {"en": "Resolve: {{record.title}}", "vi": "Xử lý: {{record.title}}"}, "assignTo": "record_owner", "dueInDays": 5, "priority": "normal"}, "position": {"x": 400, "y": 350}},
                 ],
                 "edges": [
                     {"id": "e1", "source": "t1", "target": "c1"},
@@ -1237,10 +1237,10 @@ def seed_workflows(token):
                     {"id": "t1", "type": "recordCreated", "data": {"objectName": "changeRequest"}, "position": {"x": 250, "y": 50}},
                     {"id": "v1", "type": "validate", "data": {"rules": [{"field": "title", "operator": "is_not_null"}]}, "position": {"x": 250, "y": 200}},
                     {"id": "c1", "type": "condition", "data": {"field": "impact", "operator": "eq", "value": "HIGH"}, "position": {"x": 250, "y": 350}},
-                    {"id": "h1", "type": "approval", "data": {"approver": "manager", "timeoutHours": 24, "title": "VP: Approve high-impact change: {{record.title}}"}, "position": {"x": 100, "y": 500}},
-                    {"id": "h2", "type": "approval", "data": {"approver": "manager", "timeoutHours": 48, "title": "Approve change: {{record.title}}"}, "position": {"x": 400, "y": 500}},
+                    {"id": "h1", "type": "approval", "data": {"approver": "manager", "timeoutHours": 24, "title": {"en": "VP: Approve high-impact change: {{record.title}}", "vi": "VP: Duyệt thay đổi lớn: {{record.title}}"}}, "position": {"x": 100, "y": 500}},
+                    {"id": "h2", "type": "approval", "data": {"approver": "manager", "timeoutHours": 48, "title": {"en": "Approve change: {{record.title}}", "vi": "Duyệt thay đổi: {{record.title}}"}}, "position": {"x": 400, "y": 500}},
                     {"id": "a1", "type": "updateRecord", "data": {"target": "trigger_record", "objectName": "changeRequest", "fields": {"status": "Approved"}}, "position": {"x": 250, "y": 650}},
-                    {"id": "a2", "type": "createTask", "data": {"title": "Implement change: {{record.title}}", "assignTo": "record_owner", "dueInDays": 7, "priority": "high"}, "position": {"x": 250, "y": 800}},
+                    {"id": "a2", "type": "createTask", "data": {"title": {"en": "Implement change: {{record.title}}", "vi": "Triển khai thay đổi: {{record.title}}"}, "assignTo": "record_owner", "dueInDays": 7, "priority": "high"}, "position": {"x": 250, "y": 800}},
                 ],
                 "edges": [
                     {"id": "e1", "source": "t1", "target": "v1"},
@@ -1264,10 +1264,10 @@ def seed_workflows(token):
                 "nodes": [
                     {"id": "t1", "type": "recordCreated", "data": {"objectName": "invoice"}, "position": {"x": 250, "y": 50}},
                     {"id": "c1", "type": "condition", "data": {"field": "totalAmount", "operator": "gt", "value": "10000"}, "position": {"x": 250, "y": 200}},
-                    {"id": "h1", "type": "approval", "data": {"approver": "manager", "timeoutHours": 24, "title": "Approve invoice {{record.invoiceNumber}} — ${{record.totalAmount}}"}, "position": {"x": 100, "y": 350}},
+                    {"id": "h1", "type": "approval", "data": {"approver": "manager", "timeoutHours": 24, "title": {"en": "Approve invoice {{record.invoiceNumber}} — ${{record.totalAmount}}", "vi": "Duyệt hóa đơn {{record.invoiceNumber}} — ${{record.totalAmount}}"}}, "position": {"x": 100, "y": 350}},
                     {"id": "a0", "type": "updateRecord", "data": {"target": "trigger_record", "objectName": "invoice", "fields": {"status": "Approved"}}, "position": {"x": 250, "y": 500}},
                     {"id": "a1", "type": "createRecord", "data": {"objectName": "journalEntry", "fields": {"description": "Invoice {{record.invoiceNumber}}", "invoiceId": "{{record.id}}", "status": "POSTED", "totalDebit": "{{record.totalAmount}}", "totalCredit": "{{record.totalAmount}}"}}, "position": {"x": 250, "y": 650}},
-                    {"id": "a2", "type": "sendNotification", "data": {"target": "creator", "message": "Invoice {{record.invoiceNumber}} approved and posted — ${{record.totalAmount}}"}, "position": {"x": 250, "y": 800}},
+                    {"id": "a2", "type": "sendNotification", "data": {"target": "creator", "message": {"en": "Invoice {{record.invoiceNumber}} approved and posted — ${{record.totalAmount}}", "vi": "Hóa đơn {{record.invoiceNumber}} đã duyệt và ghi sổ — ${{record.totalAmount}}"}}, "position": {"x": 250, "y": 800}},
                 ],
                 "edges": [
                     {"id": "e1", "source": "t1", "target": "c1"},
@@ -1290,9 +1290,9 @@ def seed_workflows(token):
                     {"id": "t1", "type": "recordCreated", "data": {"objectName": "expense"}, "position": {"x": 250, "y": 50}},
                     {"id": "v1", "type": "validate", "data": {"rules": [{"field": "amount", "operator": "gt", "value": "0"}]}, "position": {"x": 250, "y": 200}},
                     {"id": "c1", "type": "condition", "data": {"field": "amount", "operator": "gt", "value": "5000"}, "position": {"x": 250, "y": 350}},
-                    {"id": "h1", "type": "approval", "data": {"approver": "manager", "timeoutHours": 48, "title": "Manager: Approve expense ${{record.amount}} — {{record.category}}"}, "position": {"x": 100, "y": 500}},
-                    {"id": "h2", "type": "approval", "data": {"approver": "manager", "timeoutHours": 24, "title": "Finance: Approve large expense ${{record.amount}}"}, "position": {"x": 100, "y": 650}},
-                    {"id": "h3", "type": "approval", "data": {"approver": "manager", "timeoutHours": 48, "title": "Approve expense ${{record.amount}} — {{record.category}}"}, "position": {"x": 400, "y": 500}},
+                    {"id": "h1", "type": "approval", "data": {"approver": "manager", "timeoutHours": 48, "title": {"en": "Manager: Approve expense ${{record.amount}} — {{record.category}}", "vi": "Quản lý: Duyệt chi phí ${{record.amount}} — {{record.category}}"}}, "position": {"x": 100, "y": 500}},
+                    {"id": "h2", "type": "approval", "data": {"approver": "manager", "timeoutHours": 24, "title": {"en": "Finance: Approve large expense ${{record.amount}}", "vi": "Tài chính: Duyệt chi phí lớn ${{record.amount}}"}}, "position": {"x": 100, "y": 650}},
+                    {"id": "h3", "type": "approval", "data": {"approver": "manager", "timeoutHours": 48, "title": {"en": "Approve expense ${{record.amount}} — {{record.category}}", "vi": "Duyệt chi phí ${{record.amount}} — {{record.category}}"}}, "position": {"x": 400, "y": 500}},
                     {"id": "a1", "type": "updateRecord", "data": {"target": "trigger_record", "objectName": "expense", "fields": {"status": "Approved"}}, "position": {"x": 250, "y": 800}},
                     {"id": "a2", "type": "createRecord", "data": {"objectName": "journalEntry", "fields": {"description": "Expense: {{record.category}}", "expenseId": "{{record.id}}", "status": "POSTED", "totalDebit": "{{record.amount}}", "totalCredit": "{{record.amount}}"}}, "position": {"x": 250, "y": 950}},
                 ],
@@ -1318,8 +1318,8 @@ def seed_workflows(token):
             "definition": {
                 "nodes": [
                     {"id": "t1", "type": "recordCreated", "data": {"objectName": "stockMovement"}, "position": {"x": 250, "y": 50}},
-                    {"id": "a1", "type": "sendNotification", "data": {"target": "manager", "message": "Stock movement: {{record.quantity}} units — {{record.reference}}"}, "position": {"x": 250, "y": 200}},
-                    {"id": "a2", "type": "createTask", "data": {"title": "Review stock levels after movement: {{record.reference}}", "assignTo": "record_owner", "dueInDays": 1, "priority": "normal"}, "position": {"x": 250, "y": 350}},
+                    {"id": "a1", "type": "sendNotification", "data": {"target": "manager", "message": {"en": "Stock movement: {{record.quantity}} units — {{record.reference}}", "vi": "Nhập xuất kho: {{record.quantity}} đơn vị — {{record.reference}}"}}, "position": {"x": 250, "y": 200}},
+                    {"id": "a2", "type": "createTask", "data": {"title": {"en": "Review stock levels after movement: {{record.reference}}", "vi": "Kiểm tra tồn kho sau nhập xuất: {{record.reference}}"}, "assignTo": "record_owner", "dueInDays": 1, "priority": "normal"}, "position": {"x": 250, "y": 350}},
                 ],
                 "edges": [
                     {"id": "e1", "source": "t1", "target": "a1"},
@@ -1336,8 +1336,8 @@ def seed_workflows(token):
             "definition": {
                 "nodes": [
                     {"id": "t1", "type": "fieldChanged", "data": {"objectName": "purchaseOrder", "fieldName": "status"}, "position": {"x": 250, "y": 50}},
-                    {"id": "a1", "type": "createTask", "data": {"title": "Receive goods for PO {{record.orderNumber}}", "assignTo": "record_owner", "dueInDays": 5, "priority": "high"}, "position": {"x": 250, "y": 200}},
-                    {"id": "a2", "type": "sendNotification", "data": {"target": "manager", "message": "PO {{record.orderNumber}} confirmed — expect delivery by {{record.expectedDate}}"}, "position": {"x": 250, "y": 350}},
+                    {"id": "a1", "type": "createTask", "data": {"title": {"en": "Receive goods for PO {{record.orderNumber}}", "vi": "Nhận hàng cho đơn {{record.orderNumber}}"}, "assignTo": "record_owner", "dueInDays": 5, "priority": "high"}, "position": {"x": 250, "y": 200}},
+                    {"id": "a2", "type": "sendNotification", "data": {"target": "manager", "message": {"en": "PO {{record.orderNumber}} confirmed — expect delivery by {{record.expectedDate}}", "vi": "Đơn hàng {{record.orderNumber}} xác nhận — chờ giao hàng trước {{record.expectedDate}}"}}, "position": {"x": 250, "y": 350}},
                 ],
                 "edges": [
                     {"id": "e1", "source": "t1", "target": "a1"},
@@ -1355,11 +1355,11 @@ def seed_workflows(token):
             "definition": {
                 "nodes": [
                     {"id": "t1", "type": "recordCreated", "data": {"objectName": "documentApproval"}, "position": {"x": 250, "y": 50}},
-                    {"id": "h1", "type": "approval", "data": {"approver": "manager", "timeoutHours": 72, "title": "Review document: {{record.title}}"}, "position": {"x": 250, "y": 200}},
+                    {"id": "h1", "type": "approval", "data": {"approver": "manager", "timeoutHours": 72, "title": {"en": "Review document: {{record.title}}", "vi": "Xem xét tài liệu: {{record.title}}"}}, "position": {"x": 250, "y": 200}},
                     {"id": "a1", "type": "updateRecord", "data": {"target": "trigger_record", "objectName": "documentApproval", "fields": {"status": "Approved"}}, "position": {"x": 100, "y": 350}},
-                    {"id": "a2", "type": "sendNotification", "data": {"target": "creator", "message": "Document approved: {{record.title}}"}, "position": {"x": 100, "y": 500}},
+                    {"id": "a2", "type": "sendNotification", "data": {"target": "creator", "message": {"en": "Document approved: {{record.title}}", "vi": "Tài liệu đã duyệt: {{record.title}}"}}, "position": {"x": 100, "y": 500}},
                     {"id": "a3", "type": "updateRecord", "data": {"target": "trigger_record", "objectName": "documentApproval", "fields": {"status": "Rejected"}}, "position": {"x": 400, "y": 350}},
-                    {"id": "a4", "type": "sendNotification", "data": {"target": "creator", "message": "Document rejected: {{record.title}} — please revise"}, "position": {"x": 400, "y": 500}},
+                    {"id": "a4", "type": "sendNotification", "data": {"target": "creator", "message": {"en": "Document rejected: {{record.title}} — please revise", "vi": "Tài liệu bị từ chối: {{record.title}} — vui lòng sửa"}}, "position": {"x": 400, "y": 500}},
                 ],
                 "edges": [
                     {"id": "e1", "source": "t1", "target": "h1"},
@@ -1381,9 +1381,9 @@ def seed_workflows(token):
                 "nodes": [
                     {"id": "t1", "type": "recordCreated", "data": {"objectName": "ticket"}, "position": {"x": 250, "y": 50}},
                     {"id": "c1", "type": "condition", "data": {"field": "priority", "operator": "eq", "value": "CRITICAL"}, "position": {"x": 250, "y": 200}},
-                    {"id": "a1", "type": "createTask", "data": {"title": "URGENT: {{record.title}}", "assignTo": "record_owner", "dueInDays": 1, "priority": "urgent"}, "position": {"x": 100, "y": 350}},
-                    {"id": "a2", "type": "createTask", "data": {"title": "Respond to: {{record.title}}", "assignTo": "record_owner", "dueInDays": 3, "priority": "normal"}, "position": {"x": 400, "y": 350}},
-                    {"id": "a3", "type": "sendNotification", "data": {"target": "record_owner", "message": "New ticket assigned: {{record.title}} ({{record.priority}})"}, "position": {"x": 250, "y": 500}},
+                    {"id": "a1", "type": "createTask", "data": {"title": {"en": "URGENT: {{record.title}}", "vi": "KHẨN CẤP: {{record.title}}"}, "assignTo": "record_owner", "dueInDays": 1, "priority": "urgent"}, "position": {"x": 100, "y": 350}},
+                    {"id": "a2", "type": "createTask", "data": {"title": {"en": "Respond to: {{record.title}}", "vi": "Phản hồi: {{record.title}}"}, "assignTo": "record_owner", "dueInDays": 3, "priority": "normal"}, "position": {"x": 400, "y": 350}},
+                    {"id": "a3", "type": "sendNotification", "data": {"target": "record_owner", "message": {"en": "New ticket assigned: {{record.title}} ({{record.priority}})", "vi": "Phiếu mới được giao: {{record.title}} ({{record.priority}})"}}, "position": {"x": 250, "y": 500}},
                 ],
                 "edges": [
                     {"id": "e1", "source": "t1", "target": "c1"},
@@ -1404,8 +1404,8 @@ def seed_workflows(token):
                 "nodes": [
                     {"id": "t1", "type": "fieldChanged", "data": {"objectName": "ticket", "fieldName": "status"}, "position": {"x": 250, "y": 50}},
                     {"id": "w1", "type": "timer", "data": {"hours": 24, "description": "Wait 24 hours before sending survey"}, "position": {"x": 250, "y": 200}},
-                    {"id": "a1", "type": "createTask", "data": {"title": "Send satisfaction survey for: {{record.title}}", "assignTo": "record_owner", "dueInDays": 2, "priority": "normal"}, "position": {"x": 250, "y": 350}},
-                    {"id": "a2", "type": "sendNotification", "data": {"target": "creator", "message": "Your ticket '{{record.title}}' has been resolved. How was your experience?"}, "position": {"x": 250, "y": 500}},
+                    {"id": "a1", "type": "createTask", "data": {"title": {"en": "Send satisfaction survey for: {{record.title}}", "vi": "Gửi khảo sát hài lòng cho: {{record.title}}"}, "assignTo": "record_owner", "dueInDays": 2, "priority": "normal"}, "position": {"x": 250, "y": 350}},
+                    {"id": "a2", "type": "sendNotification", "data": {"target": "creator", "message": {"en": "Your ticket '{{record.title}}' has been resolved. How was your experience?", "vi": "Phiếu hỗ trợ '{{record.title}}' đã được giải quyết. Trải nghiệm của bạn thế nào?"}}, "position": {"x": 250, "y": 500}},
                 ],
                 "edges": [
                     {"id": "e1", "source": "t1", "target": "w1"},
@@ -1426,11 +1426,11 @@ def seed_workflows(token):
                     {"id": "t1", "type": "recordCreated", "data": {"objectName": "purchaseRequest"}, "position": {"x": 250, "y": 50}},
                     {"id": "v1", "type": "validate", "data": {"rules": [{"field": "totalAmount", "operator": "gt", "value": "0"}]}, "position": {"x": 250, "y": 200}},
                     {"id": "c1", "type": "condition", "data": {"field": "totalAmount", "operator": "gt", "value": "10000"}, "position": {"x": 250, "y": 350}},
-                    {"id": "h1", "type": "approval", "data": {"approver": "manager", "timeoutHours": 24, "title": "VP: Approve PR ${{record.totalAmount}} — {{record.title}}"}, "position": {"x": 100, "y": 500}},
-                    {"id": "h2", "type": "approval", "data": {"approver": "manager", "timeoutHours": 48, "title": "Approve PR ${{record.totalAmount}} — {{record.title}}"}, "position": {"x": 400, "y": 500}},
+                    {"id": "h1", "type": "approval", "data": {"approver": "manager", "timeoutHours": 24, "title": {"en": "VP: Approve PR ${{record.totalAmount}} — {{record.title}}", "vi": "VP: Duyệt yêu cầu mua ${{record.totalAmount}} — {{record.title}}"}}, "position": {"x": 100, "y": 500}},
+                    {"id": "h2", "type": "approval", "data": {"approver": "manager", "timeoutHours": 48, "title": {"en": "Approve PR ${{record.totalAmount}} — {{record.title}}", "vi": "Duyệt yêu cầu mua ${{record.totalAmount}} — {{record.title}}"}}, "position": {"x": 400, "y": 500}},
                     {"id": "a1", "type": "updateRecord", "data": {"target": "trigger_record", "objectName": "purchaseRequest", "fields": {"status": "Approved"}}, "position": {"x": 250, "y": 650}},
                     {"id": "a2", "type": "createRecord", "data": {"objectName": "purchaseOrder", "fields": {"purchaseRequestId": "{{record.id}}", "status": "DRAFT", "lineItems": "{{record.lineItems}}"}}, "position": {"x": 250, "y": 800}},
-                    {"id": "a3", "type": "sendNotification", "data": {"target": "creator", "message": "PR approved — PO created for {{record.title}}"}, "position": {"x": 250, "y": 950}},
+                    {"id": "a3", "type": "sendNotification", "data": {"target": "creator", "message": {"en": "PR approved — PO created for {{record.title}}", "vi": "Yêu cầu mua đã duyệt — đơn hàng đã tạo cho {{record.title}}"}}, "position": {"x": 250, "y": 950}},
                 ],
                 "edges": [
                     {"id": "e1", "source": "t1", "target": "v1"},
@@ -1453,8 +1453,8 @@ def seed_workflows(token):
             "definition": {
                 "nodes": [
                     {"id": "t1", "type": "recordUpdated", "data": {"objectName": "contract"}, "position": {"x": 250, "y": 50}},
-                    {"id": "a1", "type": "createTask", "data": {"title": "Review contract: {{record.title}}", "assignTo": "record_owner", "dueInDays": 14, "priority": "normal"}, "position": {"x": 250, "y": 200}},
-                    {"id": "a2", "type": "sendNotification", "data": {"target": "record_owner", "message": "Contract {{record.title}} updated — review renewal terms"}, "position": {"x": 250, "y": 350}},
+                    {"id": "a1", "type": "createTask", "data": {"title": {"en": "Review contract: {{record.title}}", "vi": "Xem xét hợp đồng: {{record.title}}"}, "assignTo": "record_owner", "dueInDays": 14, "priority": "normal"}, "position": {"x": 250, "y": 200}},
+                    {"id": "a2", "type": "sendNotification", "data": {"target": "record_owner", "message": {"en": "Contract {{record.title}} updated — review renewal terms", "vi": "Hợp đồng {{record.title}} cập nhật — kiểm tra gia hạn"}}, "position": {"x": 250, "y": 350}},
                 ],
                 "edges": [
                     {"id": "e1", "source": "t1", "target": "a1"},
@@ -1473,11 +1473,11 @@ def seed_workflows(token):
                 "nodes": [
                     {"id": "t1", "type": "recordCreated", "data": {"objectName": "campaign"}, "position": {"x": 250, "y": 50}},
                     {"id": "p1", "type": "parallel", "data": {}, "position": {"x": 250, "y": 200}},
-                    {"id": "a1", "type": "createTask", "data": {"title": "Review content for {{record.name}}", "assignTo": "creator", "dueInDays": 2, "priority": "high"}, "position": {"x": 100, "y": 350}},
-                    {"id": "a2", "type": "createTask", "data": {"title": "Setup tracking for {{record.name}}", "assignTo": "creator", "dueInDays": 3, "priority": "normal"}, "position": {"x": 400, "y": 350}},
-                    {"id": "h1", "type": "approval", "data": {"approver": "manager", "timeoutHours": 24, "title": "Approve campaign: {{record.name}}"}, "position": {"x": 250, "y": 500}},
+                    {"id": "a1", "type": "createTask", "data": {"title": {"en": "Review content for {{record.name}}", "vi": "Xem xét nội dung cho {{record.name}}"}, "assignTo": "creator", "dueInDays": 2, "priority": "high"}, "position": {"x": 100, "y": 350}},
+                    {"id": "a2", "type": "createTask", "data": {"title": {"en": "Setup tracking for {{record.name}}", "vi": "Cài đặt theo dõi cho {{record.name}}"}, "assignTo": "creator", "dueInDays": 3, "priority": "normal"}, "position": {"x": 400, "y": 350}},
+                    {"id": "h1", "type": "approval", "data": {"approver": "manager", "timeoutHours": 24, "title": {"en": "Approve campaign: {{record.name}}", "vi": "Duyệt chiến dịch: {{record.name}}"}}, "position": {"x": 250, "y": 500}},
                     {"id": "a3", "type": "updateRecord", "data": {"target": "trigger_record", "objectName": "campaign", "fields": {"status": "Active"}}, "position": {"x": 250, "y": 650}},
-                    {"id": "a4", "type": "sendNotification", "data": {"target": "creator", "message": "Campaign {{record.name}} is now live!"}, "position": {"x": 250, "y": 800}},
+                    {"id": "a4", "type": "sendNotification", "data": {"target": "creator", "message": {"en": "Campaign {{record.name}} is now live!", "vi": "Chiến dịch {{record.name}} đã bắt đầu!"}}, "position": {"x": 250, "y": 800}},
                 ],
                 "edges": [
                     {"id": "e1", "source": "t1", "target": "p1"},
@@ -1502,7 +1502,7 @@ def seed_workflows(token):
                     {"id": "a1", "type": "updateRecord", "data": {"target": "trigger_record", "objectName": "lead", "fields": {"status": "QUALIFIED"}}, "position": {"x": 100, "y": 350}},
                     {"id": "a2", "type": "createRecord", "data": {"objectName": "opportunity", "fields": {"name": "Lead: {{record.name}}", "stage": "INCOMING"}}, "position": {"x": 100, "y": 500}},
                     {"id": "a3", "type": "updateRecord", "data": {"target": "trigger_record", "objectName": "lead", "fields": {"convertedOpportunityId": "{{var.a2.id}}"}}, "position": {"x": 100, "y": 650}},
-                    {"id": "a4", "type": "sendNotification", "data": {"target": "record_owner", "message": "Lead {{record.name}} qualified (score {{record.score}}) — opportunity created"}, "position": {"x": 100, "y": 800}},
+                    {"id": "a4", "type": "sendNotification", "data": {"target": "record_owner", "message": {"en": "Lead {{record.name}} qualified (score {{record.score}}) — opportunity created", "vi": "Khách hàng tiềm năng {{record.name}} đạt chuẩn (điểm {{record.score}}) — cơ hội đã tạo"}}, "position": {"x": 100, "y": 800}},
                 ],
                 "edges": [
                     {"id": "e1", "source": "t1", "target": "c1"},

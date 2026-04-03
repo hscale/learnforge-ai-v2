@@ -126,6 +126,11 @@ func (e *Executor) Execute(ctx context.Context, definitionID uuid.UUID, evt even
 	wfCtx.Variables["__workspaceId"] = evt.WorkspaceID.String()
 	wfCtx.Variables["__objectName"] = evt.ObjectName
 
+	// Set locale from event data (passed by frontend via __locale)
+	if locale, ok := evt.Data["__locale"].(string); ok && locale != "" {
+		wfCtx.Locale = locale
+	}
+
 	ctxJSON, _ := json.Marshal(wfCtx)
 
 	_, err = e.pool.Exec(ctx, `
@@ -493,11 +498,15 @@ func (e *Executor) executeNodes(ctx context.Context, executionID, wsID uuid.UUID
 // handleHumanNode creates human task and task assignment records.
 func (e *Executor) handleHumanNode(ctx context.Context, executionID, wsID uuid.UUID, node *Node, wfCtx *ExecutionContext, evt event.Event) error {
 	taskType := node.Type // "approval" or "manualTask"
-	title, _ := node.Data["title"].(string)
+
+	// Resolve config (handles i18n maps and template substitution)
+	resolvedData := wfCtx.ResolveConfig(node.Data)
+
+	title, _ := resolvedData["title"].(string)
 	if title == "" {
 		title = fmt.Sprintf("%s task", taskType)
 	}
-	description, _ := node.Data["description"].(string)
+	description, _ := resolvedData["description"].(string)
 
 	assigneeID := e.resolveAssignee(node.Data, wfCtx, evt)
 
