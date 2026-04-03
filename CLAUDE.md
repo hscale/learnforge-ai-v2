@@ -140,6 +140,8 @@ ssh root@135.181.46.209 "su - postgres -c 'psql -d bpms'"
 
 **Logo mark:** Four connected process nodes branching and converging — represents workflow orchestration. Used inline as SVG in sidebar (`Layout.tsx`) and login page (`LoginPage.tsx`).
 
+**Frontend integration:** Favicon at `app/public/favicon.svg`, inline SVG logo in sidebar (`Layout.tsx`), login (`LoginPage.tsx`), and signup (`SignupPage.tsx`). PWA manifest at `app/public/manifest.json`. Dark theme uses brand indigo `#4f46e5` as `--primary`.
+
 ---
 
 ## Architecture
