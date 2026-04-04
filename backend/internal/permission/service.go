@@ -78,7 +78,7 @@ func NewService(pool *pgxpool.Pool) *Service {
 // Check returns whether the given role has the specified permission in the workspace.
 // Owner role always has all permissions.
 func (s *Service) Check(ctx context.Context, wsID uuid.UUID, role, permission string) (bool, error) {
-	if role == "owner" || role == "" {
+	if role == "owner" || role == "super_admin" || role == "" {
 		return true, nil
 	}
 
