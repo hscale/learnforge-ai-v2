@@ -13,6 +13,15 @@ type ModuleManifest struct {
 	Navigation   []NavigationDef              `json:"navigation,omitempty"`
 	Translations map[string]map[string]string `json:"translations,omitempty"` // lang → key → value
 	Settings     []SettingDef                 `json:"settings,omitempty"`
+	Permissions  []ManifestPermission         `json:"permissions,omitempty"`
+}
+
+// ManifestPermission defines a permission contributed by a module.
+type ManifestPermission struct {
+	Key         string `json:"key"`         // e.g., "crm.view_pipeline"
+	Label       string `json:"label"`       // e.g., "View Pipeline"
+	Description string `json:"description"` // e.g., "Can view the sales pipeline board"
+	Category    string `json:"category"`    // e.g., "CRM"
 }
 
 // NavigationDef defines a sidebar menu item contributed by a module.

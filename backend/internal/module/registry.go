@@ -272,6 +272,34 @@ func (r *Registry) Install(ctx context.Context, workspaceID uuid.UUID, schema st
 			s.Order, &manifest.Name)
 	}
 
+	// Phase 4e: Register module permissions
+	for _, perm := range manifest.Permissions {
+		cat := perm.Category
+		if cat == "" {
+			cat = manifest.Name
+		}
+		r.pool.Exec(ctx, `
+			INSERT INTO metadata.permission_definition
+				(id, workspace_id, key, label, description, category, source_module, is_active)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, true)
+			ON CONFLICT (workspace_id, key) DO NOTHING`,
+			uuid.New(), workspaceID, perm.Key, perm.Label, nilStr(perm.Description), cat, &manifest.Name)
+	}
+	if len(manifest.Permissions) > 0 {
+		log.Printf("  Registered %d permission definitions", len(manifest.Permissions))
+		// Seed default role_permission rows for new module permissions
+		for _, perm := range manifest.Permissions {
+			for _, role := range []string{"admin", "editor", "member", "viewer"} {
+				allowed := role == "admin" // admin gets all module permissions by default
+				r.pool.Exec(ctx, `
+					INSERT INTO metadata.role_permission (workspace_id, role, permission, allowed)
+					VALUES ($1, $2, $3, $4)
+					ON CONFLICT (workspace_id, role, permission) DO NOTHING`,
+					workspaceID, role, perm.Key, allowed)
+			}
+		}
+	}
+
 	// Phase 5: Record module installation
 	_, err = r.pool.Exec(ctx, `
 		INSERT INTO metadata.module_installation
