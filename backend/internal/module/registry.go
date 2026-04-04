@@ -315,6 +315,58 @@ func (r *Registry) Install(ctx context.Context, workspaceID uuid.UUID, schema st
 	return nil
 }
 
+// RegisterNavItems registers navigation items for a module (used for sync).
+func (r *Registry) RegisterNavItems(ctx context.Context, workspaceID uuid.UUID, manifest *ModuleManifest) {
+	if len(manifest.Navigation) == 0 {
+		return
+	}
+	var parentID *uuid.UUID
+	for _, nav := range manifest.Navigation {
+		navID := uuid.New()
+		var navParentID *uuid.UUID
+		if nav.Parent != "" {
+			var pid uuid.UUID
+			err := r.pool.QueryRow(ctx,
+				`SELECT id FROM metadata.navigation_item WHERE workspace_id = $1 AND key = $2`,
+				workspaceID, nav.Parent).Scan(&pid)
+			if err == nil {
+				navParentID = &pid
+			} else if parentID != nil {
+				navParentID = parentID
+			}
+		}
+		role := nav.Role
+		if role == "" {
+			role = "member"
+		}
+		r.pool.Exec(ctx, `
+			INSERT INTO metadata.navigation_item
+				(id, workspace_id, key, label_key, icon, route, parent_id,
+				 display_order, role_filter, source_module, is_active)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, true)
+			ON CONFLICT (workspace_id, key) DO NOTHING`,
+			navID, workspaceID, nav.Key, nav.Label, nilStr(nav.Icon),
+			nilStr(nav.Route), navParentID, nav.Order, role, &manifest.Name)
+		if nav.Parent == "" && nav.Route == "" {
+			parentID = &navID
+		}
+	}
+}
+
+// RegisterTranslations registers translations for a module (used for sync).
+func (r *Registry) RegisterTranslations(ctx context.Context, workspaceID uuid.UUID, manifest *ModuleManifest) {
+	for langCode, translations := range manifest.Translations {
+		for key, value := range translations {
+			r.pool.Exec(ctx, `
+				INSERT INTO metadata.translation
+					(id, workspace_id, namespace, key, lang_code, value, source, is_verified, updated_at)
+				VALUES ($1, $2, $3, $4, $5, $6, 'seed', true, now())
+				ON CONFLICT (workspace_id, namespace, key, lang_code) DO NOTHING`,
+				uuid.New(), workspaceID, manifest.Name, key, langCode, value)
+		}
+	}
+}
+
 // createBaseTables creates utility tables that every workspace needs.
 func (r *Registry) createBaseTables(ctx context.Context, schema string) error {
 	baseTables := []struct {

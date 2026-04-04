@@ -280,5 +280,44 @@
         }
       }
     }
-  ]
+  ],
+  "navigation": [
+    {"key": "finance", "label": "core.module_finance", "icon": "M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6", "route": "", "order": 400},
+    {"key": "finance.invoices", "label": "core.invoices", "icon": "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zM14 2v6h6M16 13H8M16 17H8M10 9H8", "route": "/objects/invoices", "parent": "finance", "order": 1},
+    {"key": "finance.payments", "label": "core.payments", "icon": "M17 1l4 4-4 4M3 11V9a4 4 0 0 1 4-4h14M7 23l-4-4 4-4M21 13v2a4 4 0 0 1-4 4H3", "route": "/objects/payments", "parent": "finance", "order": 2},
+    {"key": "finance.expenses", "label": "core.expenses", "icon": "M21 4H3v16h18V4zM3 10h18M7 15h2", "route": "/objects/expenses", "parent": "finance", "order": 3},
+    {"key": "finance.accounts", "label": "core.accounts", "icon": "M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2V3zM22 3h-6a4 4 0 0 1-4 4v14a3 3 0 0 0 3-3h7V3z", "route": "/objects/accounts", "parent": "finance", "order": 4},
+    {"key": "finance.budgets", "label": "core.budgets", "icon": "M4 4h16v16H4V4zM4 9h16M9 4v16", "route": "/objects/budgets", "parent": "finance", "order": 5},
+    {"key": "finance.journalEntries", "label": "core.journalEntries", "icon": "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zM14 2v6h6M16 13H8M16 17H8M10 9H8", "route": "/objects/journalEntries", "parent": "finance", "order": 6}
+  ],
+  "translations": {
+    "en": {
+      "object.invoice": "Invoice",
+      "object.invoices": "Invoices",
+      "object.payment": "Payment",
+      "object.payments": "Payments",
+      "object.expense": "Expense",
+      "object.expenses": "Expenses",
+      "object.account": "Account",
+      "object.accounts": "Accounts",
+      "object.budget": "Budget",
+      "object.budgets": "Budgets",
+      "object.journalEntry": "Journal Entry",
+      "object.journalEntries": "Journal Entries"
+    },
+    "vi": {
+      "object.invoice": "Hóa đơn",
+      "object.invoices": "Hóa đơn",
+      "object.payment": "Thanh toán",
+      "object.payments": "Thanh toán",
+      "object.expense": "Chi phí",
+      "object.expenses": "Chi phí",
+      "object.account": "Tài khoản",
+      "object.accounts": "Tài khoản",
+      "object.budget": "Ngân sách",
+      "object.budgets": "Ngân sách",
+      "object.journalEntry": "Bút toán",
+      "object.journalEntries": "Bút toán"
+    }
+  }
 }

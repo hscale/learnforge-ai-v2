@@ -46,7 +46,7 @@ func (e *CreateModuleExecutor) Execute(ctx context.Context, tc ToolContext, inpu
 	}
 
 	// Generate the module manifest using LLM
-	manifest, err := e.generateManifest(ctx, in.Description, in.Name)
+	manifest, err := e.GenerateManifest(ctx, in.Description, in.Name)
 	if err != nil {
 		return nil, fmt.Errorf("generate module: %w", err)
 	}
@@ -83,7 +83,8 @@ func (e *CreateModuleExecutor) Execute(ctx context.Context, tc ToolContext, inpu
 	})
 }
 
-func (e *CreateModuleExecutor) generateManifest(ctx context.Context, description, suggestedName string) (*module.ModuleManifest, error) {
+// GenerateManifest generates a module manifest from a natural language description using LLM.
+func (e *CreateModuleExecutor) GenerateManifest(ctx context.Context, description, suggestedName string) (*module.ModuleManifest, error) {
 	prompt := fmt.Sprintf(`Generate a BPMS module manifest JSON for the following business domain:
 
 "%s"

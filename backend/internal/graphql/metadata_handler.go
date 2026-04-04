@@ -4,8 +4,10 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"log"
 	"net/http"
 
+	"bpms/internal/ai"
 	"bpms/internal/auth"
 	"bpms/internal/engine/view"
 	"bpms/internal/graphql/middleware"
@@ -29,6 +31,7 @@ type MetadataHandler struct {
 	i18nService       *i18nsvc.Service
 	settingService    *settingsvc.Service
 	autoTranslateSvc  *i18nsvc.AutoTranslateService
+	moduleCreator     *ai.CreateModuleExecutor
 }
 
 // SetDefinitionStore sets the module definition store.
@@ -55,6 +58,9 @@ func (h *MetadataHandler) SetAutoTranslateService(s *i18nsvc.AutoTranslateServic
 func (h *MetadataHandler) SetRegistry(r *module.Registry) {
 	h.registry = r
 }
+
+// SetModuleCreator sets the AI module creator for preview generation.
+func (h *MetadataHandler) SetModuleCreator(c *ai.CreateModuleExecutor) { h.moduleCreator = c }
 
 // SetWorkflowHandler sets the workflow handler for delegating workflow operations.
 func (h *MetadataHandler) SetWorkflowHandler(wh *WorkflowHandler) {
@@ -156,6 +162,10 @@ func (h *MetadataHandler) execute(ctx context.Context, req *Request) (interface{
 			return h.resolveInstallTemplate(ctx, wsID, wsSchema, req.Variables)
 		case "onboardingStatus":
 			return h.resolveOnboardingStatus(ctx, wsID)
+		case "generateModulePreview":
+			return h.resolveGenerateModulePreview(ctx, req.Variables)
+		case "installModuleFromManifest":
+			return h.resolveInstallModuleFromManifest(ctx, wsID, wsSchema, req.Variables)
 		}
 	}
 
@@ -1301,17 +1311,72 @@ func (h *MetadataHandler) resolveUninstallModule(ctx context.Context, wsID uuid.
 		return nil, fmt.Errorf("builtin modules cannot be uninstalled, only deactivated")
 	}
 
-	// Delete objects, fields, navigation, translations, settings for this module
+	// Check for cross-module dependencies: other modules' relations targeting this module's objects
+	depRows, _ := h.meta.Pool().Query(ctx, `
+		SELECT DISTINCT om_src.module_name
+		FROM metadata.relation_metadata rm
+		JOIN metadata.object_metadata om_src ON rm.source_object_metadata_id = om_src.id
+		JOIN metadata.object_metadata om_tgt ON rm.target_object_metadata_id = om_tgt.id
+		WHERE om_tgt.workspace_id = $1
+		  AND om_tgt.module_name = $2
+		  AND om_src.module_name != $2
+		  AND om_src.is_active = true
+	`, wsID, moduleName)
+	var depModules []string
+	if depRows != nil {
+		for depRows.Next() {
+			var dep string
+			if depRows.Scan(&dep) == nil {
+				depModules = append(depModules, dep)
+			}
+		}
+		depRows.Close()
+	}
+	// If force flag not set and deps exist, return warning
+	force, _ := vars["force"].(bool)
+	if len(depModules) > 0 && !force {
+		return nil, fmt.Errorf("module %s has dependencies from: %v. Use force=true to uninstall anyway", moduleName, depModules)
+	}
+
+	// Collect object table names BEFORE deleting metadata
+	objRows, _ := h.meta.Pool().Query(ctx,
+		`SELECT name_singular FROM metadata.object_metadata WHERE workspace_id = $1 AND module_name = $2`, wsID, moduleName)
+	var tableNames []string
+	if objRows != nil {
+		for objRows.Next() {
+			var name string
+			if objRows.Scan(&name) == nil {
+				tableNames = append(tableNames, camelToSnake(name))
+			}
+		}
+		objRows.Close()
+	}
+
+	// Delete relations involving this module's objects
+	h.meta.Pool().Exec(ctx, `
+		DELETE FROM metadata.relation_metadata WHERE id IN (
+			SELECT rm.id FROM metadata.relation_metadata rm
+			JOIN metadata.object_metadata om ON rm.source_object_metadata_id = om.id OR rm.target_object_metadata_id = om.id
+			WHERE om.workspace_id = $1 AND om.module_name = $2
+		)`, wsID, moduleName)
+
+	// Delete metadata records
 	h.meta.Pool().Exec(ctx, `DELETE FROM metadata.field_metadata WHERE workspace_id = $1 AND module_name = $2`, wsID, moduleName)
 	h.meta.Pool().Exec(ctx, `DELETE FROM metadata.object_metadata WHERE workspace_id = $1 AND module_name = $2`, wsID, moduleName)
 	h.meta.Pool().Exec(ctx, `DELETE FROM metadata.navigation_item WHERE workspace_id = $1 AND source_module = $2`, wsID, moduleName)
 	h.meta.Pool().Exec(ctx, `DELETE FROM metadata.translation WHERE workspace_id = $1 AND namespace = $2`, wsID, moduleName)
 	h.meta.Pool().Exec(ctx, `DELETE FROM metadata.setting_definition WHERE workspace_id = $1 AND source_module = $2`, wsID, moduleName)
+	h.meta.Pool().Exec(ctx, `DELETE FROM metadata.setting_value WHERE workspace_id = $1 AND key LIKE $2`, wsID, moduleName+".%")
 	h.meta.Pool().Exec(ctx, `DELETE FROM metadata.workflow_node_type WHERE workspace_id = $1 AND module_name = $2`, wsID, moduleName)
 	h.meta.Pool().Exec(ctx, `DELETE FROM metadata.module_installation WHERE workspace_id = $1 AND module_name = $2`, wsID, moduleName)
 
 	// Drop workspace tables for this module's objects
-	// (Get object names before they were deleted — they're already gone, so we skip DDL cleanup)
+	for _, tbl := range tableNames {
+		sql := fmt.Sprintf(`DROP TABLE IF EXISTS %q.%q CASCADE`, wsSchema, tbl)
+		if _, err := h.meta.Pool().Exec(ctx, sql); err != nil {
+			log.Printf("Warning: failed to drop table %s.%s: %v", wsSchema, tbl, err)
+		}
+	}
 
 	// Bump metadata version
 	h.meta.Pool().Exec(ctx, "UPDATE core.workspace SET metadata_version = metadata_version + 1, updated_at = now() WHERE id = $1", wsID)
@@ -1330,4 +1395,102 @@ func (h *MetadataHandler) resolveDeleteSettingDefinition(ctx context.Context, ws
 		return nil, err
 	}
 	return map[string]interface{}{"deleteSettingDefinition": map[string]interface{}{"success": true}}, nil
+}
+
+func (h *MetadataHandler) resolveGenerateModulePreview(ctx context.Context, vars map[string]interface{}) (interface{}, error) {
+	if h.moduleCreator == nil {
+		return nil, fmt.Errorf("AI module creation is not configured")
+	}
+	description, _ := vars["description"].(string)
+	if description == "" {
+		return nil, fmt.Errorf("description is required")
+	}
+	name, _ := vars["name"].(string)
+
+	manifest, err := h.moduleCreator.GenerateManifest(ctx, description, name)
+	if err != nil {
+		return nil, fmt.Errorf("generate preview: %w", err)
+	}
+
+	// Build preview response
+	objects := make([]map[string]interface{}, len(manifest.Objects))
+	for i, obj := range manifest.Objects {
+		fields := make([]map[string]interface{}, len(obj.Fields))
+		for j, f := range obj.Fields {
+			fields[j] = map[string]interface{}{
+				"name": f.Name, "label": f.Label, "type": f.Type,
+			}
+		}
+		objects[i] = map[string]interface{}{
+			"nameSingular": obj.NameSingular, "namePlural": obj.NamePlural,
+			"labelSingular": obj.LabelSingular, "labelPlural": obj.LabelPlural,
+			"description": obj.Description, "icon": obj.Icon,
+			"fields": fields, "fieldCount": len(obj.Fields),
+		}
+	}
+	relations := make([]map[string]interface{}, len(manifest.Relations))
+	for i, r := range manifest.Relations {
+		relations[i] = map[string]interface{}{
+			"type": r.Type, "sourceObject": r.SourceObject,
+			"sourceField": r.SourceField, "targetObject": r.TargetObject,
+		}
+	}
+
+	// Serialize manifest for later install
+	manifestJSON, _ := json.Marshal(manifest)
+
+	return map[string]interface{}{"generateModulePreview": map[string]interface{}{
+		"name": manifest.Name, "description": manifest.Description,
+		"objects": objects, "relations": relations, "objectCount": len(manifest.Objects),
+		"manifest": string(manifestJSON),
+	}}, nil
+}
+
+func (h *MetadataHandler) resolveInstallModuleFromManifest(ctx context.Context, wsID uuid.UUID, wsSchema string, vars map[string]interface{}) (interface{}, error) {
+	manifestStr, _ := vars["manifest"].(string)
+	if manifestStr == "" {
+		return nil, fmt.Errorf("manifest JSON is required")
+	}
+
+	var manifest module.ModuleManifest
+	if err := json.Unmarshal([]byte(manifestStr), &manifest); err != nil {
+		return nil, fmt.Errorf("invalid manifest: %w", err)
+	}
+
+	if len(manifest.Objects) > 10 {
+		return nil, fmt.Errorf("module has %d objects (max 10)", len(manifest.Objects))
+	}
+
+	// Save definition to DB
+	if err := h.defStore.SaveDefinition(ctx, manifest.Name, manifest.Version, manifest.Description, manifest.Icon, &manifest, "ai"); err != nil {
+		return nil, fmt.Errorf("save definition: %w", err)
+	}
+
+	// Install
+	if err := h.registry.Install(ctx, wsID, wsSchema, &manifest); err != nil {
+		h.defStore.DeleteDefinition(ctx, manifest.Name)
+		return nil, fmt.Errorf("install module: %w", err)
+	}
+
+	// Bump metadata version
+	h.meta.Pool().Exec(ctx, "UPDATE core.workspace SET metadata_version = metadata_version + 1, updated_at = now() WHERE id = $1", wsID)
+
+	return map[string]interface{}{"installModuleFromManifest": map[string]interface{}{
+		"success": true, "module": manifest.Name,
+	}}, nil
+}
+
+func camelToSnake(s string) string {
+	var result []byte
+	for i, c := range s {
+		if c >= 'A' && c <= 'Z' {
+			if i > 0 {
+				result = append(result, '_')
+			}
+			result = append(result, byte(c+32))
+		} else {
+			result = append(result, byte(c))
+		}
+	}
+	return string(result)
 }

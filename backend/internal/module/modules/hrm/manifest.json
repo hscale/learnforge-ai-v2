@@ -288,5 +288,44 @@
         }
       }
     }
-  ]
+  ],
+  "navigation": [
+    {"key": "hrm", "label": "core.module_hrm", "icon": "M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 7a4 4 0 1 0 0-8 4 4 0 0 0 0 8M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75", "route": "", "order": 200},
+    {"key": "hrm.employees", "label": "core.employees", "icon": "M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 7a4 4 0 1 0 0-8 4 4 0 0 0 0 8", "route": "/objects/employees", "parent": "hrm", "order": 1},
+    {"key": "hrm.departments", "label": "core.departments", "icon": "M3 21h18M3 10h18M5 6l7-3 7 3M4 10v11M20 10v11M8 14v3M12 14v3M16 14v3", "route": "/objects/departments", "parent": "hrm", "order": 2},
+    {"key": "hrm.leaveRequests", "label": "core.leaveRequests", "icon": "M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2z", "route": "/objects/leaveRequests", "parent": "hrm", "order": 3},
+    {"key": "hrm.attendances", "label": "core.attendances", "icon": "M12 8v4l3 3m6-3a9 9 0 1 1-18 0 9 9 0 0 1 18 0z", "route": "/objects/attendances", "parent": "hrm", "order": 4},
+    {"key": "hrm.payrolls", "label": "core.payrolls", "icon": "M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6", "route": "/objects/payrolls", "parent": "hrm", "order": 5},
+    {"key": "hrm.performanceReviews", "label": "core.performanceReviews", "icon": "M3 3v18h18M7 16l4-4 4 4 6-6", "route": "/objects/performanceReviews", "parent": "hrm", "order": 6}
+  ],
+  "translations": {
+    "en": {
+      "object.employee": "Employee",
+      "object.employees": "Employees",
+      "object.department": "Department",
+      "object.departments": "Departments",
+      "object.leaveRequest": "Leave Request",
+      "object.leaveRequests": "Leave Requests",
+      "object.attendance": "Attendance",
+      "object.attendances": "Attendances",
+      "object.payroll": "Payroll",
+      "object.payrolls": "Payrolls",
+      "object.performanceReview": "Performance Review",
+      "object.performanceReviews": "Performance Reviews"
+    },
+    "vi": {
+      "object.employee": "Nhân viên",
+      "object.employees": "Nhân viên",
+      "object.department": "Phòng ban",
+      "object.departments": "Phòng ban",
+      "object.leaveRequest": "Đơn nghỉ phép",
+      "object.leaveRequests": "Đơn nghỉ phép",
+      "object.attendance": "Chấm công",
+      "object.attendances": "Chấm công",
+      "object.payroll": "Bảng lương",
+      "object.payrolls": "Bảng lương",
+      "object.performanceReview": "Đánh giá hiệu suất",
+      "object.performanceReviews": "Đánh giá hiệu suất"
+    }
+  }
 }

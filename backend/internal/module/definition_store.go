@@ -117,28 +117,86 @@ func (s *DefinitionStore) DeleteDefinition(ctx context.Context, name string) err
 	return err
 }
 
-// SeedBuiltins ensures all 9 builtin modules are in the DB.
+// SeedBuiltins ensures all 9 builtin modules are in the DB with latest manifests.
 func (s *DefinitionStore) SeedBuiltins(ctx context.Context) error {
 	builtins := []string{"crm", "hrm", "project", "finance", "inventory", "document", "helpdesk", "procurement", "marketing"}
 	for _, name := range builtins {
-		// Check if already in DB
-		var exists bool
-		s.pool.QueryRow(ctx,
-			`SELECT EXISTS(SELECT 1 FROM metadata.module_definition WHERE name = $1)`, name).Scan(&exists)
-		if exists {
-			continue
-		}
-		// Load from embedded FS and save to DB
 		manifest, err := LoadBuiltinModule(name)
 		if err != nil {
 			log.Printf("Warning: could not seed builtin module %s: %v", name, err)
 			continue
 		}
+		// Always upsert so manifest changes (nav, translations) are synced
 		if err := s.SaveDefinition(ctx, name, manifest.Version, manifest.Description, manifest.Icon, manifest, "builtin"); err != nil {
 			log.Printf("Warning: could not save builtin module %s to DB: %v", name, err)
 			continue
 		}
-		log.Printf("Seeded builtin module: %s", name)
+	}
+	return nil
+}
+
+// SyncModuleExtras registers navigation items and translations for installed modules
+// that are missing them (e.g., modules installed before nav/translations were added to manifests).
+func (s *DefinitionStore) SyncModuleExtras(ctx context.Context, registry *Registry) error {
+	// Get all installed module names per workspace
+	rows, err := s.pool.Query(ctx, `
+		SELECT DISTINCT mi.workspace_id, mi.module_name,
+			(SELECT ws.database_schema FROM core.workspace ws WHERE ws.id = mi.workspace_id)
+		FROM metadata.module_installation mi
+		WHERE mi.is_active = true`)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+
+	type installation struct {
+		wsID       uuid.UUID
+		moduleName string
+		schema     string
+	}
+	var installs []installation
+	for rows.Next() {
+		var inst installation
+		var schema *string
+		if err := rows.Scan(&inst.wsID, &inst.moduleName, &schema); err != nil {
+			continue
+		}
+		if schema != nil {
+			inst.schema = *schema
+		}
+		installs = append(installs, inst)
+	}
+
+	for _, inst := range installs {
+		manifest, _, err := s.LoadModule(ctx, inst.moduleName)
+		if err != nil || manifest == nil {
+			continue
+		}
+
+		// Check if this module has nav items registered
+		if len(manifest.Navigation) > 0 {
+			var navCount int
+			s.pool.QueryRow(ctx,
+				`SELECT COUNT(*) FROM metadata.navigation_item WHERE workspace_id = $1 AND source_module = $2`,
+				inst.wsID, inst.moduleName).Scan(&navCount)
+			if navCount == 0 {
+				// Register nav items via registry's Phase 4b logic
+				registry.RegisterNavItems(ctx, inst.wsID, manifest)
+				log.Printf("Synced %d nav items for module %s", len(manifest.Navigation), inst.moduleName)
+			}
+		}
+
+		// Check if this module has translations registered
+		if len(manifest.Translations) > 0 {
+			var transCount int
+			s.pool.QueryRow(ctx,
+				`SELECT COUNT(*) FROM metadata.translation WHERE workspace_id = $1 AND namespace = $2`,
+				inst.wsID, inst.moduleName).Scan(&transCount)
+			if transCount == 0 {
+				registry.RegisterTranslations(ctx, inst.wsID, manifest)
+				log.Printf("Synced translations for module %s", inst.moduleName)
+			}
+		}
 	}
 	return nil
 }

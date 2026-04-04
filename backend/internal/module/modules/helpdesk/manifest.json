@@ -247,5 +247,39 @@
         }
       }
     }
-  ]
+  ],
+  "navigation": [
+    {"key": "helpdesk", "label": "core.module_helpdesk", "icon": "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10z", "route": "", "parent": "", "order": 700, "role": "member"},
+    {"key": "helpdesk.tickets", "label": "core.tickets", "icon": "M15 5h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-2M9 5H7a2 2 0 0 1-2 2v10a2 2 0 0 1 2 2h2M12 1v22", "route": "/objects/tickets", "parent": "helpdesk", "order": 1, "role": "member"},
+    {"key": "helpdesk.slas", "label": "core.slas", "icon": "M12 8v4l3 3m6-3a9 9 0 1 1-18 0 9 9 0 0 1 18 0z", "route": "/objects/slas", "parent": "helpdesk", "order": 2, "role": "member"},
+    {"key": "helpdesk.knowledgeBases", "label": "core.knowledgeBases", "icon": "M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2V3zM22 3h-6a4 4 0 0 1-4 4v14a3 3 0 0 0 3-3h7V3z", "route": "/objects/knowledgeBases", "parent": "helpdesk", "order": 3, "role": "member"},
+    {"key": "helpdesk.customerFeedbacks", "label": "core.customerFeedbacks", "icon": "M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 7a4 4 0 1 0 0-8 4 4 0 0 0 0 8", "route": "/objects/customerFeedbacks", "parent": "helpdesk", "order": 4, "role": "member"},
+    {"key": "helpdesk.ticketComments", "label": "core.ticketComments", "icon": "M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5", "route": "/objects/ticketComments", "parent": "helpdesk", "order": 5, "role": "member"}
+  ],
+  "translations": {
+    "en": {
+      "object.ticket": "Ticket",
+      "object.tickets": "Tickets",
+      "object.sla": "SLA",
+      "object.slas": "SLAs",
+      "object.knowledgeBase": "Knowledge Base",
+      "object.knowledgeBases": "Knowledge Bases",
+      "object.customerFeedback": "Customer Feedback",
+      "object.customerFeedbacks": "Customer Feedbacks",
+      "object.ticketComment": "Ticket Comment",
+      "object.ticketComments": "Ticket Comments"
+    },
+    "vi": {
+      "object.ticket": "Phiếu yêu cầu",
+      "object.tickets": "Phiếu yêu cầu",
+      "object.sla": "Cam kết dịch vụ",
+      "object.slas": "Cam kết dịch vụ",
+      "object.knowledgeBase": "Cơ sở kiến thức",
+      "object.knowledgeBases": "Cơ sở kiến thức",
+      "object.customerFeedback": "Phản hồi khách hàng",
+      "object.customerFeedbacks": "Phản hồi khách hàng",
+      "object.ticketComment": "Bình luận phiếu",
+      "object.ticketComments": "Bình luận phiếu"
+    }
+  }
 }

@@ -261,5 +261,39 @@
         }
       }
     }
-  ]
+  ],
+  "navigation": [
+    {"key": "inventory", "label": "core.module_inventory", "icon": "M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4M4 7l8 4M4 7v10l8 4m0-10v10", "route": "", "order": 500},
+    {"key": "inventory.products", "label": "core.products", "icon": "M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z", "route": "/objects/products", "parent": "inventory", "order": 1},
+    {"key": "inventory.warehouses", "label": "core.warehouses", "icon": "M3 21h18M3 10h18M5 6l7-3 7 3M4 10v11M20 10v11", "route": "/objects/warehouses", "parent": "inventory", "order": 2},
+    {"key": "inventory.stockMovements", "label": "core.stockMovements", "icon": "M3 3h7l2 2h9v15H3V3zM12 10v6M9 13h6", "route": "/objects/stockMovements", "parent": "inventory", "order": 3},
+    {"key": "inventory.purchaseOrders", "label": "core.purchaseOrders", "icon": "M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11", "route": "/objects/purchaseOrders", "parent": "inventory", "order": 4},
+    {"key": "inventory.suppliers", "label": "core.suppliers", "icon": "M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M8.5 7a4 4 0 1 0 0-8 4 4 0 0 0 0 8M20 8v6M23 11h-6", "route": "/objects/suppliers", "parent": "inventory", "order": 5}
+  ],
+  "translations": {
+    "en": {
+      "object.product": "Product",
+      "object.products": "Products",
+      "object.warehouse": "Warehouse",
+      "object.warehouses": "Warehouses",
+      "object.stockMovement": "Stock Movement",
+      "object.stockMovements": "Stock Movements",
+      "object.purchaseOrder": "Purchase Order",
+      "object.purchaseOrders": "Purchase Orders",
+      "object.supplier": "Supplier",
+      "object.suppliers": "Suppliers"
+    },
+    "vi": {
+      "object.product": "Sản phẩm",
+      "object.products": "Sản phẩm",
+      "object.warehouse": "Kho hàng",
+      "object.warehouses": "Kho hàng",
+      "object.stockMovement": "Xuất nhập kho",
+      "object.stockMovements": "Xuất nhập kho",
+      "object.purchaseOrder": "Đơn đặt hàng",
+      "object.purchaseOrders": "Đơn đặt hàng",
+      "object.supplier": "Nhà cung cấp",
+      "object.suppliers": "Nhà cung cấp"
+    }
+  }
 }

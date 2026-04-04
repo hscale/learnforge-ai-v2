@@ -227,5 +227,34 @@
         }
       }
     }
-  ]
+  ],
+  "navigation": [
+    {"key": "procurement", "label": "core.module_procurement", "icon": "M3 3h7l2 2h9v15H3V3z", "route": "", "parent": "", "order": 800, "role": "member"},
+    {"key": "procurement.purchaseRequests", "label": "core.purchaseRequests", "icon": "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zM12 11v6M9 14h6", "route": "/objects/purchaseRequests", "parent": "procurement", "order": 1, "role": "member"},
+    {"key": "procurement.vendors", "label": "core.vendors", "icon": "M3 21h18M3 10h18M5 6l7-3 7 3M4 10v11M20 10v11M8 14v3M12 14v3M16 14v3", "route": "/objects/vendors", "parent": "procurement", "order": 2, "role": "member"},
+    {"key": "procurement.contracts", "label": "core.contracts", "icon": "M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2M9 5h6M9 14l2 2 4-4", "route": "/objects/contracts", "parent": "procurement", "order": 3, "role": "member"},
+    {"key": "procurement.rfqs", "label": "core.rfqs", "icon": "M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01", "route": "/objects/rfqs", "parent": "procurement", "order": 4, "role": "member"}
+  ],
+  "translations": {
+    "en": {
+      "object.purchaseRequest": "Purchase Request",
+      "object.purchaseRequests": "Purchase Requests",
+      "object.vendor": "Vendor",
+      "object.vendors": "Vendors",
+      "object.contract": "Contract",
+      "object.contracts": "Contracts",
+      "object.rfq": "RFQ",
+      "object.rfqs": "RFQs"
+    },
+    "vi": {
+      "object.purchaseRequest": "Yêu cầu mua hàng",
+      "object.purchaseRequests": "Yêu cầu mua hàng",
+      "object.vendor": "Nhà cung cấp",
+      "object.vendors": "Nhà cung cấp",
+      "object.contract": "Hợp đồng",
+      "object.contracts": "Hợp đồng",
+      "object.rfq": "Yêu cầu báo giá",
+      "object.rfqs": "Yêu cầu báo giá"
+    }
+  }
 }
