@@ -31,6 +31,36 @@ interface UseAIChatReturn {
   refreshConversations: () => void
 }
 
+function parseDBMessages(messages: any[]): ChatMessage[] {
+  return messages.map((m: any, i: number) => {
+    let content = ''
+    if (typeof m.content === 'string') {
+      content = m.content
+    } else if (m.content && typeof m.content === 'object') {
+      // JSONB object (e.g., {} for tool messages) — stringify or ignore
+      const str = JSON.stringify(m.content)
+      content = str === '{}' ? '' : str
+    }
+
+    const type: ChatMessage['type'] =
+      m.role === 'tool_call' ? 'tool_start' :
+      m.role === 'tool_result' ? 'tool_result' :
+      m.role === 'user' ? 'user' :
+      m.role === 'assistant' ? 'assistant' : 'assistant'
+
+    return {
+      id: `db-${i}`,
+      type,
+      content,
+      tool: m.toolName || undefined,
+      toolInput: m.toolInput || undefined,
+      toolResult: m.toolOutput || undefined,
+      toolSuccess: m.toolSuccess ?? undefined,
+      timestamp: new Date(m.createdAt).getTime(),
+    }
+  })
+}
+
 function getAuthHeaders(): Record<string, string> {
   const tokens = localStorage.getItem('bpms_tokens')
   if (!tokens) return {}
@@ -237,23 +267,9 @@ export function useAIChat(): UseAIChatReturn {
       .then(r => r.ok ? r.json() : null)
       .then(data => {
         if (!data?.conversation || !data.messages?.length) return
-        const conv = data.conversation
-        sessionIdRef.current = conv.id
-        sessionStorage.setItem('bpms_ai_session', conv.id)
-        const loaded: ChatMessage[] = data.messages.map((m: any, i: number) => ({
-          id: `db-${i}`,
-          type: m.role === 'tool_call' ? 'tool_start' as const :
-                m.role === 'tool_result' ? 'tool_result' as const :
-                m.role as any,
-          content: typeof m.content === 'string' ? m.content :
-                   (m.content ? JSON.parse(m.content) : ''),
-          tool: m.toolName || undefined,
-          toolInput: m.toolInput || undefined,
-          toolResult: m.toolOutput || undefined,
-          toolSuccess: m.toolSuccess ?? undefined,
-          timestamp: new Date(m.createdAt).getTime(),
-        }))
-        setMessages(loaded)
+        sessionIdRef.current = data.conversation.id
+        sessionStorage.setItem('bpms_ai_session', data.conversation.id)
+        setMessages(parseDBMessages(data.messages))
       })
       .catch(() => {})
   }, [])
@@ -282,22 +298,9 @@ export function useAIChat(): UseAIChatReturn {
         if (!data?.messages) return
         sessionIdRef.current = convId
         sessionStorage.setItem('bpms_ai_session', convId)
-        const loaded: ChatMessage[] = data.messages.map((m: any, i: number) => ({
-          id: `db-${i}`,
-          type: m.role === 'tool_call' ? 'tool_start' as const :
-                m.role === 'tool_result' ? 'tool_result' as const :
-                m.role as any,
-          content: typeof m.content === 'string' ? m.content :
-                   (m.content ? JSON.parse(m.content) : ''),
-          tool: m.toolName || undefined,
-          toolInput: m.toolInput || undefined,
-          toolResult: m.toolOutput || undefined,
-          toolSuccess: m.toolSuccess ?? undefined,
-          timestamp: new Date(m.createdAt).getTime(),
-        }))
-        setMessages(loaded)
+        setMessages(parseDBMessages(data.messages))
       })
-      .catch(() => {})
+      .catch(e => console.error('loadConversation error:', e))
   }, [])
 
   return {
