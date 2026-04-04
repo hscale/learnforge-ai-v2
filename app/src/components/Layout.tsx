@@ -429,29 +429,27 @@ export default function Layout({ children }: { children: ReactNode }) {
           <IconLayoutDashboard size={16} stroke={1.5} style={{ flexShrink: 0 }} />
           <span className="nav-label">{t('dashboard')}</span>
         </NavLink>
-        <div className="sidebar-section">
-          <NavLink to="/tasks" className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}>
-            <IconInbox size={16} stroke={1.5} style={{ flexShrink: 0 }} />
-            <span className="nav-label">{t('my_tasks')}</span>
-            {inboxCounts.total > 0 && (
-              <span className="sidebar-badge">{inboxCounts.total}</span>
-            )}
-          </NavLink>
-          <NavLink to="/tasks?type=workflow_approval" className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}>
-            <IconCheck size={16} stroke={1.5} style={{ flexShrink: 0 }} />
-            <span className="nav-label">{t('pending_approvals')}</span>
-            {inboxCounts.approvals > 0 && (
-              <span className="sidebar-badge">{inboxCounts.approvals}</span>
-            )}
-          </NavLink>
-          {inboxCounts.overdue > 0 && (
-            <NavLink to="/tasks?filter=overdue" className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}>
-              <IconAlertTriangle size={16} stroke={1.5} style={{ flexShrink: 0 }} />
-              <span className="nav-label">{t('overdue')}</span>
-              <span className="sidebar-badge sidebar-badge--danger">{inboxCounts.overdue}</span>
-            </NavLink>
+        <NavLink to="/tasks" className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}>
+          <IconInbox size={16} stroke={1.5} style={{ flexShrink: 0 }} />
+          <span className="nav-label">{t('my_tasks')}</span>
+          {inboxCounts.total > 0 && (
+            <span className="sidebar-badge">{inboxCounts.total}</span>
           )}
-        </div>
+        </NavLink>
+        <NavLink to="/tasks?type=workflow_approval" className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}>
+          <IconCheck size={16} stroke={1.5} style={{ flexShrink: 0 }} />
+          <span className="nav-label">{t('pending_approvals')}</span>
+          {inboxCounts.approvals > 0 && (
+            <span className="sidebar-badge">{inboxCounts.approvals}</span>
+          )}
+        </NavLink>
+        {inboxCounts.overdue > 0 && (
+          <NavLink to="/tasks?filter=overdue" className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}>
+            <IconAlertTriangle size={16} stroke={1.5} style={{ flexShrink: 0 }} />
+            <span className="nav-label">{t('overdue')}</span>
+            <span className="sidebar-badge sidebar-badge--danger">{inboxCounts.overdue}</span>
+          </NavLink>
+        )}
 
         {/* Navigation items from metadata */}
         {navTree.map(({ item, children }) => {

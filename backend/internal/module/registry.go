@@ -323,7 +323,11 @@ func (r *Registry) RegisterNavItems(ctx context.Context, workspaceID uuid.UUID, 
 				(id, workspace_id, key, label_key, icon, route, parent_id,
 				 display_order, role_filter, source_module, is_active)
 			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, true)
-			ON CONFLICT (workspace_id, key) DO NOTHING`,
+			ON CONFLICT (workspace_id, key) DO UPDATE SET
+				label_key = COALESCE(NULLIF(EXCLUDED.label_key, ''), metadata.navigation_item.label_key),
+				icon = COALESCE(EXCLUDED.icon, metadata.navigation_item.icon),
+				route = COALESCE(NULLIF(EXCLUDED.route, ''), metadata.navigation_item.route),
+				source_module = EXCLUDED.source_module`,
 			navID, workspaceID, nav.Key, nav.Label, nilStr(nav.Icon),
 			nilStr(nav.Route), navParentID, nav.Order, role, &manifest.Name)
 		if nav.Parent == "" && nav.Route == "" {
