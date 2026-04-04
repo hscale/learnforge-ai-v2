@@ -383,9 +383,9 @@ export default function Layout({ children }: { children: ReactNode }) {
   // Sidebar content shared between desktop and mobile
   const sidebarContent = (
     <>
-      <div className="sidebar-brand" style={{ position: 'relative' }}>
+      <div className="sidebar-brand">
         <div
-          onClick={() => workspaces.length > 1 ? setWsDropdownOpen(!wsDropdownOpen) : (navigate('/tasks'), closeMobileMenu())}
+          onClick={() => { navigate('/dashboard'); closeMobileMenu() }}
           style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px', width: '100%' }}
         >
           <svg width="24" height="24" viewBox="0 0 64 64" style={{ flexShrink: 0 }}>
@@ -402,25 +402,7 @@ export default function Layout({ children }: { children: ReactNode }) {
           <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1 }}>
             {currentWs || <>ISO <span style={{ color: '#7bc03b' }}>BPMS</span></>}
           </span>
-          {workspaces.length > 1 && <IconChevronDown size={12} stroke={2} style={{ flexShrink: 0, opacity: 0.4 }} />}
         </div>
-        {wsDropdownOpen && workspaces.length > 1 && (
-          <div className="ws-dropdown">
-            {workspaces.map(ws => (
-              <div
-                key={ws.id}
-                className={`ws-dropdown-item${ws.displayName === currentWs ? ' active' : ''}`}
-                onClick={() => {
-                  if (ws.displayName !== currentWs) handleSwitchWorkspace(ws.id)
-                  else setWsDropdownOpen(false)
-                }}
-              >
-                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{ws.displayName}</span>
-                {ws.displayName === currentWs && <IconCheck size={14} stroke={2} style={{ flexShrink: 0, opacity: 0.5 }} />}
-              </div>
-            ))}
-          </div>
-        )}
       </div>
 
       {/* Search */}
@@ -655,6 +637,29 @@ export default function Layout({ children }: { children: ReactNode }) {
                       return langs[(idx + 1) % langs.length].toUpperCase()
                     })()}</span>
                   </button>
+                  {workspaces.length > 1 && (
+                    <>
+                      <div className="user-menu-divider" />
+                      <div style={{ padding: '4px 14px 2px', fontSize: 11, color: 'var(--text-light)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                        {t('workspaces_title') || 'Workspaces'}
+                      </div>
+                      {workspaces.map(ws => (
+                        <button
+                          key={ws.id}
+                          className={`user-menu-item${ws.displayName === currentWs ? ' user-menu-item--active' : ''}`}
+                          onClick={() => {
+                            if (ws.displayName !== currentWs) { setUserMenuOpen(false); handleSwitchWorkspace(ws.id) }
+                          }}
+                        >
+                          <div style={{ width: 16, height: 16, borderRadius: '50%', background: 'var(--primary-light)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 9, fontWeight: 700, flexShrink: 0 }}>
+                            {ws.displayName?.[0]?.toUpperCase() || 'W'}
+                          </div>
+                          <span style={{ flex: 1 }}>{ws.displayName}</span>
+                          {ws.displayName === currentWs && <IconCheck size={14} stroke={2} style={{ color: 'var(--success-text)', flexShrink: 0 }} />}
+                        </button>
+                      ))}
+                    </>
+                  )}
                   <div className="user-menu-divider" />
                   <button className="user-menu-item user-menu-item--danger" onClick={() => { setUserMenuOpen(false); handleLogout() }}>
                     <IconLogout size={16} stroke={1.5} />

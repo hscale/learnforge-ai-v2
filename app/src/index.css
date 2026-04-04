@@ -2752,6 +2752,7 @@ a.breadcrumb-segment:hover {
   transition: background 0.1s;
 }
 .user-menu-item:hover { background: var(--primary-light); }
+.user-menu-item--active { font-weight: 500; }
 .user-menu-item--danger { color: var(--danger); }
 .user-menu-item--danger:hover { background: var(--error-bg); }
 
