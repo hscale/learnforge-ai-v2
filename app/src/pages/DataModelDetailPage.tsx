@@ -19,6 +19,7 @@ interface FieldPerm {
 const fieldPermCache: Record<string, FieldPerm[]> = {}
 
 function FieldPermissions({ objectName, fieldName }: { objectName: string; fieldName: string }) {
+  const { t } = useLocale()
   const [perms, setPerms] = useState<FieldPerm[]>([])
   const [saving, setSaving] = useState<string | null>(null)
   const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:9090'
@@ -81,16 +82,16 @@ function FieldPermissions({ objectName, fieldName }: { objectName: string; field
 
   return (
     <div style={{ borderTop: '1px solid var(--border)', paddingTop: 16 }}>
-      <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 8 }}>Field Permissions</div>
+      <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 8 }}>{t('field_permissions')}</div>
       <div style={{ fontSize: 12, color: 'var(--text-light)', marginBottom: 8 }}>
-        Admin and Owner always have full access. Configure visibility and editability for other roles.
+        {t('field_permissions_desc')}
       </div>
       <table style={{ width: '100%', fontSize: 12, borderCollapse: 'collapse' }}>
         <thead>
           <tr style={{ borderBottom: '1px solid var(--border)' }}>
-            <th style={{ padding: '4px 8px', textAlign: 'left', color: 'var(--text-light)' }}>Role</th>
-            <th style={{ padding: '4px 8px', textAlign: 'center', color: 'var(--text-light)' }}>Can View</th>
-            <th style={{ padding: '4px 8px', textAlign: 'center', color: 'var(--text-light)' }}>Can Edit</th>
+            <th style={{ padding: '4px 8px', textAlign: 'left', color: 'var(--text-light)' }}>{t('role')}</th>
+            <th style={{ padding: '4px 8px', textAlign: 'center', color: 'var(--text-light)' }}>{t('can_view')}</th>
+            <th style={{ padding: '4px 8px', textAlign: 'center', color: 'var(--text-light)' }}>{t('can_edit')}</th>
           </tr>
         </thead>
         <tbody>

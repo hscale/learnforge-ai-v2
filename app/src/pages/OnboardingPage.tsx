@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useLocale } from '../hooks/useLocale'
 
 interface Template {
   key: string
@@ -11,6 +12,7 @@ interface Template {
 
 export default function OnboardingPage() {
   const navigate = useNavigate()
+  const { t } = useLocale()
   const [step, setStep] = useState<'choose' | 'ai' | 'installing' | 'done'>('choose')
   const [templates, setTemplates] = useState<Template[]>([])
   const [selectedTemplate, setSelectedTemplate] = useState<string | null>(null)
@@ -147,10 +149,10 @@ export default function OnboardingPage() {
             <line x1="40" y1="40" x2="44" y2="30" stroke="#7bc03b" strokeWidth="1.5" strokeLinecap="round" opacity="0.6"/>
           </svg>
           <h1 style={{ fontSize: 24, fontWeight: 700, color: 'var(--text-heading)', margin: '0 0 4px' }}>
-            Welcome to ISO <span style={{ color: '#7bc03b' }}>BPMS</span>
+            {t('onboard_welcome')}
           </h1>
           <p style={{ color: 'var(--text-light)', fontSize: 14, margin: 0 }}>
-            Let's set up your workspace
+            {t('onboard_subtitle')}
           </p>
         </div>
 
@@ -166,15 +168,15 @@ export default function OnboardingPage() {
               marginBottom: 24,
             }}>
               <h2 style={{ fontSize: 16, fontWeight: 600, margin: '0 0 8px', color: 'var(--text-heading)' }}>
-                Describe your business
+                {t('onboard_describe')}
               </h2>
               <p style={{ fontSize: 13, color: 'var(--text-light)', margin: '0 0 12px' }}>
-                Tell us what you do and AI will set up the perfect workspace for you.
+                {t('onboard_ai_desc')}
               </p>
               <textarea
                 value={aiDescription}
                 onChange={e => setAiDescription(e.target.value)}
-                placeholder="e.g., We're a consulting firm with 15 people. We need to track clients, projects, timesheets, and invoices."
+                placeholder={t('onboard_placeholder')}
                 rows={3}
                 style={{
                   width: '100%',
@@ -204,13 +206,13 @@ export default function OnboardingPage() {
                   opacity: aiDescription.trim() ? 1 : 0.5,
                 }}
               >
-                Set up with AI
+                {t('onboard_ai_btn')}
               </button>
             </div>
 
             {/* Or pick a template */}
             <div style={{ textAlign: 'center', margin: '16px 0', color: 'var(--text-light)', fontSize: 13 }}>
-              — or pick an industry template —
+              {t('onboard_or_template')}
             </div>
 
             <div style={{
@@ -242,7 +244,7 @@ export default function OnboardingPage() {
                     {tmpl.label}
                   </div>
                   <div style={{ fontSize: 11, color: 'var(--text-light)', lineHeight: 1.4 }}>
-                    {tmpl.modules.length} modules
+                    {tmpl.modules.length} {t('modules')}
                   </div>
                 </div>
               ))}
@@ -283,7 +285,7 @@ export default function OnboardingPage() {
                   textDecoration: 'underline',
                 }}
               >
-                Skip — I'll set up later
+                {t('onboard_skip')}
               </button>
             </div>
           </>
@@ -307,7 +309,7 @@ export default function OnboardingPage() {
               margin: '0 auto 16px',
               animation: 'spin 1s linear infinite',
             }} />
-            <h2 style={{ fontSize: 18, fontWeight: 600, margin: '0 0 8px' }}>Setting up your workspace</h2>
+            <h2 style={{ fontSize: 18, fontWeight: 600, margin: '0 0 8px' }}>{t('onboard_progress')}</h2>
             <p style={{ fontSize: 13, color: 'var(--text-light)', margin: 0, maxWidth: 400, marginInline: 'auto', whiteSpace: 'pre-wrap' }}>
               {installProgress}
             </p>
@@ -325,7 +327,7 @@ export default function OnboardingPage() {
             textAlign: 'center',
           }}>
             <div style={{ fontSize: 48, marginBottom: 16 }}>&#10003;</div>
-            <h2 style={{ fontSize: 20, fontWeight: 600, margin: '0 0 8px' }}>Your workspace is ready!</h2>
+            <h2 style={{ fontSize: 20, fontWeight: 600, margin: '0 0 8px' }}>{t('onboard_ready')}</h2>
             <p style={{ fontSize: 13, color: 'var(--text-light)', margin: '0 0 20px', maxWidth: 400, marginInline: 'auto', whiteSpace: 'pre-wrap' }}>
               {installProgress}
             </p>
@@ -342,7 +344,7 @@ export default function OnboardingPage() {
                 cursor: 'pointer',
               }}
             >
-              Go to Dashboard
+              {t('onboard_go_dashboard')}
             </button>
           </div>
         )}
@@ -355,11 +357,11 @@ export default function OnboardingPage() {
             borderRadius: 12,
             padding: 24,
           }}>
-            <h2 style={{ fontSize: 18, fontWeight: 600, margin: '0 0 12px' }}>Describe your business</h2>
+            <h2 style={{ fontSize: 18, fontWeight: 600, margin: '0 0 12px' }}>{t('onboard_describe')}</h2>
             <textarea
               value={aiDescription}
               onChange={e => setAiDescription(e.target.value)}
-              placeholder="What does your business do? What do you need to track?"
+              placeholder={t('onboard_placeholder')}
               rows={4}
               autoFocus
               style={{
@@ -377,9 +379,9 @@ export default function OnboardingPage() {
             />
             <div style={{ display: 'flex', gap: 8 }}>
               <button onClick={handleAiSetup} disabled={!aiDescription.trim()} className="btn btn-primary">
-                Set up workspace
+                {t('onboard_setup_btn')}
               </button>
-              <button onClick={() => setStep('choose')} className="btn btn-ghost">Back</button>
+              <button onClick={() => setStep('choose')} className="btn btn-ghost">{t('back')}</button>
             </div>
           </div>
         )}

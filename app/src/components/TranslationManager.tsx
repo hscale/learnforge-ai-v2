@@ -87,9 +87,9 @@ export default function TranslationManager() {
     <>
       <div className="settings-page-header">
         <div>
-          <h2>Translations</h2>
+          <h2>{t('translations')}</h2>
           <p style={{ color: 'var(--text-light)', margin: '4px 0 0' }}>
-            Manage and review translations. {translations.length} strings loaded.
+            {t('translations_desc')} {translations.length} {t('strings_loaded')}.
           </p>
         </div>
       </div>
@@ -101,18 +101,18 @@ export default function TranslationManager() {
             languages.map(l => <option key={l.code} value={l.code}>{l.label} ({l.code})</option>)
           ) : (
             <>
-              <option value="en">English</option>
-              <option value="vi">Vietnamese</option>
+              <option value="en">{t('english')}</option>
+              <option value="vi">{t('vietnamese')}</option>
             </>
           )}
         </select>
         <select className="field-input" value={namespace} onChange={e => setNamespace(e.target.value)} style={{ width: 'auto' }}>
-          <option value="">All namespaces</option>
+          <option value="">{t('all_namespaces')}</option>
           {namespaces.map(ns => <option key={ns} value={ns}>{ns}</option>)}
         </select>
         <input
           className="field-input"
-          placeholder="Search keys or values..."
+          placeholder={t('search_translations')}
           value={search}
           onChange={e => setSearch(e.target.value)}
           style={{ flex: 1, minWidth: '200px' }}
@@ -126,11 +126,11 @@ export default function TranslationManager() {
           <table className="data-table">
             <thead>
               <tr>
-                <th style={{ width: '100px' }}>Namespace</th>
-                <th style={{ width: '200px' }}>Key</th>
-                <th>Value</th>
-                <th style={{ width: '60px' }}>Source</th>
-                <th style={{ width: '60px' }}>Verified</th>
+                <th style={{ width: '100px' }}>{t('namespace')}</th>
+                <th style={{ width: '200px' }}>{t('key')}</th>
+                <th>{t('value')}</th>
+                <th style={{ width: '60px' }}>{t('source')}</th>
+                <th style={{ width: '60px' }}>{t('verified')}</th>
               </tr>
             </thead>
             <tbody>
@@ -153,14 +153,14 @@ export default function TranslationManager() {
                             onKeyDown={e => { if (e.key === 'Enter') handleSave(tr.namespace, tr.key); if (e.key === 'Escape') setEditingKey(null) }}
                             style={{ flex: 1 }}
                           />
-                          <button className="btn btn-primary btn-sm" onClick={() => handleSave(tr.namespace, tr.key)}>Save</button>
-                          <button className="btn btn-ghost btn-sm" onClick={() => setEditingKey(null)}>Cancel</button>
+                          <button className="btn btn-primary btn-sm" onClick={() => handleSave(tr.namespace, tr.key)}>{t('save')}</button>
+                          <button className="btn btn-ghost btn-sm" onClick={() => setEditingKey(null)}>{t('cancel')}</button>
                         </div>
                       ) : (
                         <span
                           onClick={() => { setEditingKey(fullKey); setEditValue(tr.value) }}
                           style={{ cursor: 'pointer' }}
-                          title="Click to edit"
+                          title={t('click_to_edit')}
                         >
                           {tr.value}
                         </span>

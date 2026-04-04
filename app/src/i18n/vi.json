@@ -648,7 +648,7 @@
   "module_source_ai": "AI tạo",
   "module_source_template": "Mẫu",
   "module_source_custom": "Tùy chỉnh",
-  "create_module_btn": "Tạo Module",
+  "create_module_btn": "+ Tạo Module",
   "create_module_title": "Tạo Module với AI",
   "create_module_desc": "Mô tả lĩnh vực kinh doanh bạn cần. AI sẽ tạo cấu trúc module để bạn xem trước khi cài đặt.",
   "ai_generating": "AI đang tạo...",
@@ -677,7 +677,7 @@
 
   "languages_title": "Ngôn ngữ",
   "languages_desc": "Quản lý ngôn ngữ và bản dịch.",
-  "add_language": "Thêm ngôn ngữ",
+  "add_language": "+ Thêm ngôn ngữ",
   "add_language_title": "Thêm ngôn ngữ mới",
   "language_code": "Mã (ISO 639-1)",
   "language_label": "Nhãn (tiếng Anh)",
@@ -704,5 +704,6 @@
   "search_translations": "Tìm khóa hoặc giá trị...",
   "namespace": "Không gian tên",
   "key": "Khóa",
-  "verified": "Đã xác minh"
+  "verified": "Đã xác minh",
+  "objects": "Đối tượng"
 }

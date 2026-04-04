@@ -641,7 +641,7 @@
   "module_source_ai": "AI Created",
   "module_source_template": "Template",
   "module_source_custom": "Custom",
-  "create_module_btn": "Create Module",
+  "create_module_btn": "+ Create Module",
   "create_module_title": "Create Module with AI",
   "create_module_desc": "Describe the business domain you need. AI will generate a module structure for you to review before installing.",
   "ai_generating": "AI is generating...",
@@ -670,14 +670,14 @@
 
   "languages_title": "Languages",
   "languages_desc": "Manage workspace languages and translations.",
-  "add_language": "Add Language",
+  "add_language": "+ Add Language",
   "add_language_title": "Add New Language",
   "language_code": "Code (ISO 639-1)",
   "language_label": "Label (English)",
   "language_native": "Native Label",
   "auto_translate_label": "Auto-translate all existing strings with AI",
   "direction_ltr": "LTR (Left-to-Right)",
-  "direction_rtl": "RTL (Right-to-Right)",
+  "direction_rtl": "RTL (Right-to-Left)",
   "code": "Code",
   "native": "Native",
   "direction": "Direction",
@@ -697,5 +697,6 @@
   "search_translations": "Search keys or values...",
   "namespace": "Namespace",
   "key": "Key",
-  "verified": "Verified"
+  "verified": "Verified",
+  "objects": "Objects"
 }
