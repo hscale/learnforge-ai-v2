@@ -15,6 +15,7 @@ import (
 	metasvc "bpms/internal/metadata"
 	"bpms/internal/module"
 	navsvc "bpms/internal/navigation"
+	permsvc "bpms/internal/permission"
 	settingsvc "bpms/internal/setting"
 
 	"github.com/google/uuid"
@@ -32,7 +33,11 @@ type MetadataHandler struct {
 	settingService    *settingsvc.Service
 	autoTranslateSvc  *i18nsvc.AutoTranslateService
 	moduleCreator     *ai.CreateModuleExecutor
+	permService       *permsvc.Service
 }
+
+// SetPermissionService sets the permission service.
+func (h *MetadataHandler) SetPermissionService(s *permsvc.Service) { h.permService = s }
 
 // SetDefinitionStore sets the module definition store.
 func (h *MetadataHandler) SetDefinitionStore(s *module.DefinitionStore) { h.defStore = s }
@@ -90,11 +95,19 @@ func (h *MetadataHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	writeResponse(w, &Response{Data: result})
 }
 
-// requireAdmin checks that the current user has admin or owner role.
-func requireAdmin(ctx context.Context) error {
+// requirePermission checks a configurable permission via the permission service.
+// Falls back to hardcoded admin check if permission service is not available.
+func (h *MetadataHandler) requirePermission(ctx context.Context, wsID uuid.UUID, perm string) error {
 	role := auth.RoleFromCtx(ctx)
-	if role != "admin" && role != "owner" && role != "" {
-		return fmt.Errorf("permission denied: this operation requires admin role")
+	if role == "owner" || role == "" {
+		return nil
+	}
+	if h.permService != nil {
+		return h.permService.Require(ctx, wsID, role, perm)
+	}
+	// Fallback: admin-only
+	if role != "admin" {
+		return fmt.Errorf("permission denied: role '%s' cannot perform '%s'", role, perm)
 	}
 	return nil
 }
@@ -124,7 +137,7 @@ func (h *MetadataHandler) execute(ctx context.Context, req *Request) (interface{
 		case "navigationItems":
 			return h.resolveNavigationItems(ctx, wsID)
 		case "createNavigationItem", "updateNavigationItem", "deleteNavigationItem", "reorderNavigationItems":
-			if err := requireAdmin(ctx); err != nil {
+			if err := h.requirePermission(ctx, wsID, "navigation.manage"); err != nil {
 				return nil, err
 			}
 			switch op {
@@ -156,7 +169,7 @@ func (h *MetadataHandler) execute(ctx context.Context, req *Request) (interface{
 				return h.resolveTranslationStats(ctx, wsID)
 			}
 		case "addLanguage", "updateLanguage", "removeLanguage", "upsertTranslation", "bulkUpsertTranslations":
-			if err := requireAdmin(ctx); err != nil {
+			if err := h.requirePermission(ctx, wsID, "i18n.manage"); err != nil {
 				return nil, err
 			}
 			switch op {
@@ -188,7 +201,7 @@ func (h *MetadataHandler) execute(ctx context.Context, req *Request) (interface{
 				return h.resolveOnboardingStatus(ctx, wsID)
 			}
 		case "uninstallModule", "installTemplate", "generateModulePreview", "installModuleFromManifest":
-			if err := requireAdmin(ctx); err != nil {
+			if err := h.requirePermission(ctx, wsID, "module.install"); err != nil {
 				return nil, err
 			}
 			switch op {
@@ -218,7 +231,7 @@ func (h *MetadataHandler) execute(ctx context.Context, req *Request) (interface{
 				return h.resolveSettingValue(ctx, wsID, req.Variables)
 			}
 		case "updateSettingValue", "bulkUpdateSettingValues", "createSettingDefinition", "deleteSettingDefinition":
-			if err := requireAdmin(ctx); err != nil {
+			if err := h.requirePermission(ctx, wsID, "settings.manage"); err != nil {
 				return nil, err
 			}
 			switch op {
@@ -241,23 +254,23 @@ func (h *MetadataHandler) execute(ctx context.Context, req *Request) (interface{
 		return h.resolveGetObject(ctx, req.Variables)
 
 	case "createOneObject":
-		if err := requireAdmin(ctx); err != nil {
+		if err := h.requirePermission(ctx, wsID, "schema.create_object"); err != nil {
 			return nil, err
 		}
 		return h.resolveCreateObject(ctx, wsID, wsSchema, req.Variables)
 	case "updateOneObject":
-		if err := requireAdmin(ctx); err != nil {
+		if err := h.requirePermission(ctx, wsID, "schema.modify_object"); err != nil {
 			return nil, err
 		}
 		return h.resolveUpdateObject(ctx, req.Variables)
 	case "deleteOneObject":
-		if err := requireAdmin(ctx); err != nil {
+		if err := h.requirePermission(ctx, wsID, "schema.delete_object"); err != nil {
 			return nil, err
 		}
 		return h.resolveDeleteObject(ctx, wsSchema, req.Variables)
 
 	case "createOneField":
-		if err := requireAdmin(ctx); err != nil {
+		if err := h.requirePermission(ctx, wsID, "schema.create_field"); err != nil {
 			return nil, err
 		}
 		return h.resolveCreateField(ctx, wsID, wsSchema, req.Variables)
@@ -275,27 +288,90 @@ func (h *MetadataHandler) execute(ctx context.Context, req *Request) (interface{
 		return h.resolveDeleteView(ctx, req.Variables)
 
 	case "installModule":
-		if err := requireAdmin(ctx); err != nil {
+		if err := h.requirePermission(ctx, wsID, "module.install"); err != nil {
 			return nil, err
 		}
 		return h.resolveInstallModule(ctx, wsID, wsSchema, req.Variables)
 
 	case "deactivateModule":
-		if err := requireAdmin(ctx); err != nil {
+		if err := h.requirePermission(ctx, wsID, "module.deactivate"); err != nil {
 			return nil, err
 		}
 		return h.resolveDeactivateModule(ctx, wsID, req.Variables)
 	case "reactivateModule":
-		if err := requireAdmin(ctx); err != nil {
+		if err := h.requirePermission(ctx, wsID, "module.deactivate"); err != nil {
 			return nil, err
 		}
 		return h.resolveReactivateModule(ctx, wsID, req.Variables)
 	case "availableModules":
 		return h.resolveAvailableModules(ctx, wsID)
 
+	// Permission operations
+	case "permissionDefinitions":
+		return h.resolvePermissionDefinitions(ctx)
+	case "rolePermissions":
+		return h.resolveRolePermissions(ctx, wsID)
+	case "updateRolePermission":
+		if err := h.requirePermission(ctx, wsID, "members.change_role"); err != nil {
+			return nil, err
+		}
+		return h.resolveUpdateRolePermission(ctx, wsID, req.Variables)
+
 	default:
 		return nil, nil
 	}
+}
+
+func (h *MetadataHandler) resolvePermissionDefinitions(_ context.Context) (interface{}, error) {
+	categories := make(map[string][]map[string]interface{})
+	for _, p := range permsvc.AllPermissions {
+		categories[p.Category] = append(categories[p.Category], map[string]interface{}{
+			"key": p.Key, "label": p.Label, "category": p.Category,
+		})
+	}
+	result := make([]map[string]interface{}, 0)
+	for _, p := range permsvc.AllPermissions {
+		result = append(result, map[string]interface{}{
+			"key": p.Key, "label": p.Label, "category": p.Category,
+		})
+	}
+	return map[string]interface{}{
+		"permissionDefinitions": result,
+		"roles":                 permsvc.AllRoles,
+	}, nil
+}
+
+func (h *MetadataHandler) resolveRolePermissions(ctx context.Context, wsID uuid.UUID) (interface{}, error) {
+	if h.permService == nil {
+		return nil, fmt.Errorf("permission service not configured")
+	}
+	perms, err := h.permService.ListForWorkspace(ctx, wsID)
+	if err != nil {
+		return nil, err
+	}
+	result := make([]map[string]interface{}, len(perms))
+	for i, p := range perms {
+		result[i] = map[string]interface{}{
+			"role": p.Role, "permission": p.Permission, "allowed": p.Allowed,
+		}
+	}
+	return map[string]interface{}{"rolePermissions": result}, nil
+}
+
+func (h *MetadataHandler) resolveUpdateRolePermission(ctx context.Context, wsID uuid.UUID, vars map[string]interface{}) (interface{}, error) {
+	if h.permService == nil {
+		return nil, fmt.Errorf("permission service not configured")
+	}
+	role, _ := vars["role"].(string)
+	permission, _ := vars["permission"].(string)
+	allowed, _ := vars["allowed"].(bool)
+	if role == "" || permission == "" {
+		return nil, fmt.Errorf("role and permission are required")
+	}
+	if err := h.permService.Update(ctx, wsID, role, permission, allowed); err != nil {
+		return nil, err
+	}
+	return map[string]interface{}{"updateRolePermission": map[string]interface{}{"success": true}}, nil
 }
 
 func (h *MetadataHandler) resolveDeactivateModule(ctx context.Context, wsID uuid.UUID, vars map[string]interface{}) (interface{}, error) {

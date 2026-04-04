@@ -18,6 +18,7 @@ import Layout from './components/Layout'
 import SettingsLayout from './components/SettingsLayout'
 import SettingsModulesPage from './pages/SettingsModulesPage'
 import SettingsMembersPageNew from './pages/SettingsMembersPage'
+import SettingsRolesPage from './pages/SettingsRolesPage'
 import AuditLogPage from './pages/AuditLogPage'
 import SettingsWorkspacePage from './pages/SettingsWorkspacePage'
 import SettingsAccountPage from './pages/SettingsAccountPage'
@@ -145,6 +146,7 @@ export default function App() {
         <Route path="data-model" element={<DataModelPage />} />
         <Route path="data-model/:objectName" element={<DataModelDetailPage />} />
         <Route path="members" element={<SettingsMembersPageNew />} />
+        <Route path="roles" element={<SettingsRolesPage />} />
         <Route path="modules" element={<SettingsModulesPage />} />
         <Route path="languages" element={<LanguageSettingsPage />} />
         <Route path="translations" element={<TranslationManager />} />

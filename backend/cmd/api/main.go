@@ -25,6 +25,7 @@ import (
 	"bpms/internal/module"
 	navpkg "bpms/internal/navigation"
 	"bpms/internal/notification"
+	permpkg "bpms/internal/permission"
 	"bpms/internal/realtime"
 	settingpkg "bpms/internal/setting"
 	"bpms/internal/workflow"
@@ -95,6 +96,7 @@ func main() {
 	navSvc := navpkg.NewService(pool)
 	i18nSvc := i18npkg.NewService(pool)
 	settingSvc := settingpkg.NewService(pool)
+	permSvc := permpkg.NewService(pool)
 	autoTranslateSvc := i18npkg.NewAutoTranslateService(cfg.AI, i18nSvc)
 
 	// Workflow service
@@ -171,6 +173,7 @@ func main() {
 	metadataHandler.SetI18nService(i18nSvc)
 	metadataHandler.SetSettingService(settingSvc)
 	metadataHandler.SetAutoTranslateService(autoTranslateSvc)
+	metadataHandler.SetPermissionService(permSvc)
 	if moduleCreator != nil {
 		metadataHandler.SetModuleCreator(moduleCreator)
 	}
