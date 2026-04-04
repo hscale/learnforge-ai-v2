@@ -1,5 +1,32 @@
 # Changelog
 
+## [010-dynamic-modules] - 2026-04-04
+
+### Added
+- Complete module uninstall flow — drops workspace tables, cleans relations, nav items, translations, settings, workflow node types
+- Cross-module dependency check before uninstall — warns if other modules have FK relations targeting this module's objects, supports `force=true` override
+- Navigation arrays for all 9 module manifests — 64 total nav items (4 core + 60 from modules)
+- Vietnamese translations for all module object labels across 8 new manifests (HRM, Project, Finance, Inventory, Document, Helpdesk, Procurement, Marketing)
+- `generateModulePreview` mutation — calls LLM to generate manifest, returns objects/fields/relations preview without installing
+- `installModuleFromManifest` mutation — takes manifest JSON directly and installs
+- Two-step module creation UI in SettingsModulesPage: describe -> preview -> install
+- `SyncModuleExtras()` auto-sync on startup — checks installed modules for missing nav items and translations
+- TypeScript interfaces for module preview types (`ModulePreview`, `PreviewObject`, etc.)
+
+### Fixed
+- Uninstall querying object names AFTER metadata deletion (tables were never dropped)
+- Double `metadata_version` bump — Install() already bumps, callers no longer double-bump
+- Ignored `rows.Err()` after iteration in uninstall cleanup queries
+- `SeedBuiltins()` now upserts so manifest changes (nav, translations) sync to DB on restart
+
+### Changed
+- `Install()` phases 4b/4c deduplicated — now calls shared `RegisterNavItems()` and `RegisterTranslations()`
+- Removed duplicate `camelToSnake` from `metadata_handler.go` — uses exported `module.CamelToSnake`
+- Exported `GenerateManifest()` from `tool_create_module.go` for reuse by preview endpoint
+- Replaced stringly-typed error detection with proper patterns in frontend
+
+---
+
 ## [0.10.0] - 2026-04-04
 
 ### Added
