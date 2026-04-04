@@ -56,7 +56,7 @@ export default function SettingsNavigationPage() {
   const { groups, leafItems } = buildTree(items)
 
   const toggleActive = async (id: string, currentActive: boolean) => {
-    await metaFetch('mutation { updateNavigationItem }', { id, isActive: !currentActive })
+    await metaFetch('mutation { updateNavigationItem }', { id, input: { isActive: !currentActive } })
     setItems(prev => prev.map(i => i.id === id ? { ...i, isActive: !currentActive } : i))
   }
 
