@@ -1,21 +1,30 @@
 import { useState, useRef, useEffect } from 'react'
-import { IconPencil } from '@tabler/icons-react'
+import { IconPencil, IconStar, IconStarFilled } from '@tabler/icons-react'
 import { useLocale } from '../hooks/useLocale'
+import RelationPicker, { getCachedName, resolveRelationName } from './RelationPicker'
+import MultiSelectInput from './MultiSelectInput'
 
 export type FieldType = 'TEXT' | 'EMAIL' | 'PHONE' | 'LINK' | 'NUMBER' | 'CURRENCY' | 'PERCENT' | 'RATING' | 'INTEGER' |
   'BOOLEAN' | 'DATE_TIME' | 'DATE' | 'SELECT' | 'MULTI_SELECT' | 'UUID' | 'RELATION' | 'JSON' | string
+
+export interface RelationTarget {
+  singular: string
+  plural: string
+  labelField: string
+}
 
 interface EditableCellProps {
   value: unknown
   fieldType?: FieldType
   fieldName?: string
   options?: string[] // for SELECT fields
+  relationTarget?: RelationTarget // for RELATION fields
   onSave: (newValue: unknown) => void
   forceEdit?: boolean // for inline add row
   onEditDone?: () => void // callback when editing finishes (for inline add)
 }
 
-export default function EditableCell({ value, fieldType = 'TEXT', fieldName, options, onSave, forceEdit, onEditDone }: EditableCellProps) {
+export default function EditableCell({ value, fieldType = 'TEXT', fieldName, options, relationTarget, onSave, forceEdit, onEditDone }: EditableCellProps) {
   const { t } = useLocale()
   const [editing, setEditing] = useState(false)
   const [editValue, setEditValue] = useState('')
@@ -127,6 +136,66 @@ export default function EditableCell({ value, fieldType = 'TEXT', fieldName, opt
       )
     }
 
+    // MULTI_SELECT -> chip input
+    if (nt === 'MULTI_SELECT' && options && options.length > 0) {
+      const currentValues = parseMultiSelectValue(editValue)
+      return (
+        <MultiSelectInput
+          value={currentValues}
+          options={options}
+          onChange={(vals) => {
+            const json = JSON.stringify(vals)
+            setEditValue(json)
+            onSave(vals)
+            setEditing(false)
+            onEditDone?.()
+          }}
+        />
+      )
+    }
+
+    // RATING -> star picker
+    if (nt === 'RATING') {
+      const current = parseInt(editValue) || 0
+      return (
+        <span className="cell-rating-edit" onClick={e => e.stopPropagation()}>
+          {[1, 2, 3, 4, 5].map(star => (
+            <span
+              key={star}
+              className="cell-rating-star"
+              onClick={() => {
+                const newVal = star === current ? 0 : star
+                onSave(newVal)
+                setEditing(false)
+                onEditDone?.()
+              }}
+            >
+              {star <= current
+                ? <IconStarFilled size={16} />
+                : <IconStar size={16} stroke={1.5} />
+              }
+            </span>
+          ))}
+        </span>
+      )
+    }
+
+    // RELATION -> searchable picker
+    if (nt === 'RELATION' && relationTarget) {
+      return (
+        <RelationPicker
+          value={strValue}
+          target={relationTarget}
+          onSelect={(id) => {
+            onSave(id)
+            setEditing(false)
+            onEditDone?.()
+          }}
+          onClose={() => { setEditing(false); onEditDone?.() }}
+        />
+      )
+    }
+
     // Default: text input (EMAIL, PHONE, LINK, TEXT, etc.)
     return (
       <input
@@ -210,12 +279,13 @@ export default function EditableCell({ value, fieldType = 'TEXT', fieldName, opt
     )
   }
 
-  // CURRENCY -> formatted with $
+  // CURRENCY -> locale-aware formatting
   if (nt === 'CURRENCY' && !empty) {
     const num = parseFloat(strValue)
+    const formatted = isNaN(num) ? strValue : currencyFormatter.format(num)
     return (
       <span className="cell-display cell-number">
-        ${isNaN(num) ? strValue : num.toLocaleString()}
+        {formatted}
         {pencilIcon}
       </span>
     )
@@ -231,8 +301,40 @@ export default function EditableCell({ value, fieldType = 'TEXT', fieldName, opt
     )
   }
 
-  // NUMBER / INTEGER / RATING -> right-aligned
-  if (['NUMBER', 'INTEGER', 'RATING'].includes(nt) && !empty) {
+  // RATING -> star display
+  if (nt === 'RATING' && !empty) {
+    const rating = parseInt(strValue) || 0
+    return (
+      <span className="cell-display cell-rating">
+        {[1, 2, 3, 4, 5].map(star => (
+          <span key={star} className="cell-rating-star-display">
+            {star <= rating
+              ? <IconStarFilled size={14} style={{ color: 'var(--warning-text)' }} />
+              : <IconStar size={14} stroke={1.5} style={{ color: 'var(--border)' }} />
+            }
+          </span>
+        ))}
+        {pencilIcon}
+      </span>
+    )
+  }
+
+  // MULTI_SELECT -> colored chips
+  if (nt === 'MULTI_SELECT' && !empty) {
+    const values = parseMultiSelectValue(strValue)
+    return (
+      <span className="cell-display">
+        {values.map(v => {
+          const tc = tagColor(v)
+          return <span key={v} className="cell-tag" style={{ background: tc.bg, color: tc.text, marginRight: 4 }}>{v}</span>
+        })}
+        {pencilIcon}
+      </span>
+    )
+  }
+
+  // NUMBER / INTEGER -> right-aligned
+  if (['NUMBER', 'INTEGER'].includes(nt) && !empty) {
     return (
       <span className="cell-display cell-number">
         {strValue}
@@ -241,10 +343,10 @@ export default function EditableCell({ value, fieldType = 'TEXT', fieldName, opt
     )
   }
 
-  // DATE_TIME -> formatted date
+  // DATE_TIME -> locale-aware formatted date
   if ((nt === 'DATE_TIME' || nt === 'DATE') && !empty) {
     const d = new Date(strValue)
-    const formatted = isNaN(d.getTime()) ? strValue : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+    const formatted = isNaN(d.getTime()) ? strValue : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
     return (
       <span className="cell-display">
         {formatted}
@@ -253,16 +355,15 @@ export default function EditableCell({ value, fieldType = 'TEXT', fieldName, opt
     )
   }
 
-  // RELATION (UUID) -> show link icon + truncated ID
+  // RELATION -> show resolved name or UUID fallback
   if ((nt === 'RELATION' || nt === 'UUID') && !empty) {
-    const isRelationId = fieldName && /Id$/.test(fieldName)
     return (
       <span className="cell-display cell-relation-id">
-        {isRelationId ? (
-          <><span className="cell-relation-icon" title={strValue}>&#x1F517;</span>{strValue.slice(0, 6)}</>
-        ) : (
-          strValue.length > 8 ? strValue.slice(0, 8) + '\u2026' : strValue
-        )}
+        <RelationDisplayName
+          id={strValue}
+          target={relationTarget}
+          singular={fieldName?.replace(/Id$/, '') || ''}
+        />
         {pencilIcon}
       </span>
     )
@@ -287,7 +388,46 @@ export default function EditableCell({ value, fieldType = 'TEXT', fieldName, opt
   )
 }
 
+// ── Relation display name resolver ──
+
+function RelationDisplayName({ id, target }: { id: string; target?: RelationTarget; singular: string }) {
+  const targetSingular = target?.singular
+  const [name, setName] = useState('')
+
+  useEffect(() => {
+    if (!target || !targetSingular) return
+    // Check cache first
+    const cached = getCachedName(targetSingular, id)
+    if (cached) { setName(cached); return }
+    // Resolve async
+    let cancelled = false
+    resolveRelationName(target, id).then(n => {
+      if (!cancelled) setName(n)
+    })
+    return () => { cancelled = true }
+  }, [id, targetSingular])  // targetSingular: undefined → "company" triggers re-run
+
+  if (name) {
+    return <span className="cell-relation-name" title={id}>{name}</span>
+  }
+  return (
+    <><span className="cell-relation-icon" title={id}>&#x1F517;</span>{id.slice(0, 8)}&hellip;</>
+  )
+}
+
 // ── Helpers ──
+
+const currencyFormatter = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 0 })
+
+function parseMultiSelectValue(raw: unknown): string[] {
+  try {
+    const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw
+    return Array.isArray(parsed) ? parsed : []
+  } catch {
+    const str = String(raw || '')
+    return str ? str.split(',').map(s => s.trim()).filter(Boolean) : []
+  }
+}
 
 function normType(t: string): string {
   return t.toUpperCase()

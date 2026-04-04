@@ -2,12 +2,13 @@ import { useState, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { gql } from '@apollo/client'
 import { client, metaClient } from '../graphql/client'
-import { snakeToLabel } from '../utils/strings'
-import EditableCell from './EditableCell'
+import { snakeToLabel, camelToSnake } from '../utils/strings'
+import EditableCell, { type RelationTarget } from './EditableCell'
 import RelatedRecords from './RelatedRecords'
 import ActivityTimeline from './ActivityTimeline'
 import { IconX, IconExternalLink } from '@tabler/icons-react'
 import { useLocale } from '../hooks/useLocale'
+import { useToast } from './Toast'
 
 interface SidePanelProps {
   singular: string
@@ -24,9 +25,10 @@ const OBJECTS_QUERY = gql`
       edges {
         node {
           nameSingular
+          labelField
           fields {
             edges {
-              node { name type options }
+              node { name type options relationDefinition }
             }
           }
         }
@@ -38,10 +40,11 @@ const OBJECTS_QUERY = gql`
 export default function SidePanel({ singular, recordId, onClose, onRecordUpdated }: SidePanelProps) {
   const navigate = useNavigate()
   const { t } = useLocale()
+  const toast = useToast()
   const [record, setRecord] = useState<Record<string, unknown> | null>(null)
   const [loading, setLoading] = useState(true)
   const [activeTab, setActiveTab] = useState('home')
-  const [fieldMeta, setFieldMeta] = useState<Record<string, { type: string; options?: string[] }>>({})
+  const [fieldMeta, setFieldMeta] = useState<Record<string, { type: string; options?: string[]; relationTarget?: RelationTarget }>>({})
 
   const cap = singular.charAt(0).toUpperCase() + singular.slice(1)
 
@@ -69,17 +72,27 @@ export default function SidePanel({ singular, recordId, onClose, onRecordUpdated
   useEffect(() => {
     metaClient.query({ query: OBJECTS_QUERY, fetchPolicy: 'cache-first' })
       .then(({ data }) => {
-        const obj = data?.objects?.edges?.find(
+        const allObjects = data?.objects?.edges || []
+        const obj = allObjects.find(
           (e: { node: { nameSingular: string } }) => e.node.nameSingular === singular
         )?.node
         if (obj) {
-          const map: Record<string, { type: string; options?: string[] }> = {}
+          const map: Record<string, { type: string; options?: string[]; relationTarget?: RelationTarget }> = {}
           for (const e of obj.fields.edges) {
             const f = e.node
-            const snakeKey = f.name.replace(/[A-Z]/g, (c: string) => '_' + c.toLowerCase())
+            const snakeKey = camelToSnake(f.name)
             const opts = f.options && Array.isArray(f.options.values) ? f.options.values : undefined
-            map[snakeKey] = { type: f.type, options: opts }
-            map[f.name] = { type: f.type, options: opts }
+            let relationTarget: RelationTarget | undefined
+            if (f.type === 'RELATION' && f.relationDefinition?.targetObject) {
+              const tgt = f.relationDefinition.targetObject
+              relationTarget = {
+                singular: tgt.nameSingular,
+                plural: tgt.namePlural,
+                labelField: tgt.labelField || 'name',
+              }
+            }
+            map[snakeKey] = { type: f.type, options: opts, relationTarget }
+            map[f.name] = { type: f.type, options: opts, relationTarget }
           }
           setFieldMeta(map)
         }
@@ -97,8 +110,10 @@ export default function SidePanel({ singular, recordId, onClose, onRecordUpdated
       await client.mutate({ mutation, variables: { id: recordId, data: { [fieldName]: value ?? null } } })
       fetchRecord()
       onRecordUpdated?.()
+      toast.success(t('update_saved') || 'Saved')
     } catch (err) {
       console.error('Failed to update field:', err)
+      toast.error(t('update_failed') || 'Failed to save')
     }
   }
 
@@ -169,6 +184,7 @@ export default function SidePanel({ singular, recordId, onClose, onRecordUpdated
                           fieldType={meta?.type || 'TEXT'}
                           fieldName={key}
                           options={meta?.options}
+                          relationTarget={meta?.relationTarget}
                           onSave={(newVal) => handleFieldSave(key, newVal)}
                         />
                       </span>

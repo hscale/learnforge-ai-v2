@@ -818,5 +818,16 @@
   "review_and_confirm": "Review and confirm...",
   "instructions": "Instructions",
   "instructions_placeholder": "Please review the record and confirm the details are correct.",
-  "trigger_deal_stage_changed": "Deal Stage Changed"
+  "trigger_deal_stage_changed": "Deal Stage Changed",
+  "update_saved": "Saved",
+  "update_failed": "Failed to save",
+  "create_success": "Created successfully",
+  "create_failed": "Failed to create",
+  "search_records": "Search...",
+  "select_option": "Select...",
+  "required_field": "Required",
+  "no_records_title": "No records yet",
+  "no_records_subtitle": "Create your first record to get started",
+  "cancel": "Cancel",
+  "save": "Save"
 }
