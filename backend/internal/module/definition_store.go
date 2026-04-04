@@ -184,6 +184,11 @@ func (s *DefinitionStore) SyncModuleExtras(ctx context.Context, registry *Regist
 		if len(manifest.Translations) > 0 {
 			registry.RegisterTranslations(ctx, inst.wsID, manifest)
 		}
+
+		// Sync module permissions (ON CONFLICT DO NOTHING)
+		if len(manifest.Permissions) > 0 {
+			registry.RegisterPermissions(ctx, inst.wsID, manifest)
+		}
 	}
 	return nil
 }

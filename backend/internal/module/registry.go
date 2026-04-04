@@ -378,6 +378,31 @@ func (r *Registry) RegisterTranslations(ctx context.Context, workspaceID uuid.UU
 	}
 }
 
+// RegisterPermissions registers module permissions (used for sync on startup).
+func (r *Registry) RegisterPermissions(ctx context.Context, workspaceID uuid.UUID, manifest *ModuleManifest) {
+	for _, perm := range manifest.Permissions {
+		cat := perm.Category
+		if cat == "" {
+			cat = manifest.Name
+		}
+		r.pool.Exec(ctx, `
+			INSERT INTO metadata.permission_definition
+				(id, workspace_id, key, label, description, category, source_module, is_active)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, true)
+			ON CONFLICT (workspace_id, key) DO NOTHING`,
+			uuid.New(), workspaceID, perm.Key, perm.Label, nilStr(perm.Description), cat, &manifest.Name)
+		// Seed default role_permission for admin
+		for _, role := range []string{"admin", "editor", "member", "viewer"} {
+			allowed := role == "admin"
+			r.pool.Exec(ctx, `
+				INSERT INTO metadata.role_permission (workspace_id, role, permission, allowed)
+				VALUES ($1, $2, $3, $4)
+				ON CONFLICT (workspace_id, role, permission) DO NOTHING`,
+				workspaceID, role, perm.Key, allowed)
+		}
+	}
+}
+
 // createBaseTables creates utility tables that every workspace needs.
 func (r *Registry) createBaseTables(ctx context.Context, schema string) error {
 	baseTables := []struct {
