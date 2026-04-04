@@ -6,6 +6,7 @@ import (
 	"log"
 	"net/http"
 	"strings"
+	"time"
 
 	"bpms/internal/auth"
 	"bpms/internal/graphql/middleware"
@@ -53,16 +54,24 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Get or create session
+	// Get or create session (memory cache → DB fallback → new)
 	var session *Session
 	if req.SessionID != "" {
 		sid, err := uuid.Parse(req.SessionID)
 		if err == nil {
 			session = h.service.sessionStore.Get(sid)
+			if session == nil {
+				// Cache miss — try loading from DB (e.g., after server restart)
+				session = h.service.sessionStore.LoadFromDB(ctx, sid, wsID, userID)
+			}
 		}
 	}
 	if session == nil {
-		session = h.service.sessionStore.Create(wsID, userID)
+		title := strings.TrimSpace(req.Message)
+		if len(title) > 100 {
+			title = title[:100]
+		}
+		session = h.service.sessionStore.Create(ctx, wsID, userID, title)
 		// Load metadata snapshot for new sessions
 		if loader := h.service.metadataLoader; loader != nil {
 			snapshot, err := loader(ctx, wsID)
@@ -109,18 +118,65 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		flusher.Flush()
 	}
 
-	// Stream events
+	// Persist user message
+	userSeq := len(session.Messages) - 1 // already added by SendMessage
+	userContent, _ := json.Marshal(req.Message)
+	h.service.sessionStore.PersistMessage(ctx, session.ID, SaveMessageInput{
+		Seq: userSeq, Role: "user", Content: userContent,
+	})
+
+	// Stream events and collect for persistence
+	var assistantText strings.Builder
+	var toolEvents []SSEEvent
+
 	for evt := range events {
 		writeSSE(w, evt.Event, evt.Data)
 		if canFlush {
 			flusher.Flush()
 		}
+		switch evt.Event {
+		case "text_delta":
+			if d, ok := evt.Data.(map[string]any); ok {
+				if t, ok := d["text"].(string); ok {
+					assistantText.WriteString(t)
+				}
+			}
+		case "tool_start", "tool_result":
+			toolEvents = append(toolEvents, evt)
+		}
 	}
 
-	// Send done event
 	writeSSE(w, "done", map[string]any{})
 	if canFlush {
 		flusher.Flush()
+	}
+
+	// Persist tool calls and assistant response
+	seq := userSeq + 1
+	for _, te := range toolEvents {
+		d, _ := te.Data.(map[string]any)
+		toolName, _ := d["tool"].(string)
+		if te.Event == "tool_start" {
+			inputJSON, _ := json.Marshal(d["input"])
+			h.service.sessionStore.PersistMessage(ctx, session.ID, SaveMessageInput{
+				Seq: seq, Role: "tool_call", Content: json.RawMessage(`{}`),
+				ToolName: &toolName, ToolInput: inputJSON,
+			})
+		} else {
+			success, _ := d["success"].(bool)
+			outputJSON, _ := json.Marshal(d)
+			h.service.sessionStore.PersistMessage(ctx, session.ID, SaveMessageInput{
+				Seq: seq, Role: "tool_result", Content: json.RawMessage(`{}`),
+				ToolName: &toolName, ToolOutput: outputJSON, ToolSuccess: &success,
+			})
+		}
+		seq++
+	}
+	if assistantText.Len() > 0 {
+		textJSON, _ := json.Marshal(assistantText.String())
+		h.service.sessionStore.PersistMessage(ctx, session.ID, SaveMessageInput{
+			Seq: seq, Role: "assistant", Content: textJSON,
+		})
 	}
 }
 

@@ -90,6 +90,15 @@ func (h *MetadataHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	writeResponse(w, &Response{Data: result})
 }
 
+// requireAdmin checks that the current user has admin or owner role.
+func requireAdmin(ctx context.Context) error {
+	role := auth.RoleFromCtx(ctx)
+	if role != "admin" && role != "owner" && role != "" {
+		return fmt.Errorf("permission denied: this operation requires admin role")
+	}
+	return nil
+}
+
 func (h *MetadataHandler) execute(ctx context.Context, req *Request) (interface{}, error) {
 	op := extractOperation(req.Query, req.OperationName)
 
@@ -114,78 +123,114 @@ func (h *MetadataHandler) execute(ctx context.Context, req *Request) (interface{
 		switch op {
 		case "navigationItems":
 			return h.resolveNavigationItems(ctx, wsID)
-		case "createNavigationItem":
-			return h.resolveCreateNavigationItem(ctx, wsID, req.Variables)
-		case "updateNavigationItem":
-			return h.resolveUpdateNavigationItem(ctx, req.Variables)
-		case "deleteNavigationItem":
-			return h.resolveDeleteNavigationItem(ctx, req.Variables)
-		case "reorderNavigationItems":
-			return h.resolveReorderNavigationItems(ctx, req.Variables)
+		case "createNavigationItem", "updateNavigationItem", "deleteNavigationItem", "reorderNavigationItems":
+			if err := requireAdmin(ctx); err != nil {
+				return nil, err
+			}
+			switch op {
+			case "createNavigationItem":
+				return h.resolveCreateNavigationItem(ctx, wsID, req.Variables)
+			case "updateNavigationItem":
+				return h.resolveUpdateNavigationItem(ctx, req.Variables)
+			case "deleteNavigationItem":
+				return h.resolveDeleteNavigationItem(ctx, req.Variables)
+			case "reorderNavigationItems":
+				return h.resolveReorderNavigationItems(ctx, req.Variables)
+			}
 		}
 	}
 
 	// i18n operations
 	if h.i18nService != nil {
 		switch op {
-		case "languages":
-			return h.resolveLanguages(ctx, wsID)
-		case "translationsFlatMap":
-			return h.resolveTranslationsFlatMap(ctx, wsID, req.Variables)
-		case "translations":
-			return h.resolveTranslations(ctx, wsID, req.Variables)
-		case "translationStats":
-			return h.resolveTranslationStats(ctx, wsID)
-		case "addLanguage":
-			return h.resolveAddLanguage(ctx, wsID, req.Variables)
-		case "updateLanguage":
-			return h.resolveUpdateLanguage(ctx, req.Variables)
-		case "removeLanguage":
-			return h.resolveRemoveLanguage(ctx, req.Variables)
-		case "upsertTranslation":
-			return h.resolveUpsertTranslation(ctx, wsID, req.Variables)
-		case "bulkUpsertTranslations":
-			return h.resolveBulkUpsertTranslations(ctx, wsID, req.Variables)
+		case "languages", "translationsFlatMap", "translations", "translationStats":
+			// Read operations — no role check
+			switch op {
+			case "languages":
+				return h.resolveLanguages(ctx, wsID)
+			case "translationsFlatMap":
+				return h.resolveTranslationsFlatMap(ctx, wsID, req.Variables)
+			case "translations":
+				return h.resolveTranslations(ctx, wsID, req.Variables)
+			case "translationStats":
+				return h.resolveTranslationStats(ctx, wsID)
+			}
+		case "addLanguage", "updateLanguage", "removeLanguage", "upsertTranslation", "bulkUpsertTranslations":
+			if err := requireAdmin(ctx); err != nil {
+				return nil, err
+			}
+			switch op {
+			case "addLanguage":
+				return h.resolveAddLanguage(ctx, wsID, req.Variables)
+			case "updateLanguage":
+				return h.resolveUpdateLanguage(ctx, req.Variables)
+			case "removeLanguage":
+				return h.resolveRemoveLanguage(ctx, req.Variables)
+			case "upsertTranslation":
+				return h.resolveUpsertTranslation(ctx, wsID, req.Variables)
+			case "bulkUpsertTranslations":
+				return h.resolveBulkUpsertTranslations(ctx, wsID, req.Variables)
+			}
 		}
 	}
 
 	// Module definition operations
 	if h.defStore != nil {
 		switch op {
-		case "moduleDefinitions":
-			return h.resolveModuleDefinitions(ctx)
-		case "uninstallModule":
-			return h.resolveUninstallModule(ctx, wsID, wsSchema, req.Variables)
-		case "industryTemplates":
-			return h.resolveIndustryTemplates(ctx)
-		case "installTemplate":
-			return h.resolveInstallTemplate(ctx, wsID, wsSchema, req.Variables)
-		case "onboardingStatus":
-			return h.resolveOnboardingStatus(ctx, wsID)
-		case "generateModulePreview":
-			return h.resolveGenerateModulePreview(ctx, req.Variables)
-		case "installModuleFromManifest":
-			return h.resolveInstallModuleFromManifest(ctx, wsID, wsSchema, req.Variables)
+		case "moduleDefinitions", "industryTemplates", "onboardingStatus":
+			// Read operations — no role check
+			switch op {
+			case "moduleDefinitions":
+				return h.resolveModuleDefinitions(ctx)
+			case "industryTemplates":
+				return h.resolveIndustryTemplates(ctx)
+			case "onboardingStatus":
+				return h.resolveOnboardingStatus(ctx, wsID)
+			}
+		case "uninstallModule", "installTemplate", "generateModulePreview", "installModuleFromManifest":
+			if err := requireAdmin(ctx); err != nil {
+				return nil, err
+			}
+			switch op {
+			case "uninstallModule":
+				return h.resolveUninstallModule(ctx, wsID, wsSchema, req.Variables)
+			case "installTemplate":
+				return h.resolveInstallTemplate(ctx, wsID, wsSchema, req.Variables)
+			case "generateModulePreview":
+				return h.resolveGenerateModulePreview(ctx, req.Variables)
+			case "installModuleFromManifest":
+				return h.resolveInstallModuleFromManifest(ctx, wsID, wsSchema, req.Variables)
+			}
 		}
 	}
 
 	// Setting operations
 	if h.settingService != nil {
 		switch op {
-		case "settingDefinitions":
-			return h.resolveSettingDefinitions(ctx, wsID, req.Variables)
-		case "settingValues":
-			return h.resolveSettingValues(ctx, wsID)
-		case "settingValue":
-			return h.resolveSettingValue(ctx, wsID, req.Variables)
-		case "updateSettingValue":
-			return h.resolveUpdateSettingValue(ctx, wsID, req.Variables)
-		case "bulkUpdateSettingValues":
-			return h.resolveBulkUpdateSettingValues(ctx, wsID, req.Variables)
-		case "createSettingDefinition":
-			return h.resolveCreateSettingDefinition(ctx, wsID, req.Variables)
-		case "deleteSettingDefinition":
-			return h.resolveDeleteSettingDefinition(ctx, wsID, req.Variables)
+		case "settingDefinitions", "settingValues", "settingValue":
+			// Read operations — no role check
+			switch op {
+			case "settingDefinitions":
+				return h.resolveSettingDefinitions(ctx, wsID, req.Variables)
+			case "settingValues":
+				return h.resolveSettingValues(ctx, wsID)
+			case "settingValue":
+				return h.resolveSettingValue(ctx, wsID, req.Variables)
+			}
+		case "updateSettingValue", "bulkUpdateSettingValues", "createSettingDefinition", "deleteSettingDefinition":
+			if err := requireAdmin(ctx); err != nil {
+				return nil, err
+			}
+			switch op {
+			case "updateSettingValue":
+				return h.resolveUpdateSettingValue(ctx, wsID, req.Variables)
+			case "bulkUpdateSettingValues":
+				return h.resolveBulkUpdateSettingValues(ctx, wsID, req.Variables)
+			case "createSettingDefinition":
+				return h.resolveCreateSettingDefinition(ctx, wsID, req.Variables)
+			case "deleteSettingDefinition":
+				return h.resolveDeleteSettingDefinition(ctx, wsID, req.Variables)
+			}
 		}
 	}
 
@@ -196,13 +241,25 @@ func (h *MetadataHandler) execute(ctx context.Context, req *Request) (interface{
 		return h.resolveGetObject(ctx, req.Variables)
 
 	case "createOneObject":
+		if err := requireAdmin(ctx); err != nil {
+			return nil, err
+		}
 		return h.resolveCreateObject(ctx, wsID, wsSchema, req.Variables)
 	case "updateOneObject":
+		if err := requireAdmin(ctx); err != nil {
+			return nil, err
+		}
 		return h.resolveUpdateObject(ctx, req.Variables)
 	case "deleteOneObject":
+		if err := requireAdmin(ctx); err != nil {
+			return nil, err
+		}
 		return h.resolveDeleteObject(ctx, wsSchema, req.Variables)
 
 	case "createOneField":
+		if err := requireAdmin(ctx); err != nil {
+			return nil, err
+		}
 		return h.resolveCreateField(ctx, wsID, wsSchema, req.Variables)
 
 	// View CRUD
@@ -218,11 +275,20 @@ func (h *MetadataHandler) execute(ctx context.Context, req *Request) (interface{
 		return h.resolveDeleteView(ctx, req.Variables)
 
 	case "installModule":
+		if err := requireAdmin(ctx); err != nil {
+			return nil, err
+		}
 		return h.resolveInstallModule(ctx, wsID, wsSchema, req.Variables)
 
 	case "deactivateModule":
+		if err := requireAdmin(ctx); err != nil {
+			return nil, err
+		}
 		return h.resolveDeactivateModule(ctx, wsID, req.Variables)
 	case "reactivateModule":
+		if err := requireAdmin(ctx); err != nil {
+			return nil, err
+		}
 		return h.resolveReactivateModule(ctx, wsID, req.Variables)
 	case "availableModules":
 		return h.resolveAvailableModules(ctx, wsID)
