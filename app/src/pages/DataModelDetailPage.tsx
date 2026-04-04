@@ -8,8 +8,18 @@ import FieldTypePicker from '../components/FieldTypePicker'
 import RelationEditor from '../components/RelationEditor'
 import { useLocale } from '../hooks/useLocale'
 
+interface FieldPerm {
+  field: string
+  role: string
+  canRead: boolean
+  canUpdate: boolean
+}
+
+// Cache field permissions per object to avoid refetching when switching fields
+const fieldPermCache: Record<string, FieldPerm[]> = {}
+
 function FieldPermissions({ objectName, fieldName }: { objectName: string; fieldName: string }) {
-  const [perms, setPerms] = useState<{ field: string; role: string; canRead: boolean; canUpdate: boolean }[]>([])
+  const [perms, setPerms] = useState<FieldPerm[]>([])
   const [saving, setSaving] = useState<string | null>(null)
   const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:9090'
   const roles = ['editor', 'member', 'viewer']
@@ -30,9 +40,15 @@ function FieldPermissions({ objectName, fieldName }: { objectName: string; field
   }, [API_URL])
 
   useEffect(() => {
+    // Use cache if available for this object
+    if (fieldPermCache[objectName]) {
+      setPerms(fieldPermCache[objectName].filter(p => p.field === fieldName))
+      return
+    }
     metaFetch('{ fieldPermissions }', { object: objectName }).then(res => {
-      const all = (res?.data?.fieldPermissions || []).filter((p: any) => p.field === fieldName)
-      setPerms(all)
+      const all: FieldPerm[] = res?.data?.fieldPermissions || []
+      fieldPermCache[objectName] = all
+      setPerms(all.filter(p => p.field === fieldName))
     })
   }, [objectName, fieldName, metaFetch])
 
@@ -52,6 +68,7 @@ function FieldPermissions({ objectName, fieldName }: { objectName: string; field
     if (type === 'canRead') vars.canUpdate = getPermValue(role, 'canUpdate')
     else vars.canRead = getPermValue(role, 'canRead')
     await metaFetch('mutation { updateFieldPermission }', vars)
+    delete fieldPermCache[objectName] // Invalidate cache
     setPerms(prev => {
       const existing = prev.find(p => p.role === role)
       if (existing) {

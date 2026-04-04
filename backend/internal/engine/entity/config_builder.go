@@ -3,6 +3,7 @@ package entity
 import (
 	"context"
 	"fmt"
+	"log"
 	"sync"
 
 	"bpms/internal/core/repository"
@@ -105,20 +106,24 @@ func (cb *ConfigBuilder) buildFromDB(ctx context.Context, workspaceID uuid.UUID,
 		return nil, fmt.Errorf("iterate fields: %w", err)
 	}
 
-	// Load field-level permissions
-	permRows, err := cb.pool.Query(ctx, `
+	// Load field-level permissions (non-fatal — empty perms means all allowed)
+	permRows, permErr := cb.pool.Query(ctx, `
 		SELECT fm.name, fp.role, fp.can_read, fp.can_update
 		FROM metadata.field_permission fp
 		JOIN metadata.field_metadata fm ON fp.field_metadata_id = fm.id
 		WHERE fp.workspace_id = $1 AND fm.object_metadata_id = $2
 	`, workspaceID, objectMetadataID)
-	if err == nil {
+	if permErr != nil {
+		log.Printf("Warning: could not load field permissions for %s: %v", objectName, permErr)
+	} else {
 		defer permRows.Close()
-		config.FieldPerms = make(map[string]map[string]repository.FieldPermission)
 		for permRows.Next() {
 			var fieldName, role string
 			var canRead, canUpdate bool
 			if permRows.Scan(&fieldName, &role, &canRead, &canUpdate) == nil {
+				if config.FieldPerms == nil {
+					config.FieldPerms = make(map[string]map[string]repository.FieldPermission)
+				}
 				if config.FieldPerms[role] == nil {
 					config.FieldPerms[role] = make(map[string]repository.FieldPermission)
 				}

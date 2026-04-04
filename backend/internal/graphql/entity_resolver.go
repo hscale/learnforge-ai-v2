@@ -113,7 +113,8 @@ func (r *EntityResolver) ResolveUpdate(ctx context.Context, objectName string, v
 	}
 
 	data, _ := vars["data"].(map[string]interface{})
-	rec, err := r.engine.Update(ctx, schema, wsID, objectName, id, data)
+	role := auth.RoleFromCtx(ctx)
+	rec, err := r.engine.UpdateWithRole(ctx, schema, wsID, objectName, role, id, data)
 	if err != nil {
 		return nil, err
 	}

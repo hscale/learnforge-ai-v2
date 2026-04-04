@@ -69,11 +69,7 @@ func (e *Engine) FindMany(
 	first *int,
 	after *string,
 ) (*models.Connection[map[string]interface{}], error) {
-	config, err := e.getConfig(ctx, workspaceID, objectName)
-	if err != nil {
-		return nil, err
-	}
-	return e.repo.FindMany(ctx, schema, *config, filter, orderBy, first, after)
+	return e.FindManyWithRole(ctx, schema, workspaceID, objectName, "", filter, orderBy, first, after)
 }
 
 // FindManyWithRole queries records filtered by field-level role permissions.
@@ -104,11 +100,7 @@ func (e *Engine) FindOne(
 	objectName string,
 	filter map[string]interface{},
 ) (map[string]interface{}, error) {
-	config, err := e.getConfig(ctx, workspaceID, objectName)
-	if err != nil {
-		return nil, err
-	}
-	return e.repo.FindOne(ctx, schema, *config, filter)
+	return e.FindOneWithRole(ctx, schema, workspaceID, objectName, "", filter)
 }
 
 // FindOneWithRole returns a single record filtered by field-level role permissions.
@@ -152,6 +144,20 @@ func (e *Engine) applyFieldPerms(config *repository.ObjectConfig, role string) *
 	}
 }
 
+// filterWritableFields removes fields the role cannot update from data.
+func (e *Engine) filterWritableFields(config *repository.ObjectConfig, role string, data map[string]interface{}) map[string]interface{} {
+	if len(config.FieldPerms) == 0 || role == "owner" || role == "admin" || role == "" {
+		return data
+	}
+	filtered := make(map[string]interface{}, len(data))
+	for field, val := range data {
+		if config.CanUpdateField(role, field) {
+			filtered[field] = val
+		}
+	}
+	return filtered
+}
+
 // Create inserts a new record and emits an EntityCreated event.
 func (e *Engine) Create(
 	ctx context.Context,
@@ -185,6 +191,7 @@ func (e *Engine) Create(
 }
 
 // Update modifies a record and emits an EntityUpdated event.
+// Use UpdateWithRole for field-level permission enforcement.
 func (e *Engine) Update(
 	ctx context.Context,
 	schema string,
@@ -193,12 +200,30 @@ func (e *Engine) Update(
 	id uuid.UUID,
 	data map[string]interface{},
 ) (map[string]interface{}, error) {
+	return e.UpdateWithRole(ctx, schema, workspaceID, objectName, "", id, data)
+}
+
+// UpdateWithRole modifies a record after filtering out fields the role cannot edit.
+func (e *Engine) UpdateWithRole(
+	ctx context.Context,
+	schema string,
+	workspaceID uuid.UUID,
+	objectName string,
+	role string,
+	id uuid.UUID,
+	data map[string]interface{},
+) (map[string]interface{}, error) {
 	config, err := e.getConfig(ctx, workspaceID, objectName)
 	if err != nil {
 		return nil, err
 	}
 
-	record, err := e.repo.UpdateOne(ctx, schema, *config, id, data)
+	filteredData := e.filterWritableFields(config, role, data)
+	if len(filteredData) == 0 {
+		return nil, fmt.Errorf("no writable fields for role '%s'", role)
+	}
+
+	record, err := e.repo.UpdateOne(ctx, schema, *config, id, filteredData)
 	if err != nil {
 		return nil, err
 	}

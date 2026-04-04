@@ -37,6 +37,9 @@ type ObjectConfig struct {
 	FieldPerms map[string]map[string]FieldPermission
 }
 
+// systemColumns are always included regardless of field permissions.
+var systemColumns = map[string]bool{"id": true, "position": true, "created_at": true, "updated_at": true, "deleted_at": true}
+
 // ColumnsForRole returns columns the role can read. If no permissions configured, returns all.
 func (c *ObjectConfig) ColumnsForRole(role string) []string {
 	if len(c.FieldPerms) == 0 || role == "owner" || role == "admin" || role == "" {
@@ -46,11 +49,9 @@ func (c *ObjectConfig) ColumnsForRole(role string) []string {
 	if !ok {
 		return c.AllColumns
 	}
-	// Always include system columns
-	systemCols := map[string]bool{"id": true, "position": true, "created_at": true, "updated_at": true, "deleted_at": true}
 	var cols []string
 	for _, f := range c.Fields {
-		if systemCols[f.Column] {
+		if systemColumns[f.Column] {
 			cols = append(cols, f.Column)
 			continue
 		}
