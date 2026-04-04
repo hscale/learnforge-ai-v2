@@ -324,9 +324,9 @@ export default function Layout({ children }: { children: ReactNode }) {
       .catch(() => {})
   }, [location.pathname])
 
-  // Build navigation tree from items (filter out system items pinned to sidebar bottom)
-  const PINNED_ROUTES = new Set(['/workflows', '/settings'])
-  const navTree = useMemo(() => buildNavTree(navItems.filter(i => !i.route || !PINNED_ROUTES.has(i.route))), [navItems])
+  // Build navigation tree from items (filter out system/pinned items)
+  const HIDDEN_ROUTES = new Set(['/workflows', '/settings', '/settings/data-model', '/dashboard', '/tasks'])
+  const navTree = useMemo(() => buildNavTree(navItems.filter(i => !i.route || !HIDDEN_ROUTES.has(i.route))), [navItems])
 
   // Build module groups from objects (fallback for modules without nav items)
   const moduleGroups = useMemo(() => {
