@@ -1,0 +1,120 @@
+{
+  "name": "tasks",
+  "version": "1.0.0",
+  "description": "Task management module — personal and team tasks, checklists, comments, linked to any record",
+  "icon": "IconChecklist",
+  "objects": [
+    {
+      "nameSingular": "task",
+      "namePlural": "tasks",
+      "labelSingular": "Task",
+      "labelPlural": "Tasks",
+      "description": "A work item that can be assigned, tracked, and linked to any record",
+      "icon": "IconCheckbox",
+      "isSearchable": true,
+      "fields": [
+        {"name": "title", "label": "Title", "type": "TEXT", "isNullable": false, "isUnique": false, "isSystem": false},
+        {"name": "body", "label": "Description", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "status", "label": "Status", "type": "SELECT", "isNullable": false, "isUnique": false, "isSystem": false, "options": {"values": ["TODO", "IN_PROGRESS", "DONE", "CANCELLED"]}},
+        {"name": "priority", "label": "Priority", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["URGENT", "HIGH", "MEDIUM", "LOW"]}},
+        {"name": "dueDate", "label": "Due Date", "type": "DATE_TIME", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "assigneeId", "label": "Assignee", "type": "UUID", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "completedAt", "label": "Completed At", "type": "DATE_TIME", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "taskListId", "label": "Task List", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "linkedRecordId", "label": "Linked Record", "type": "UUID", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "linkedObjectName", "label": "Linked Object", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "tags", "label": "Tags", "type": "MULTI_SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["BUG", "FEATURE", "FOLLOWUP", "REVIEW", "MEETING"]}}
+      ]
+    },
+    {
+      "nameSingular": "taskList",
+      "namePlural": "taskLists",
+      "labelSingular": "Task List",
+      "labelPlural": "Task Lists",
+      "description": "A board or list to group tasks — like Kanban columns or project boards",
+      "icon": "IconLayoutBoard",
+      "isSearchable": true,
+      "fields": [
+        {"name": "name", "label": "Name", "type": "TEXT", "isNullable": false, "isUnique": false, "isSystem": false},
+        {"name": "description", "label": "Description", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "color", "label": "Color", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "isDefault", "label": "Default List", "type": "BOOLEAN", "isNullable": false, "isUnique": false, "isSystem": false}
+      ]
+    },
+    {
+      "nameSingular": "taskComment",
+      "namePlural": "taskComments",
+      "labelSingular": "Task Comment",
+      "labelPlural": "Task Comments",
+      "description": "A comment on a task",
+      "icon": "IconMessage",
+      "isSearchable": false,
+      "fields": [
+        {"name": "body", "label": "Comment", "type": "TEXT", "isNullable": false, "isUnique": false, "isSystem": false},
+        {"name": "taskId", "label": "Task", "type": "RELATION", "isNullable": false, "isUnique": false, "isSystem": false},
+        {"name": "authorId", "label": "Author", "type": "UUID", "isNullable": true, "isUnique": false, "isSystem": false}
+      ]
+    }
+  ],
+  "relations": [
+    {"type": "MANY_TO_ONE", "sourceObject": "task", "sourceField": "taskListId", "targetObject": "taskList"},
+    {"type": "MANY_TO_ONE", "sourceObject": "taskComment", "sourceField": "taskId", "targetObject": "task"}
+  ],
+  "triggers": [
+    {
+      "type": "tasks.taskCreated",
+      "label": "Task Created",
+      "description": "Fires when a new task is created",
+      "icon": "M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11",
+      "category": "trigger",
+      "color": "green",
+      "colorHex": "#22c55e",
+      "configSchema": {"properties": {"status": {"type": "string"}}}
+    },
+    {
+      "type": "tasks.taskCompleted",
+      "label": "Task Completed",
+      "description": "Fires when a task status changes to DONE",
+      "icon": "M22 11.08V12a10 10 0 1 1-5.93-9.14M22 4L12 14.01l-3-3",
+      "category": "trigger",
+      "color": "teal",
+      "colorHex": "#14b8a6",
+      "configSchema": {}
+    }
+  ],
+  "actions": [
+    {
+      "type": "tasks.createTask",
+      "label": "Create Task",
+      "description": "Creates a new task with specified details",
+      "icon": "M12 5v14M5 12h14",
+      "category": "action",
+      "color": "blue",
+      "colorHex": "#3b82f6",
+      "configSchema": {"properties": {"title": {"type": "string"}, "assigneeId": {"type": "string"}, "priority": {"type": "string"}, "dueDate": {"type": "string"}}}
+    }
+  ],
+  "navigation": [
+    {"key": "tasks", "label": "core.module_tasks", "icon": "M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11", "route": "", "parent": "", "order": 50, "role": "member"},
+    {"key": "tasks.tasks", "label": "core.tasks", "icon": "M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11", "route": "/objects/tasks", "parent": "tasks", "order": 1, "role": "member"},
+    {"key": "tasks.taskLists", "label": "core.task_lists", "icon": "M3 3h7l2 2h9v15H3V3z", "route": "/objects/taskLists", "parent": "tasks", "order": 2, "role": "member"}
+  ],
+  "translations": {
+    "en": {
+      "object.task": "Task",
+      "object.tasks": "Tasks",
+      "object.taskList": "Task List",
+      "object.taskLists": "Task Lists",
+      "object.taskComment": "Task Comment",
+      "object.taskComments": "Task Comments"
+    },
+    "vi": {
+      "object.task": "Công việc",
+      "object.tasks": "Công việc",
+      "object.taskList": "Danh sách công việc",
+      "object.taskLists": "Danh sách công việc",
+      "object.taskComment": "Bình luận",
+      "object.taskComments": "Bình luận"
+    }
+  }
+}
