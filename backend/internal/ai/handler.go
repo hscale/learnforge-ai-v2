@@ -72,14 +72,15 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			title = title[:100]
 		}
 		session = h.service.sessionStore.Create(ctx, wsID, userID, title)
-		// Load metadata snapshot for new sessions
-		if loader := h.service.metadataLoader; loader != nil {
-			snapshot, err := loader(ctx, wsID)
-			if err != nil {
-				log.Printf("ai: failed to load metadata snapshot: %v", err)
-			} else {
-				session.MetadataSnapshot = snapshot
-			}
+	}
+
+	// Always refresh metadata snapshot so the AI sees the latest installed modules/objects
+	if loader := h.service.metadataLoader; loader != nil {
+		snapshot, err := loader(ctx, wsID)
+		if err != nil {
+			log.Printf("ai: failed to load metadata snapshot: %v", err)
+		} else {
+			session.MetadataSnapshot = snapshot
 		}
 	}
 

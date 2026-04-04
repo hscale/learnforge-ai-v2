@@ -356,6 +356,27 @@ func GetCurrentTimeDefinition() map[string]any {
 	}
 }
 
+func NavigateUIDefinition() map[string]any {
+	return map[string]any{
+		"name":        "navigate_ui",
+		"description": "Navigate the user to a page in the application. Use when the user asks to go to, open, show, or navigate to a page. You determine the correct route from the data model and available pages.",
+		"input_schema": map[string]any{
+			"type": "object",
+			"properties": map[string]any{
+				"route": map[string]any{
+					"type":        "string",
+					"description": "The frontend route path to navigate to. Use: /dashboard, /crm, /workflows, /tasks, /objects/{namePlural} for any object, /settings, /settings/data-model, /settings/modules, /settings/members, /settings/roles, /settings/languages, /settings/translations, /settings/navigation, /settings/apis, /settings/audit-log, /settings/appearance, /settings/profile, /settings/general, /settings/workspaces",
+				},
+				"label": map[string]any{
+					"type":        "string",
+					"description": "Human-readable label for the page, shown in the confirmation message",
+				},
+			},
+			"required": []string{"route", "label"},
+		},
+	}
+}
+
 func AnalyzeProcessesDefinition() map[string]any {
 	return map[string]any{
 		"name":        "analyze_processes",

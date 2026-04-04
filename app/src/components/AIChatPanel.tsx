@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useAIChat } from '../hooks/useAIChat'
 import { useLocale } from '../hooks/useLocale'
 import AIChatMessage from './AIChatMessage'
@@ -11,8 +12,11 @@ interface Props {
 
 export default function AIChatPanel({ isOpen, onClose }: Props) {
   const { t } = useLocale()
+  const navigate = useNavigate()
   const { messages, isLoading, sendMessage, clearSession, markRead,
-    conversations, loadConversation, refreshConversations } = useAIChat()
+    conversations, loadConversation, refreshConversations } = useAIChat({
+    onNavigate: (route: string) => navigate(route),
+  })
   const [input, setInput] = useState('')
   const [showHistory, setShowHistory] = useState(false)
   const messagesEndRef = useRef<HTMLDivElement>(null)

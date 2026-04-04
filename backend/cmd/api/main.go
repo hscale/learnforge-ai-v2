@@ -147,6 +147,7 @@ func main() {
 		toolRegistry.Register("ai_get_system_status", aipkg.NewGetSystemStatusExecutor(pool), aipkg.GetSystemStatusDefinition())
 		toolRegistry.Register("ai_bulk_update", aipkg.NewBulkUpdateExecutor(pool), aipkg.BulkUpdateDefinition())
 		toolRegistry.Register("ai_aggregate_query", aipkg.NewAggregateQueryExecutor(pool), aipkg.AggregateQueryDefinition())
+		toolRegistry.Register("navigate_ui", aipkg.NewNavigateUIExecutor(), aipkg.NavigateUIDefinition())
 		moduleCreator = aipkg.NewCreateModuleExecutor(cfg.AI, defStore, registry)
 		toolRegistry.Register("ai_create_module", moduleCreator, aipkg.CreateModuleDefinition())
 
