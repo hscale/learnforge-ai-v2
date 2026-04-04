@@ -175,6 +175,7 @@ export default function Layout({ children }: { children: ReactNode }) {
   // Workspace switcher state
   const [workspaces, setWorkspaces] = useState<UserWorkspace[]>([])
   const [currentWs, setCurrentWs] = useState<string>('')
+  const [wsLogo, setWsLogo] = useState<string>('')
   const [wsDropdownOpen, setWsDropdownOpen] = useState(false)
 
   useEffect(() => {
@@ -202,11 +203,12 @@ export default function Layout({ children }: { children: ReactNode }) {
     fetch(`${API_URL}/graphql`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ query: '{ currentWorkspace { id displayName } }' }),
+      body: JSON.stringify({ query: '{ currentWorkspace { id displayName logo } }' }),
     })
       .then(r => r.json())
       .then(d => {
         setCurrentWs(d?.data?.currentWorkspace?.displayName || '')
+        setWsLogo(d?.data?.currentWorkspace?.logo || '')
       })
       .catch(() => {})
   }, [])
@@ -388,17 +390,21 @@ export default function Layout({ children }: { children: ReactNode }) {
           onClick={() => { navigate('/dashboard'); closeMobileMenu() }}
           style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px', width: '100%' }}
         >
-          <svg width="24" height="24" viewBox="0 0 64 64" style={{ flexShrink: 0 }}>
-            <circle cx="32" cy="32" r="30" fill="#132f5e"/>
-            <rect x="12" y="24" width="12" height="12" rx="2" fill="#ffffff"/>
-            <rect x="28" y="14" width="12" height="12" rx="2" fill="#7bc03b"/>
-            <rect x="28" y="34" width="12" height="12" rx="2" fill="#ffffff" opacity="0.6"/>
-            <rect x="44" y="24" width="12" height="12" rx="2" fill="#7bc03b"/>
-            <line x1="24" y1="30" x2="28" y2="20" stroke="#ffffff" strokeWidth="1.5" strokeLinecap="round"/>
-            <line x1="24" y1="30" x2="28" y2="40" stroke="#ffffff" strokeWidth="1.5" strokeLinecap="round" opacity="0.6"/>
-            <line x1="40" y1="20" x2="44" y2="30" stroke="#7bc03b" strokeWidth="1.5" strokeLinecap="round"/>
-            <line x1="40" y1="40" x2="44" y2="30" stroke="#7bc03b" strokeWidth="1.5" strokeLinecap="round" opacity="0.6"/>
-          </svg>
+          {wsLogo ? (
+            <img src={wsLogo} alt="" style={{ width: 24, height: 24, borderRadius: 4, objectFit: 'contain', flexShrink: 0 }} />
+          ) : (
+            <svg width="24" height="24" viewBox="0 0 64 64" style={{ flexShrink: 0 }}>
+              <circle cx="32" cy="32" r="30" fill="#132f5e"/>
+              <rect x="12" y="24" width="12" height="12" rx="2" fill="#ffffff"/>
+              <rect x="28" y="14" width="12" height="12" rx="2" fill="#7bc03b"/>
+              <rect x="28" y="34" width="12" height="12" rx="2" fill="#ffffff" opacity="0.6"/>
+              <rect x="44" y="24" width="12" height="12" rx="2" fill="#7bc03b"/>
+              <line x1="24" y1="30" x2="28" y2="20" stroke="#ffffff" strokeWidth="1.5" strokeLinecap="round"/>
+              <line x1="24" y1="30" x2="28" y2="40" stroke="#ffffff" strokeWidth="1.5" strokeLinecap="round" opacity="0.6"/>
+              <line x1="40" y1="20" x2="44" y2="30" stroke="#7bc03b" strokeWidth="1.5" strokeLinecap="round"/>
+              <line x1="40" y1="40" x2="44" y2="30" stroke="#7bc03b" strokeWidth="1.5" strokeLinecap="round" opacity="0.6"/>
+            </svg>
+          )}
           <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1 }}>
             {currentWs || <>ISO <span style={{ color: '#7bc03b' }}>BPMS</span></>}
           </span>

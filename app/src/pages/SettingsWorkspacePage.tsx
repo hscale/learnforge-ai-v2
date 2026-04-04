@@ -160,12 +160,47 @@ export default function SettingsWorkspacePage() {
 
         <div className="settings-field">
           <label>{t('logo_url')}</label>
-          <input
-            value={logo}
-            onChange={e => setLogo(e.target.value)}
-            disabled={!canEdit}
-            placeholder="https://..."
-          />
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            {logo && (
+              <img
+                src={logo}
+                alt="Logo"
+                style={{ width: 40, height: 40, borderRadius: 6, objectFit: 'contain', border: '1px solid var(--border)', background: 'var(--bg-input)' }}
+                onError={e => { (e.target as HTMLImageElement).style.display = 'none' }}
+              />
+            )}
+            <input
+              style={{ flex: 1 }}
+              value={logo}
+              onChange={e => setLogo(e.target.value)}
+              disabled={!canEdit}
+              placeholder="https://... or upload below"
+            />
+          </div>
+          {canEdit && (
+            <div style={{ marginTop: 6 }}>
+              <label className="btn btn-ghost btn-sm" style={{ cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12 }}>
+                {t('upload_logo') || 'Upload image'}
+                <input
+                  type="file"
+                  accept="image/*"
+                  style={{ display: 'none' }}
+                  onChange={e => {
+                    const file = e.target.files?.[0]
+                    if (!file || file.size > 500_000) { alert('Max 500KB'); return }
+                    const reader = new FileReader()
+                    reader.onload = () => setLogo(reader.result as string)
+                    reader.readAsDataURL(file)
+                  }}
+                />
+              </label>
+              {logo && (
+                <button className="btn btn-ghost btn-sm" style={{ fontSize: 12, color: 'var(--danger)', marginLeft: 8 }} onClick={() => setLogo('')}>
+                  {t('remove') || 'Remove'}
+                </button>
+              )}
+            </div>
+          )}
         </div>
 
         <div className="settings-field">
