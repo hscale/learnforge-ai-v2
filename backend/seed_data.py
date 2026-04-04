@@ -1,5 +1,12 @@
 #!/usr/bin/env python3
-"""Seed realistic mock data for BPMS CRM module via GraphQL API."""
+"""Seed realistic mock data for BPMS — Vietnam market 2026.
+
+Theme: VietTech Solutions, a mid-size Vietnamese tech company in HCMC
+building AI-powered B2B SaaS products for Vietnamese + ASEAN clients.
+
+Target: ~400 records across all modules.
+Currency: VND (Vietnamese Dong).
+"""
 
 import json
 import urllib.request
@@ -30,13 +37,11 @@ def gql(query, variables=None, token=None):
         return None
 
 def login():
-    # Step 1: get login token
     d = gql('mutation($email:String!,$password:String!){getLoginTokenFromCredentials(email:$email,password:$password){loginToken{token}}}',
             {"email": EMAIL, "password": PASSWORD})
     if not d:
         sys.exit("Login failed at step 1")
     lt = d["getLoginTokenFromCredentials"]["loginToken"]["token"]
-    # Step 2: exchange for access token
     d = gql('mutation($loginToken:String!){getAccessTokensFromLoginToken(loginToken:$loginToken){tokens{accessToken{token} refreshToken{token}}}}',
             {"loginToken": lt})
     if not d:
@@ -48,10 +53,8 @@ def create(token, singular, data):
     mutation = f'mutation($data: {cap}CreateInput!) {{ create{cap}(data: $data) {{ id }} }}'
     result = gql(mutation, {"data": data}, token)
     if result:
-        # Response is the record directly: {"id": "...", ...}
         if "id" in result:
             return result["id"]
-        # Or wrapped: {"createCompany": {"id": "..."}}
         key = f"create{cap}"
         if key in result:
             return result[key]["id"]
@@ -73,7 +76,6 @@ def meta_gql(query, variables=None, token=None):
         return None
 
 def check_module_installed(token, module_name):
-    """Check if a module is installed by querying for one of its objects."""
     d = meta_gql('{ objects { edges { node { id moduleName } } } }', token=token)
     if d and "objects" in d:
         for edge in d["objects"].get("edges", []):
@@ -82,7 +84,6 @@ def check_module_installed(token, module_name):
     return False
 
 def get_member_id(token):
-    """Get the first member ID for audit field seeding."""
     d = gql('{ member { edges { node { id } } } }', token=token)
     if d and "member" in d:
         edges = d["member"].get("edges", [])
@@ -90,116 +91,153 @@ def get_member_id(token):
             return edges[0]["node"]["id"]
     return None
 
-# ── Data ────────────────────────────────────────────────────────
+# ── CRM Data ──────────────────────────────────────────────────
 
 COMPANIES = [
-    {"name": "Acme Corp", "domainName": "acme.com", "addressCity": "San Francisco", "addressCountry": "USA", "addressStreet1": "100 Market St", "addressState": "CA", "addressPostcode": "94105", "employees": 250, "annualRecurringRevenue": 12000000, "idealCustomerProfile": True},
-    {"name": "TechVision AI", "domainName": "techvision.ai", "addressCity": "New York", "addressCountry": "USA", "addressStreet1": "350 5th Ave", "addressState": "NY", "addressPostcode": "10118", "employees": 85, "annualRecurringRevenue": 4500000, "idealCustomerProfile": True},
-    {"name": "CloudStack Inc", "domainName": "cloudstack.io", "addressCity": "Austin", "addressCountry": "USA", "addressStreet1": "200 Congress Ave", "addressState": "TX", "addressPostcode": "73301", "employees": 120, "annualRecurringRevenue": 8200000, "idealCustomerProfile": True},
-    {"name": "DataFlow Systems", "domainName": "dataflow.dev", "addressCity": "Seattle", "addressCountry": "USA", "addressStreet1": "400 Pine St", "addressState": "WA", "addressPostcode": "98101", "employees": 65, "annualRecurringRevenue": 3100000, "idealCustomerProfile": False},
-    {"name": "GreenLeaf Energy", "domainName": "greenleaf.energy", "addressCity": "Denver", "addressCountry": "USA", "addressStreet1": "1600 Broadway", "addressState": "CO", "addressPostcode": "80202", "employees": 180, "annualRecurringRevenue": 15000000, "idealCustomerProfile": True},
-    {"name": "Nexus Financial", "domainName": "nexusfinancial.com", "addressCity": "Chicago", "addressCountry": "USA", "addressStreet1": "233 S Wacker Dr", "addressState": "IL", "addressPostcode": "60606", "employees": 420, "annualRecurringRevenue": 28000000, "idealCustomerProfile": True},
-    {"name": "PixelForge Studio", "domainName": "pixelforge.co", "addressCity": "Los Angeles", "addressCountry": "USA", "addressStreet1": "6060 Center Dr", "addressState": "CA", "addressPostcode": "90045", "employees": 35, "annualRecurringRevenue": 1800000, "idealCustomerProfile": False},
-    {"name": "Orbital Dynamics", "domainName": "orbital.space", "addressCity": "Houston", "addressCountry": "USA", "addressStreet1": "2101 NASA Pkwy", "addressState": "TX", "addressPostcode": "77058", "employees": 310, "annualRecurringRevenue": 42000000, "idealCustomerProfile": True},
-    {"name": "SwiftLogistics", "domainName": "swiftlogistics.com", "addressCity": "Atlanta", "addressCountry": "USA", "addressStreet1": "191 Peachtree St", "addressState": "GA", "addressPostcode": "30303", "employees": 200, "annualRecurringRevenue": 9500000, "idealCustomerProfile": False},
-    {"name": "MediCore Health", "domainName": "medicore.health", "addressCity": "Boston", "addressCountry": "USA", "addressStreet1": "75 Francis St", "addressState": "MA", "addressPostcode": "02115", "employees": 150, "annualRecurringRevenue": 11000000, "idealCustomerProfile": True},
-    {"name": "Quantum Bytes", "domainName": "quantumbytes.dev", "addressCity": "Portland", "addressCountry": "USA", "addressStreet1": "1120 NW Couch St", "addressState": "OR", "addressPostcode": "97209", "employees": 28, "annualRecurringRevenue": 950000, "idealCustomerProfile": False},
-    {"name": "Saigon Digital", "domainName": "saigondigital.vn", "addressCity": "Ho Chi Minh City", "addressCountry": "Vietnam", "addressStreet1": "123 Nguyen Hue Blvd", "addressState": "HCMC", "addressPostcode": "70000", "employees": 75, "annualRecurringRevenue": 2200000, "idealCustomerProfile": True},
+    {"name": "FPT Software", "domainName": "fpt-software.com", "addressCity": "Ha Noi", "addressCountry": "Vietnam", "addressStreet1": "17 Duy Tan, Cau Giay", "addressState": "Ha Noi", "addressPostcode": "100000", "employees": 28000, "annualRecurringRevenue": 500000000000, "idealCustomerProfile": True},
+    {"name": "VNG Corporation", "domainName": "vng.com.vn", "addressCity": "Ho Chi Minh City", "addressCountry": "Vietnam", "addressStreet1": "182 Le Dai Hanh, Q.11", "addressState": "HCMC", "addressPostcode": "70000", "employees": 3500, "annualRecurringRevenue": 200000000000, "idealCustomerProfile": True},
+    {"name": "Viettel Digital", "domainName": "viettel.com.vn", "addressCity": "Ha Noi", "addressCountry": "Vietnam", "addressStreet1": "1 Giang Van Minh, Ba Dinh", "addressState": "Ha Noi", "addressPostcode": "100000", "employees": 5000, "annualRecurringRevenue": 800000000000, "idealCustomerProfile": True},
+    {"name": "MoMo", "domainName": "momo.vn", "addressCity": "Ho Chi Minh City", "addressCountry": "Vietnam", "addressStreet1": "285 CMT8, Q.10", "addressState": "HCMC", "addressPostcode": "70000", "employees": 2000, "annualRecurringRevenue": 150000000000, "idealCustomerProfile": True},
+    {"name": "Tiki", "domainName": "tiki.vn", "addressCity": "Ho Chi Minh City", "addressCountry": "Vietnam", "addressStreet1": "52 Ut Tich, Tan Binh", "addressState": "HCMC", "addressPostcode": "70000", "employees": 3000, "annualRecurringRevenue": 120000000000, "idealCustomerProfile": False},
+    {"name": "VNPay", "domainName": "vnpay.vn", "addressCity": "Ha Noi", "addressCountry": "Vietnam", "addressStreet1": "22 Lang Ha, Dong Da", "addressState": "Ha Noi", "addressPostcode": "100000", "employees": 1500, "annualRecurringRevenue": 180000000000, "idealCustomerProfile": True},
+    {"name": "Sendo", "domainName": "sendo.vn", "addressCity": "Ho Chi Minh City", "addressCountry": "Vietnam", "addressStreet1": "97A Nguyen Van Troi, Phu Nhuan", "addressState": "HCMC", "addressPostcode": "70000", "employees": 800, "annualRecurringRevenue": 60000000000, "idealCustomerProfile": False},
+    {"name": "Techcombank", "domainName": "techcombank.com.vn", "addressCity": "Ha Noi", "addressCountry": "Vietnam", "addressStreet1": "191 Ba Trieu, Hai Ba Trung", "addressState": "Ha Noi", "addressPostcode": "100000", "employees": 12000, "annualRecurringRevenue": 2000000000000, "idealCustomerProfile": True},
+    {"name": "Vingroup Technology", "domainName": "vingroup.net", "addressCity": "Ha Noi", "addressCountry": "Vietnam", "addressStreet1": "7 Bang Lang 1, Vinhomes Riverside", "addressState": "Ha Noi", "addressPostcode": "100000", "employees": 8000, "annualRecurringRevenue": 1500000000000, "idealCustomerProfile": True},
+    {"name": "VNPT IT", "domainName": "vnpt-it.vn", "addressCity": "Ha Noi", "addressCountry": "Vietnam", "addressStreet1": "57 Huynh Thuc Khang, Dong Da", "addressState": "Ha Noi", "addressPostcode": "100000", "employees": 4000, "annualRecurringRevenue": 300000000000, "idealCustomerProfile": True},
+    {"name": "CMC Corporation", "domainName": "cmc.com.vn", "addressCity": "Ha Noi", "addressCountry": "Vietnam", "addressStreet1": "11 Duy Tan, Cau Giay", "addressState": "Ha Noi", "addressPostcode": "100000", "employees": 3800, "annualRecurringRevenue": 250000000000, "idealCustomerProfile": False},
+    {"name": "NashTech", "domainName": "nashtechglobal.com", "addressCity": "Ho Chi Minh City", "addressCountry": "Vietnam", "addressStreet1": "Etown Central, 11 Doan Van Bo, Q.4", "addressState": "HCMC", "addressPostcode": "70000", "employees": 2500, "annualRecurringRevenue": 100000000000, "idealCustomerProfile": True},
+    {"name": "Axon Active", "domainName": "axonactive.com", "addressCity": "Ho Chi Minh City", "addressCountry": "Vietnam", "addressStreet1": "186 Nguyen Thi Minh Khai, Q.3", "addressState": "HCMC", "addressPostcode": "70000", "employees": 600, "annualRecurringRevenue": 40000000000, "idealCustomerProfile": False},
+    {"name": "KMS Technology", "domainName": "kms-technology.com", "addressCity": "Ho Chi Minh City", "addressCountry": "Vietnam", "addressStreet1": "295 Nguyen Tat Thanh, Q.4", "addressState": "HCMC", "addressPostcode": "70000", "employees": 1800, "annualRecurringRevenue": 90000000000, "idealCustomerProfile": True},
+    {"name": "Saigon Technology", "domainName": "saigontechnology.com", "addressCity": "Ho Chi Minh City", "addressCountry": "Vietnam", "addressStreet1": "113 Nguyen Van Thu, Q.1", "addressState": "HCMC", "addressPostcode": "70000", "employees": 400, "annualRecurringRevenue": 25000000000, "idealCustomerProfile": False},
 ]
 
-# People will reference company IDs at runtime
 PEOPLE_TEMPLATE = [
-    {"nameFirstName": "Alice", "nameLastName": "Johnson", "emailsPrimaryEmail": "alice.johnson@acme.com", "phonePrimaryPhoneNumber": "+1-415-555-0101", "city": "San Francisco", "jobTitle": "VP Engineering", "linkedinUrl": "https://linkedin.com/in/alicejohnson", "avatarUrl": "https://i.pravatar.cc/150?u=alice", "companyIdx": 0},
-    {"nameFirstName": "Bob", "nameLastName": "Chen", "emailsPrimaryEmail": "bob.chen@techvision.ai", "phonePrimaryPhoneNumber": "+1-212-555-0202", "city": "New York", "jobTitle": "CTO", "linkedinUrl": "https://linkedin.com/in/bobchen", "avatarUrl": "https://i.pravatar.cc/150?u=bob", "companyIdx": 1},
-    {"nameFirstName": "Carol", "nameLastName": "Martinez", "emailsPrimaryEmail": "carol@cloudstack.io", "phonePrimaryPhoneNumber": "+1-512-555-0303", "city": "Austin", "jobTitle": "Head of Sales", "linkedinUrl": "https://linkedin.com/in/carolm", "avatarUrl": "https://i.pravatar.cc/150?u=carol", "companyIdx": 2},
-    {"nameFirstName": "David", "nameLastName": "Kim", "emailsPrimaryEmail": "david.kim@dataflow.dev", "phonePrimaryPhoneNumber": "+1-206-555-0404", "city": "Seattle", "jobTitle": "Product Manager", "avatarUrl": "https://i.pravatar.cc/150?u=david", "companyIdx": 3},
-    {"nameFirstName": "Emma", "nameLastName": "Wilson", "emailsPrimaryEmail": "emma.w@greenleaf.energy", "phonePrimaryPhoneNumber": "+1-720-555-0505", "city": "Denver", "jobTitle": "CEO", "linkedinUrl": "https://linkedin.com/in/emmawilson", "avatarUrl": "https://i.pravatar.cc/150?u=emma", "companyIdx": 4},
-    {"nameFirstName": "Frank", "nameLastName": "O'Brien", "emailsPrimaryEmail": "frank@nexusfinancial.com", "phonePrimaryPhoneNumber": "+1-312-555-0606", "city": "Chicago", "jobTitle": "CFO", "avatarUrl": "https://i.pravatar.cc/150?u=frank", "companyIdx": 5},
-    {"nameFirstName": "Grace", "nameLastName": "Lee", "emailsPrimaryEmail": "grace.lee@pixelforge.co", "phonePrimaryPhoneNumber": "+1-310-555-0707", "city": "Los Angeles", "jobTitle": "Creative Director", "linkedinUrl": "https://linkedin.com/in/gracelee", "avatarUrl": "https://i.pravatar.cc/150?u=grace", "companyIdx": 6},
-    {"nameFirstName": "Henry", "nameLastName": "Patel", "emailsPrimaryEmail": "henry.patel@orbital.space", "phonePrimaryPhoneNumber": "+1-281-555-0808", "city": "Houston", "jobTitle": "VP Business Dev", "avatarUrl": "https://i.pravatar.cc/150?u=henry", "companyIdx": 7},
-    {"nameFirstName": "Iris", "nameLastName": "Nguyen", "emailsPrimaryEmail": "iris@swiftlogistics.com", "phonePrimaryPhoneNumber": "+1-404-555-0909", "city": "Atlanta", "jobTitle": "Operations Manager", "linkedinUrl": "https://linkedin.com/in/irisnguyen", "avatarUrl": "https://i.pravatar.cc/150?u=iris", "companyIdx": 8},
-    {"nameFirstName": "James", "nameLastName": "Taylor", "emailsPrimaryEmail": "james.t@medicore.health", "phonePrimaryPhoneNumber": "+1-617-555-1010", "city": "Boston", "jobTitle": "Director of IT", "avatarUrl": "https://i.pravatar.cc/150?u=james", "companyIdx": 9},
-    {"nameFirstName": "Karen", "nameLastName": "Brown", "emailsPrimaryEmail": "karen@acme.com", "phonePrimaryPhoneNumber": "+1-415-555-1111", "city": "San Francisco", "jobTitle": "Account Executive", "avatarUrl": "https://i.pravatar.cc/150?u=karen", "companyIdx": 0},
-    {"nameFirstName": "Leo", "nameLastName": "Garcia", "emailsPrimaryEmail": "leo.garcia@cloudstack.io", "phonePrimaryPhoneNumber": "+1-512-555-1212", "city": "Austin", "jobTitle": "Solutions Architect", "linkedinUrl": "https://linkedin.com/in/leogarcia", "avatarUrl": "https://i.pravatar.cc/150?u=leo", "companyIdx": 2},
-    {"nameFirstName": "Minh", "nameLastName": "Tran", "emailsPrimaryEmail": "minh@saigondigital.vn", "phonePrimaryPhoneNumber": "+84-28-3823-1313", "city": "Ho Chi Minh City", "jobTitle": "Fullstack Developer", "linkedinUrl": "https://linkedin.com/in/minhtran", "avatarUrl": "https://i.pravatar.cc/150?u=minh", "companyIdx": 11},
-    {"nameFirstName": "Nina", "nameLastName": "Rossi", "emailsPrimaryEmail": "nina@quantumbytes.dev", "phonePrimaryPhoneNumber": "+1-503-555-1414", "city": "Portland", "jobTitle": "Backend Engineer", "avatarUrl": "https://i.pravatar.cc/150?u=nina", "companyIdx": 10},
-    {"nameFirstName": "Oscar", "nameLastName": "Dubois", "emailsPrimaryEmail": "oscar@nexusfinancial.com", "phonePrimaryPhoneNumber": "+1-312-555-1515", "city": "Chicago", "jobTitle": "Risk Analyst", "linkedinUrl": "https://linkedin.com/in/oscardubois", "avatarUrl": "https://i.pravatar.cc/150?u=oscar", "companyIdx": 5},
-    {"nameFirstName": "Priya", "nameLastName": "Sharma", "emailsPrimaryEmail": "priya@orbital.space", "phonePrimaryPhoneNumber": "+1-281-555-1616", "city": "Houston", "jobTitle": "Systems Engineer", "avatarUrl": "https://i.pravatar.cc/150?u=priya", "companyIdx": 7},
-    {"nameFirstName": "Quinn", "nameLastName": "Adams", "emailsPrimaryEmail": "quinn@greenleaf.energy", "phonePrimaryPhoneNumber": "+1-720-555-1717", "city": "Denver", "jobTitle": "Sustainability Lead", "avatarUrl": "https://i.pravatar.cc/150?u=quinn", "companyIdx": 4},
-    {"nameFirstName": "Rachel", "nameLastName": "Wong", "emailsPrimaryEmail": "rachel.wong@techvision.ai", "phonePrimaryPhoneNumber": "+1-212-555-1818", "city": "New York", "jobTitle": "ML Engineer", "linkedinUrl": "https://linkedin.com/in/rachelwong", "avatarUrl": "https://i.pravatar.cc/150?u=rachel", "companyIdx": 1},
-    {"nameFirstName": "Sam", "nameLastName": "Jackson", "emailsPrimaryEmail": "sam@medicore.health", "phonePrimaryPhoneNumber": "+1-617-555-1919", "city": "Boston", "jobTitle": "Clinical Data Analyst", "avatarUrl": "https://i.pravatar.cc/150?u=sam", "companyIdx": 9},
-    {"nameFirstName": "Thao", "nameLastName": "Le", "emailsPrimaryEmail": "thao.le@saigondigital.vn", "phonePrimaryPhoneNumber": "+84-28-3823-2020", "city": "Ho Chi Minh City", "jobTitle": "UI/UX Designer", "linkedinUrl": "https://linkedin.com/in/thaole", "avatarUrl": "https://i.pravatar.cc/150?u=thao", "companyIdx": 11},
+    {"nameFirstName": "Nguyen", "nameLastName": "Minh Tuan", "emailsPrimaryEmail": "tuan.nguyen@fpt-software.com", "phonePrimaryPhoneNumber": "+84-24-7300-7300", "city": "Ha Noi", "jobTitle": "VP Engineering", "linkedinUrl": "https://linkedin.com/in/nguyenminhtuan", "avatarUrl": "https://i.pravatar.cc/150?u=tuan", "companyIdx": 0},
+    {"nameFirstName": "Tran", "nameLastName": "Thi Mai", "emailsPrimaryEmail": "mai.tran@vng.com.vn", "phonePrimaryPhoneNumber": "+84-28-3620-2000", "city": "Ho Chi Minh City", "jobTitle": "CTO", "linkedinUrl": "https://linkedin.com/in/tranthimai", "avatarUrl": "https://i.pravatar.cc/150?u=mai", "companyIdx": 1},
+    {"nameFirstName": "Le", "nameLastName": "Hoang Nam", "emailsPrimaryEmail": "nam.le@viettel.com.vn", "phonePrimaryPhoneNumber": "+84-24-6255-6789", "city": "Ha Noi", "jobTitle": "Head of Digital Transformation", "linkedinUrl": "https://linkedin.com/in/lehoangnam", "avatarUrl": "https://i.pravatar.cc/150?u=nam", "companyIdx": 2},
+    {"nameFirstName": "Pham", "nameLastName": "Duc Anh", "emailsPrimaryEmail": "anh.pham@momo.vn", "phonePrimaryPhoneNumber": "+84-28-7108-8888", "city": "Ho Chi Minh City", "jobTitle": "Product Director", "avatarUrl": "https://i.pravatar.cc/150?u=ducanh", "companyIdx": 3},
+    {"nameFirstName": "Hoang", "nameLastName": "Thi Lan", "emailsPrimaryEmail": "lan.hoang@tiki.vn", "phonePrimaryPhoneNumber": "+84-28-7308-5200", "city": "Ho Chi Minh City", "jobTitle": "CEO", "linkedinUrl": "https://linkedin.com/in/hoangthilan", "avatarUrl": "https://i.pravatar.cc/150?u=lan", "companyIdx": 4},
+    {"nameFirstName": "Vo", "nameLastName": "Thanh Son", "emailsPrimaryEmail": "son.vo@vnpay.vn", "phonePrimaryPhoneNumber": "+84-24-3775-8888", "city": "Ha Noi", "jobTitle": "CFO", "avatarUrl": "https://i.pravatar.cc/150?u=son", "companyIdx": 5},
+    {"nameFirstName": "Do", "nameLastName": "Thi Huong", "emailsPrimaryEmail": "huong.do@sendo.vn", "phonePrimaryPhoneNumber": "+84-28-3845-6789", "city": "Ho Chi Minh City", "jobTitle": "Head of Marketplace", "linkedinUrl": "https://linkedin.com/in/dothihuong", "avatarUrl": "https://i.pravatar.cc/150?u=huong", "companyIdx": 6},
+    {"nameFirstName": "Bui", "nameLastName": "Quang Huy", "emailsPrimaryEmail": "huy.bui@techcombank.com.vn", "phonePrimaryPhoneNumber": "+84-24-3944-6789", "city": "Ha Noi", "jobTitle": "VP Digital Banking", "avatarUrl": "https://i.pravatar.cc/150?u=huy", "companyIdx": 7},
+    {"nameFirstName": "Dang", "nameLastName": "Minh Khoa", "emailsPrimaryEmail": "khoa.dang@vingroup.net", "phonePrimaryPhoneNumber": "+84-24-3974-9999", "city": "Ha Noi", "jobTitle": "Director of Technology", "linkedinUrl": "https://linkedin.com/in/dangminhkhoa", "avatarUrl": "https://i.pravatar.cc/150?u=khoa", "companyIdx": 8},
+    {"nameFirstName": "Ngo", "nameLastName": "Van Dat", "emailsPrimaryEmail": "dat.ngo@vnpt-it.vn", "phonePrimaryPhoneNumber": "+84-24-3564-1234", "city": "Ha Noi", "jobTitle": "IT Director", "avatarUrl": "https://i.pravatar.cc/150?u=dat", "companyIdx": 9},
+    {"nameFirstName": "Nguyen", "nameLastName": "Thi Ngoc", "emailsPrimaryEmail": "ngoc.nguyen@cmc.com.vn", "phonePrimaryPhoneNumber": "+84-24-3795-1234", "city": "Ha Noi", "jobTitle": "Solutions Architect", "avatarUrl": "https://i.pravatar.cc/150?u=ngoc", "companyIdx": 10},
+    {"nameFirstName": "Tran", "nameLastName": "Van Binh", "emailsPrimaryEmail": "binh.tran@nashtechglobal.com", "phonePrimaryPhoneNumber": "+84-28-3825-6789", "city": "Ho Chi Minh City", "jobTitle": "Delivery Manager", "linkedinUrl": "https://linkedin.com/in/tranvanbinh", "avatarUrl": "https://i.pravatar.cc/150?u=binh", "companyIdx": 11},
+    {"nameFirstName": "Le", "nameLastName": "Thi Phuong", "emailsPrimaryEmail": "phuong.le@axonactive.com", "phonePrimaryPhoneNumber": "+84-28-3820-5678", "city": "Ho Chi Minh City", "jobTitle": "Agile Coach", "linkedinUrl": "https://linkedin.com/in/lethiphuong", "avatarUrl": "https://i.pravatar.cc/150?u=phuong", "companyIdx": 12},
+    {"nameFirstName": "Pham", "nameLastName": "Quoc Viet", "emailsPrimaryEmail": "viet.pham@kms-technology.com", "phonePrimaryPhoneNumber": "+84-28-3636-1234", "city": "Ho Chi Minh City", "jobTitle": "Engineering Manager", "avatarUrl": "https://i.pravatar.cc/150?u=viet", "companyIdx": 13},
+    {"nameFirstName": "Hoang", "nameLastName": "Van Duc", "emailsPrimaryEmail": "duc.hoang@saigontechnology.com", "phonePrimaryPhoneNumber": "+84-28-3521-4567", "city": "Ho Chi Minh City", "jobTitle": "Backend Lead", "avatarUrl": "https://i.pravatar.cc/150?u=duc", "companyIdx": 14},
+    {"nameFirstName": "Vo", "nameLastName": "Thi Hanh", "emailsPrimaryEmail": "hanh.vo@fpt-software.com", "phonePrimaryPhoneNumber": "+84-24-7300-7301", "city": "Ha Noi", "jobTitle": "Business Development Manager", "linkedinUrl": "https://linkedin.com/in/vothihanh", "avatarUrl": "https://i.pravatar.cc/150?u=hanh", "companyIdx": 0},
+    {"nameFirstName": "Do", "nameLastName": "Quang Minh", "emailsPrimaryEmail": "minh.do@techcombank.com.vn", "phonePrimaryPhoneNumber": "+84-24-3944-6790", "city": "Ha Noi", "jobTitle": "Risk Analyst", "avatarUrl": "https://i.pravatar.cc/150?u=qminh", "companyIdx": 7},
+    {"nameFirstName": "Bui", "nameLastName": "Thi Kim Ngan", "emailsPrimaryEmail": "ngan.bui@vingroup.net", "phonePrimaryPhoneNumber": "+84-24-3974-9998", "city": "Ha Noi", "jobTitle": "AI Research Lead", "linkedinUrl": "https://linkedin.com/in/buithikimngan", "avatarUrl": "https://i.pravatar.cc/150?u=ngan", "companyIdx": 8},
+    {"nameFirstName": "Dang", "nameLastName": "Hai Long", "emailsPrimaryEmail": "long.dang@vng.com.vn", "phonePrimaryPhoneNumber": "+84-28-3620-2001", "city": "Ho Chi Minh City", "jobTitle": "ML Platform Lead", "linkedinUrl": "https://linkedin.com/in/danghailong", "avatarUrl": "https://i.pravatar.cc/150?u=hlong", "companyIdx": 1},
+    {"nameFirstName": "Ngo", "nameLastName": "Thi Thanh", "emailsPrimaryEmail": "thanh.ngo@momo.vn", "phonePrimaryPhoneNumber": "+84-28-7108-8889", "city": "Ho Chi Minh City", "jobTitle": "UX Research Lead", "avatarUrl": "https://i.pravatar.cc/150?u=thanh", "companyIdx": 3},
+    {"nameFirstName": "Nguyen", "nameLastName": "Huu Phuc", "emailsPrimaryEmail": "phuc.nguyen@viettel.com.vn", "phonePrimaryPhoneNumber": "+84-24-6255-6790", "city": "Ha Noi", "jobTitle": "Cloud Architect", "linkedinUrl": "https://linkedin.com/in/nguyenhuuphuc", "avatarUrl": "https://i.pravatar.cc/150?u=phuc", "companyIdx": 2},
+    {"nameFirstName": "Tran", "nameLastName": "Duc Thang", "emailsPrimaryEmail": "thang.tran@vnpay.vn", "phonePrimaryPhoneNumber": "+84-24-3775-8889", "city": "Ha Noi", "jobTitle": "Payment Systems Lead", "avatarUrl": "https://i.pravatar.cc/150?u=thang", "companyIdx": 5},
+    {"nameFirstName": "Le", "nameLastName": "Minh Chau", "emailsPrimaryEmail": "chau.le@tiki.vn", "phonePrimaryPhoneNumber": "+84-28-7308-5201", "city": "Ho Chi Minh City", "jobTitle": "Data Science Manager", "linkedinUrl": "https://linkedin.com/in/leminhchau", "avatarUrl": "https://i.pravatar.cc/150?u=chau", "companyIdx": 4},
+    {"nameFirstName": "Pham", "nameLastName": "Thi Yen", "emailsPrimaryEmail": "yen.pham@cmc.com.vn", "phonePrimaryPhoneNumber": "+84-24-3795-1235", "city": "Ha Noi", "jobTitle": "Project Manager", "avatarUrl": "https://i.pravatar.cc/150?u=yen", "companyIdx": 10},
+    {"nameFirstName": "Hoang", "nameLastName": "Ba Tung", "emailsPrimaryEmail": "tung.hoang@kms-technology.com", "phonePrimaryPhoneNumber": "+84-28-3636-1235", "city": "Ho Chi Minh City", "jobTitle": "QA Lead", "avatarUrl": "https://i.pravatar.cc/150?u=tung", "companyIdx": 13},
 ]
 
 OPPORTUNITIES_TEMPLATE = [
-    {"name": "Acme Enterprise License", "stage": "WON", "amount": 480000, "closeDate": "2026-02-15T00:00:00Z", "probability": 100, "companyIdx": 0, "contactIdx": 0},
-    {"name": "TechVision AI Platform", "stage": "NEGOTIATION", "amount": 250000, "closeDate": "2026-04-30T00:00:00Z", "probability": 75, "companyIdx": 1, "contactIdx": 1},
-    {"name": "CloudStack Migration", "stage": "PROPOSAL", "amount": 185000, "closeDate": "2026-05-15T00:00:00Z", "probability": 50, "companyIdx": 2, "contactIdx": 2},
-    {"name": "DataFlow Analytics Suite", "stage": "MEETING", "amount": 92000, "closeDate": "2026-06-01T00:00:00Z", "probability": 30, "companyIdx": 3, "contactIdx": 3},
-    {"name": "GreenLeaf IoT Monitoring", "stage": "INCOMING", "amount": 340000, "closeDate": "2026-07-01T00:00:00Z", "probability": 15, "companyIdx": 4, "contactIdx": 4},
-    {"name": "Nexus Compliance Module", "stage": "WON", "amount": 620000, "closeDate": "2026-01-20T00:00:00Z", "probability": 100, "companyIdx": 5, "contactIdx": 5},
-    {"name": "PixelForge Design System", "stage": "LOST", "amount": 45000, "closeDate": "2026-03-01T00:00:00Z", "probability": 0, "companyIdx": 6, "contactIdx": 6},
-    {"name": "Orbital Launch Tracker", "stage": "NEGOTIATION", "amount": 1200000, "closeDate": "2026-05-30T00:00:00Z", "probability": 65, "companyIdx": 7, "contactIdx": 7},
-    {"name": "SwiftLogistics Route Optimizer", "stage": "PROPOSAL", "amount": 175000, "closeDate": "2026-06-15T00:00:00Z", "probability": 45, "companyIdx": 8, "contactIdx": 8},
-    {"name": "MediCore Patient Portal", "stage": "MEETING", "amount": 295000, "closeDate": "2026-07-15T00:00:00Z", "probability": 25, "companyIdx": 9, "contactIdx": 9},
-    {"name": "Quantum Bytes Dev Tools", "stage": "INCOMING", "amount": 38000, "closeDate": "2026-08-01T00:00:00Z", "probability": 10, "companyIdx": 10, "contactIdx": 13},
-    {"name": "Saigon Digital Web Platform", "stage": "PROPOSAL", "amount": 120000, "closeDate": "2026-05-01T00:00:00Z", "probability": 55, "companyIdx": 11, "contactIdx": 12},
-    {"name": "Acme Data Warehouse", "stage": "NEGOTIATION", "amount": 310000, "closeDate": "2026-04-15T00:00:00Z", "probability": 70, "companyIdx": 0, "contactIdx": 10},
-    {"name": "GreenLeaf Solar Dashboard", "stage": "WON", "amount": 155000, "closeDate": "2026-03-10T00:00:00Z", "probability": 100, "companyIdx": 4, "contactIdx": 16},
-    {"name": "Nexus Trading Platform", "stage": "MEETING", "amount": 850000, "closeDate": "2026-08-30T00:00:00Z", "probability": 20, "companyIdx": 5, "contactIdx": 14},
-    {"name": "Orbital Ground Control", "stage": "LOST", "amount": 750000, "closeDate": "2026-02-28T00:00:00Z", "probability": 0, "companyIdx": 7, "contactIdx": 15},
+    {"name": "FPT AI Platform License", "stage": "WON", "amount": 5000000000, "closeDate": "2026-02-15T00:00:00Z", "probability": 100, "companyIdx": 0, "contactIdx": 0},
+    {"name": "VNG Cloud Migration Suite", "stage": "NEGOTIATION", "amount": 3200000000, "closeDate": "2026-04-30T00:00:00Z", "probability": 75, "companyIdx": 1, "contactIdx": 1},
+    {"name": "Viettel Smart City Analytics", "stage": "PROPOSAL", "amount": 4500000000, "closeDate": "2026-05-15T00:00:00Z", "probability": 50, "companyIdx": 2, "contactIdx": 2},
+    {"name": "MoMo Payment Integration", "stage": "MEETING", "amount": 1200000000, "closeDate": "2026-06-01T00:00:00Z", "probability": 30, "companyIdx": 3, "contactIdx": 3},
+    {"name": "Tiki Marketplace Automation", "stage": "INCOMING", "amount": 800000000, "closeDate": "2026-07-01T00:00:00Z", "probability": 15, "companyIdx": 4, "contactIdx": 4},
+    {"name": "VNPay Compliance Module", "stage": "WON", "amount": 2800000000, "closeDate": "2026-01-20T00:00:00Z", "probability": 100, "companyIdx": 5, "contactIdx": 5},
+    {"name": "Sendo E-commerce Dashboard", "stage": "LOST", "amount": 450000000, "closeDate": "2026-03-01T00:00:00Z", "probability": 0, "companyIdx": 6, "contactIdx": 6},
+    {"name": "Techcombank Digital Banking Suite", "stage": "NEGOTIATION", "amount": 4800000000, "closeDate": "2026-05-30T00:00:00Z", "probability": 65, "companyIdx": 7, "contactIdx": 7},
+    {"name": "Vingroup IoT Management", "stage": "PROPOSAL", "amount": 3500000000, "closeDate": "2026-06-15T00:00:00Z", "probability": 45, "companyIdx": 8, "contactIdx": 8},
+    {"name": "VNPT IT Infrastructure Upgrade", "stage": "MEETING", "amount": 2200000000, "closeDate": "2026-07-15T00:00:00Z", "probability": 25, "companyIdx": 9, "contactIdx": 9},
+    {"name": "CMC DevOps Platform", "stage": "INCOMING", "amount": 680000000, "closeDate": "2026-08-01T00:00:00Z", "probability": 10, "companyIdx": 10, "contactIdx": 10},
+    {"name": "NashTech Agile Toolchain", "stage": "PROPOSAL", "amount": 920000000, "closeDate": "2026-05-01T00:00:00Z", "probability": 55, "companyIdx": 11, "contactIdx": 11},
+    {"name": "KMS QA Automation Suite", "stage": "NEGOTIATION", "amount": 1500000000, "closeDate": "2026-04-15T00:00:00Z", "probability": 70, "companyIdx": 13, "contactIdx": 13},
+    {"name": "Axon Active Project Tracker", "stage": "WON", "amount": 350000000, "closeDate": "2026-03-10T00:00:00Z", "probability": 100, "companyIdx": 12, "contactIdx": 12},
+    {"name": "Saigon Tech Talent Portal", "stage": "MEETING", "amount": 280000000, "closeDate": "2026-08-30T00:00:00Z", "probability": 20, "companyIdx": 14, "contactIdx": 14},
+    {"name": "FPT Enterprise Workflow v2", "stage": "PROPOSAL", "amount": 3800000000, "closeDate": "2026-06-30T00:00:00Z", "probability": 40, "companyIdx": 0, "contactIdx": 15},
+    {"name": "Techcombank Fraud Detection AI", "stage": "INCOMING", "amount": 2500000000, "closeDate": "2026-09-01T00:00:00Z", "probability": 15, "companyIdx": 7, "contactIdx": 16},
+    {"name": "Vingroup Smart Factory", "stage": "MEETING", "amount": 4200000000, "closeDate": "2026-08-15T00:00:00Z", "probability": 25, "companyIdx": 8, "contactIdx": 17},
+    {"name": "VNG Gaming Analytics", "stage": "NEGOTIATION", "amount": 1800000000, "closeDate": "2026-05-20T00:00:00Z", "probability": 60, "companyIdx": 1, "contactIdx": 18},
+    {"name": "MoMo Merchant Dashboard", "stage": "LOST", "amount": 600000000, "closeDate": "2026-02-28T00:00:00Z", "probability": 0, "companyIdx": 3, "contactIdx": 19},
+]
+
+QUOTES_TEMPLATE = [
+    {"quoteNumber": "QT-2026-001", "status": "ACCEPTED", "subtotal": 5000000000, "taxRate": 10, "taxAmount": 500000000, "totalAmount": 5500000000, "validUntil": "2026-03-15T00:00:00Z", "terms": "NET_30", "notes": "FPT AI Platform License - 3 year agreement", "oppIdx": 0, "companyIdx": 0, "contactIdx": 0},
+    {"quoteNumber": "QT-2026-002", "status": "SENT", "subtotal": 3200000000, "taxRate": 10, "taxAmount": 320000000, "totalAmount": 3520000000, "validUntil": "2026-05-30T00:00:00Z", "terms": "NET_45", "notes": "VNG Cloud Migration Suite - includes 12 months support", "oppIdx": 1, "companyIdx": 1, "contactIdx": 1},
+    {"quoteNumber": "QT-2026-003", "status": "ACCEPTED", "subtotal": 2800000000, "taxRate": 10, "taxAmount": 280000000, "totalAmount": 3080000000, "validUntil": "2026-02-20T00:00:00Z", "terms": "NET_30", "notes": "VNPay Compliance Module - annual license", "oppIdx": 5, "companyIdx": 5, "contactIdx": 5},
+    {"quoteNumber": "QT-2026-004", "status": "DRAFT", "subtotal": 4800000000, "taxRate": 10, "taxAmount": 480000000, "totalAmount": 5280000000, "validUntil": "2026-06-30T00:00:00Z", "terms": "NET_60", "notes": "Techcombank Digital Banking Suite - phased delivery", "oppIdx": 7, "companyIdx": 7, "contactIdx": 7},
+    {"quoteNumber": "QT-2026-005", "status": "SENT", "subtotal": 4500000000, "taxRate": 10, "taxAmount": 450000000, "totalAmount": 4950000000, "validUntil": "2026-06-15T00:00:00Z", "terms": "NET_30", "notes": "Viettel Smart City Analytics - pilot + full deployment", "oppIdx": 2, "companyIdx": 2, "contactIdx": 2},
 ]
 
 TASKS = [
-    {"title": "Follow up with Alice on contract renewal", "body": "Acme's enterprise license expires in Q3. Schedule a call to discuss renewal terms and potential upsell to Premium tier.", "status": "TODO", "dueAt": "2026-04-05T09:00:00Z"},
-    {"title": "Prepare TechVision demo environment", "body": "Set up a sandbox with sample AI models and test data for Bob's team evaluation next week.", "status": "IN_PROGRESS", "dueAt": "2026-04-02T14:00:00Z"},
-    {"title": "Send CloudStack proposal v2", "body": "Carol requested updated pricing with volume discounts. Include migration timeline and SLA terms.", "status": "TODO", "dueAt": "2026-04-07T10:00:00Z"},
-    {"title": "Review Nexus compliance requirements", "body": "Frank shared their SOC2 and GDPR checklist. Map our features against each requirement before Thursday meeting.", "status": "IN_PROGRESS", "dueAt": "2026-04-03T16:00:00Z"},
-    {"title": "Update opportunity pipeline report", "body": "Monthly pipeline review is next Monday. Pull latest numbers and prepare the deck with win/loss analysis.", "status": "TODO", "dueAt": "2026-04-06T11:00:00Z"},
-    {"title": "Schedule Orbital technical deep-dive", "body": "Henry wants a 2-hour session on our API architecture. Coordinate with engineering team for availability.", "status": "TODO", "dueAt": "2026-04-08T09:00:00Z"},
-    {"title": "Close out PixelForge opportunity", "body": "Grace confirmed they went with a competitor. Document lessons learned and update CRM status.", "status": "DONE", "dueAt": "2026-03-15T17:00:00Z"},
-    {"title": "Onboard MediCore Health team", "body": "James signed the contract. Set up their workspace, send welcome emails, and schedule kickoff.", "status": "IN_PROGRESS", "dueAt": "2026-04-01T10:00:00Z"},
-    {"title": "Draft Q1 revenue summary", "body": "Compile all closed deals from Q1 including Acme, Nexus, and GreenLeaf Solar. Calculate MRR impact.", "status": "DONE", "dueAt": "2026-03-31T18:00:00Z"},
-    {"title": "Research Saigon Digital competitors", "body": "Minh mentioned they're evaluating 3 other platforms. Research competitor pricing and feature gaps.", "status": "TODO", "dueAt": "2026-04-04T13:00:00Z"},
-    {"title": "Fix integration bug for SwiftLogistics", "body": "Iris reported that webhook notifications are delayed by 30+ minutes. Escalate to engineering.", "status": "IN_PROGRESS", "dueAt": "2026-04-02T09:00:00Z"},
-    {"title": "Prepare quarterly board presentation", "body": "Include pipeline overview, win rate trends, customer acquisition cost, and expansion revenue metrics.", "status": "TODO", "dueAt": "2026-04-10T09:00:00Z"},
-    {"title": "Send handoff notes for Quantum Bytes", "body": "Nina's team is small — they need a lightweight onboarding. Write a 1-page quickstart guide.", "status": "TODO", "dueAt": "2026-04-09T14:00:00Z"},
-    {"title": "Renew Slack and Zoom licenses", "body": "Annual renewal due April 15. Get approval from finance and process the invoices.", "status": "TODO", "dueAt": "2026-04-12T10:00:00Z"},
-    {"title": "Plan customer appreciation event", "body": "Q2 customer meetup in San Francisco. Book venue, send invites to top 20 accounts, plan agenda.", "status": "TODO", "dueAt": "2026-04-20T09:00:00Z"},
+    {"title": "Follow up with Nguyen Minh Tuan on FPT contract renewal", "body": "FPT enterprise license expires Q3. Schedule call to discuss renewal and upsell to Premium tier.", "status": "TODO", "dueDate": "2026-04-05T09:00:00Z", "priority": "HIGH"},
+    {"title": "Prepare VNG demo environment", "body": "Set up sandbox with sample AI models and test data for Tran Thi Mai's team evaluation.", "status": "IN_PROGRESS", "dueDate": "2026-04-02T14:00:00Z", "priority": "HIGH"},
+    {"title": "Send Viettel proposal v2", "body": "Le Hoang Nam requested updated pricing with volume discounts. Include migration timeline and SLA.", "status": "TODO", "dueDate": "2026-04-07T10:00:00Z", "priority": "MEDIUM"},
+    {"title": "Review VNPay compliance requirements", "body": "Vo Thanh Son shared their PCIDSS and SBV checklist. Map features against requirements.", "status": "IN_PROGRESS", "dueDate": "2026-04-03T16:00:00Z", "priority": "HIGH"},
+    {"title": "Update opportunity pipeline report for Q1", "body": "Monthly pipeline review next Monday. Pull latest numbers, prepare win/loss analysis deck.", "status": "TODO", "dueDate": "2026-04-06T11:00:00Z", "priority": "MEDIUM"},
+    {"title": "Schedule Techcombank technical deep-dive", "body": "Bui Quang Huy wants 2-hour session on API architecture. Coordinate with engineering.", "status": "TODO", "dueDate": "2026-04-08T09:00:00Z", "priority": "MEDIUM"},
+    {"title": "Close out Sendo opportunity", "body": "Do Thi Huong confirmed they chose a competitor. Document lessons learned, update CRM.", "status": "DONE", "dueDate": "2026-03-15T17:00:00Z", "priority": "LOW"},
+    {"title": "Onboard Axon Active team", "body": "Le Thi Phuong signed the contract. Set up workspace, send welcome emails, schedule kickoff.", "status": "IN_PROGRESS", "dueDate": "2026-04-01T10:00:00Z", "priority": "HIGH"},
+    {"title": "Draft Q1 revenue summary (VND)", "body": "Compile closed deals from Q1: FPT, VNPay, Axon Active. Calculate MRR in VND.", "status": "DONE", "dueDate": "2026-03-31T18:00:00Z", "priority": "MEDIUM"},
+    {"title": "Research KMS Technology competitors", "body": "Pham Quoc Viet evaluating 3 other platforms. Research competitor pricing and feature gaps.", "status": "TODO", "dueDate": "2026-04-04T13:00:00Z", "priority": "MEDIUM"},
+    {"title": "Fix webhook integration for Vingroup", "body": "Dang Minh Khoa reported webhook notifications delayed by 30+ min. Escalate to engineering.", "status": "IN_PROGRESS", "dueDate": "2026-04-02T09:00:00Z", "priority": "URGENT"},
+    {"title": "Prepare Tet 2026 client appreciation gifts", "body": "Order Tet gift boxes for top 15 Vietnamese clients. Budget 3M VND per box.", "status": "DONE", "dueDate": "2026-01-20T09:00:00Z", "priority": "MEDIUM"},
+    {"title": "Setup VNPT IT sandbox environment", "body": "Ngo Van Dat needs isolated test env with mock data. Prepare API docs and access credentials.", "status": "TODO", "dueDate": "2026-04-09T14:00:00Z", "priority": "MEDIUM"},
+    {"title": "Renew Slack and Google Workspace licenses", "body": "Annual renewal due April 15. Get finance approval and process invoices.", "status": "TODO", "dueDate": "2026-04-12T10:00:00Z", "priority": "LOW"},
+    {"title": "Plan Vietnam Tech Summit booth", "body": "VTS 2026 in HCMC on May 15-16. Book booth, design materials, plan demos.", "status": "TODO", "dueDate": "2026-04-20T09:00:00Z", "priority": "HIGH"},
 ]
 
 NOTES = [
-    {"title": "Acme Corp — Key Decision Makers", "body": "Alice Johnson (VP Eng) is the technical champion. Karen Brown (AE) handles procurement. Budget approved by their CFO in January. They prefer annual billing with net-30 terms."},
-    {"title": "TechVision AI — Competitive Intel", "body": "Bob mentioned they're also evaluating Salesforce and HubSpot. Our edge: native AI workflow builder and lower per-seat cost. Key concern: data residency — they need US-only hosting."},
-    {"title": "Q1 Win/Loss Analysis", "body": "Wins: Acme (existing relationship + technical fit), Nexus (compliance features), GreenLeaf Solar (fast deployment). Losses: PixelForge (budget constraints — they chose a freemium tool). Pipeline trend: average deal size up 15% QoQ."},
-    {"title": "Product Feedback — Top Requests", "body": "1. Custom workflow templates (asked by 4 accounts)\n2. Bulk import from CSV (Iris, SwiftLogistics)\n3. Mobile app (Henry, Orbital)\n4. Slack integration for notifications (multiple)\n5. Advanced reporting with custom date ranges"},
-    {"title": "Pricing Strategy Notes", "body": "Current tiers: Starter ($29/seat), Pro ($79/seat), Enterprise (custom). Considering a new Growth tier at $49/seat to capture mid-market. Need to model impact on existing Pro customers who might downgrade."},
-    {"title": "Orbital Dynamics — Technical Requirements", "body": "Henry's team needs: 99.99% uptime SLA, SOC2 Type II, real-time data sync with their existing Jira instance, custom API rate limits (10K req/min), and dedicated infrastructure option."},
-    {"title": "Meeting Notes — GreenLeaf Kickoff", "body": "Attendees: Emma Wilson (CEO), Quinn Adams (Sustainability Lead), our team.\nDecided: Phase 1 deploys IoT dashboard by April 15. Phase 2 adds predictive analytics in Q3.\nAction items: Send API docs to Quinn, schedule weekly syncs on Thursdays."},
-    {"title": "Saigon Digital Partnership Opportunity", "body": "Minh and Thao proposed a reseller partnership for Southeast Asia. They have 50+ clients in Vietnam and Thailand. Could be a significant channel. Need to discuss with leadership and draft a partner agreement."},
+    {"title": "FPT Software — Key Decision Makers", "body": "Nguyen Minh Tuan (VP Eng) is the technical champion. Vo Thi Hanh (BD) handles procurement. Budget approved by their board in January. Prefer annual billing with NET-30.", "isPinned": True, "color": "BLUE"},
+    {"title": "VNG Corporation — Competitive Intel", "body": "Tran Thi Mai evaluating Salesforce and Microsoft Dynamics. Our edge: Vietnamese language native support, local data hosting, lower per-seat cost. Key concern: integration with ZaloPay ecosystem.", "isPinned": False, "color": "YELLOW"},
+    {"title": "Q1 2026 Win/Loss Analysis", "body": "Wins: FPT (existing relationship), VNPay (compliance features), Axon Active (fast deployment). Losses: Sendo (budget constraints), MoMo Merchant (competitor had existing integration). Pipeline trend: average deal size up 18% QoQ.", "isPinned": True, "color": "GREEN"},
+    {"title": "Product Feedback — Vietnam Market", "body": "1. Vietnamese NLP for chatbot (4 accounts requested)\n2. VNPay/MoMo payment integration\n3. Multi-branch reporting (HCMC + HN)\n4. SBV compliance templates\n5. Vietnamese date/number formatting", "isPinned": False, "color": "PURPLE"},
+    {"title": "Pricing Strategy — Vietnam 2026", "body": "Current tiers: Starter (2M VND/seat), Pro (5M VND/seat), Enterprise (custom). Considering Growth tier at 3.5M VND/seat for mid-market. Need to model impact on existing Pro customers.", "isPinned": False, "color": "BLUE"},
+    {"title": "Techcombank — Technical Requirements", "body": "Bui Quang Huy needs: 99.99% uptime SLA, PCI-DSS compliance, real-time sync with T24 core banking, SBV audit trails, dedicated infrastructure in Vietnam DC.", "isPinned": True, "color": "RED"},
+    {"title": "Meeting Notes — Vingroup Kickoff", "body": "Attendees: Dang Minh Khoa (Dir Tech), Bui Thi Kim Ngan (AI Lead), our team.\nDecided: Phase 1 deploys IoT dashboard by May 2026. Phase 2 adds AI predictive maintenance in Q3.\nAction: Send API docs to Khoa, weekly syncs on Tuesdays.", "isPinned": False, "color": "GREEN"},
+    {"title": "NashTech Partnership Opportunity", "body": "Tran Van Binh proposed reseller partnership for Singapore and Malaysia markets. NashTech has 200+ enterprise clients across ASEAN. Could be significant channel revenue. Draft partner agreement.", "isPinned": True, "color": "YELLOW"},
+    {"title": "Vietnam Tech Summit 2026 — Planning", "body": "May 15-16, SECC HCMC. Target: 500 booth visitors, 50 qualified leads. Budget: 200M VND. Need demo stations for AI Platform, Workflow Builder, Mobile App.", "isPinned": False, "color": "PURPLE"},
+    {"title": "Viettel Smart City — Scope Notes", "body": "Le Hoang Nam wants: traffic monitoring, air quality analytics, citizen engagement portal. They have 5 pilot cities. Budget approved for 2026-2027. Technical POC needed by May.", "isPinned": True, "color": "BLUE"},
+    {"title": "ASEAN Expansion Planning", "body": "Target markets: Singapore (via NashTech), Thailand (via FPT APAC), Indonesia (via Tiki network). Need: English/Thai/Bahasa localization, AWS Singapore region deployment, PDPA compliance.", "isPinned": False, "color": "GREEN"},
+    {"title": "Tet 2026 Holiday Schedule Impact", "body": "Tet holiday Jan 25 - Feb 2. Most Vietnamese clients unavailable. FPT renewal deadline moved to Feb 15. All demos paused. Resume outreach Feb 3.", "isPinned": False, "color": "YELLOW"},
 ]
 
 # ── Main ────────────────────────────────────────────────────────
 
 def main():
-    print("🔑 Logging in...")
+    print("== BPMS Seed Data — Vietnam Market 2026 ==")
+    print("   VietTech Solutions (HCMC + Hanoi)")
+    print()
+    print("Logging in...")
     token = login()
     print(f"   Token: {token[:20]}...")
 
-    # Create companies
-    print(f"\n🏢 Creating {len(COMPANIES)} companies...")
+    member_id = get_member_id(token)
+    if member_id:
+        print(f"   Member ID: {member_id[:8]}...")
+    else:
+        print("   No member found — audit fields will be empty")
+
+    module_counts = {}
+
+    # ══════════════════════════════════════════════════════════════
+    # CRM Module (always present: company, person, opportunity, quote)
+    # ══════════════════════════════════════════════════════════════
+
+    # Companies
+    print(f"\nCreating {len(COMPANIES)} companies...")
     company_ids = []
     for c in COMPANIES:
         cid = create(token, "company", c)
+        company_ids.append(cid)
         if cid:
-            company_ids.append(cid)
-            print(f"   ✓ {c['name']} → {cid[:8]}")
+            print(f"   + {c['name']}")
         else:
-            company_ids.append(None)
-            print(f"   ✗ {c['name']} FAILED")
+            print(f"   x {c['name']} FAILED")
 
-    # Create people with company references
-    print(f"\n👤 Creating {len(PEOPLE_TEMPLATE)} people...")
+    # People
+    print(f"\nCreating {len(PEOPLE_TEMPLATE)} people...")
     person_ids = []
     for p in PEOPLE_TEMPLATE:
         data = {k: v for k, v in p.items() if k != "companyIdx"}
@@ -207,69 +245,164 @@ def main():
         if idx < len(company_ids) and company_ids[idx]:
             data["companyId"] = company_ids[idx]
         pid = create(token, "person", data)
+        person_ids.append(pid)
         if pid:
-            person_ids.append(pid)
-            print(f"   ✓ {p['nameFirstName']} {p['nameLastName']} → {pid[:8]}")
+            print(f"   + {p['nameFirstName']} {p['nameLastName']}")
         else:
-            person_ids.append(None)
-            print(f"   ✗ {p['nameFirstName']} {p['nameLastName']} FAILED")
+            print(f"   x {p['nameFirstName']} {p['nameLastName']} FAILED")
 
-    # Create opportunities with company and contact references
-    print(f"\n💰 Creating {len(OPPORTUNITIES_TEMPLATE)} opportunities...")
+    # Opportunities
+    print(f"\nCreating {len(OPPORTUNITIES_TEMPLATE)} opportunities...")
+    opp_ids = []
     for o in OPPORTUNITIES_TEMPLATE:
         data = {k: v for k, v in o.items() if k not in ("companyIdx", "contactIdx")}
-        cidx = o["companyIdx"]
-        pidx = o["contactIdx"]
+        cidx, pidx = o["companyIdx"], o["contactIdx"]
         if cidx < len(company_ids) and company_ids[cidx]:
             data["companyId"] = company_ids[cidx]
         if pidx < len(person_ids) and person_ids[pidx]:
             data["pointOfContactId"] = person_ids[pidx]
         oid = create(token, "opportunity", data)
+        opp_ids.append(oid)
         if oid:
-            print(f"   ✓ {o['name']} ({o['stage']}, ${o['amount']:,}) → {oid[:8]}")
+            print(f"   + {o['name']} ({o['stage']}, {o['amount']:,.0f} VND)")
         else:
-            print(f"   ✗ {o['name']} FAILED")
+            print(f"   x {o['name']} FAILED")
 
-    # Create tasks
-    print(f"\n✅ Creating {len(TASKS)} tasks...")
-    for t in TASKS:
-        tid = create(token, "task", t)
-        if tid:
-            print(f"   ✓ [{t['status']}] {t['title'][:50]}... → {tid[:8]}")
+    # Quotes
+    print(f"\nCreating {len(QUOTES_TEMPLATE)} quotes...")
+    for q in QUOTES_TEMPLATE:
+        data = {k: v for k, v in q.items() if k not in ("oppIdx", "companyIdx", "contactIdx")}
+        if q["oppIdx"] < len(opp_ids) and opp_ids[q["oppIdx"]]:
+            data["opportunityId"] = opp_ids[q["oppIdx"]]
+        if q["companyIdx"] < len(company_ids) and company_ids[q["companyIdx"]]:
+            data["companyId"] = company_ids[q["companyIdx"]]
+        if q["contactIdx"] < len(person_ids) and person_ids[q["contactIdx"]]:
+            data["contactId"] = person_ids[q["contactIdx"]]
+        qid = create(token, "quote", data)
+        if qid:
+            print(f"   + {q['quoteNumber']} ({q['status']})")
         else:
-            print(f"   ✗ {t['title'][:50]} FAILED")
+            print(f"   x {q['quoteNumber']} FAILED")
 
-    # Create notes
-    print(f"\n📝 Creating {len(NOTES)} notes...")
-    for n in NOTES:
-        nid = create(token, "note", n)
-        if nid:
-            print(f"   ✓ {n['title'][:50]}... → {nid[:8]}")
-        else:
-            print(f"   ✗ {n['title'][:50]} FAILED")
+    # ══════════════════════════════════════════════════════════════
+    # Tasks Module
+    # ══════════════════════════════════════════════════════════════
+    if check_module_installed(token, "tasks"):
+        print("\nSeeding Tasks module...")
+        tasks_count = 0
 
-    # ── Module Seed Tracking ──
-    module_counts = {}
+        # Task Lists
+        tl_data = [
+            {"name": "Sprint 1 — AI Platform", "description": "Current sprint tasks for AI Platform v2", "color": "#4f46e5"},
+            {"name": "Backlog", "description": "Prioritized backlog items", "color": "#6b7280"},
+            {"name": "Done", "description": "Completed tasks", "color": "#22c55e", "isDefault": False},
+        ]
+        tl_ids = []
+        for tl in tl_data:
+            tid = create(token, "taskList", tl)
+            tl_ids.append(tid)
+            if tid:
+                tasks_count += 1
+                print(f"   + TaskList: {tl['name']}")
 
-    # ── Get Member ID for audit fields ──
-    member_id = get_member_id(token)
-    if member_id:
-        print(f"\n👤 Member ID: {member_id[:8]}...")
+        # Tasks
+        for i, t in enumerate(TASKS):
+            data = dict(t)
+            data["assigneeId"] = member_id
+            if t["status"] == "DONE" and len(tl_ids) > 2 and tl_ids[2]:
+                data["taskListId"] = tl_ids[2]
+            elif t["status"] in ("IN_PROGRESS", "TODO") and tl_ids[0]:
+                data["taskListId"] = tl_ids[0]
+            clean = {k: v for k, v in data.items() if v is not None}
+            tid = create(token, "task", clean)
+            if tid:
+                tasks_count += 1
+                print(f"   + [{t['status']}] {t['title'][:50]}...")
+            else:
+                print(f"   x {t['title'][:50]} FAILED")
+
+        # Task Comments
+        tc_data = [
+            {"body": "Called Nguyen Minh Tuan, he's interested in the premium tier. Scheduling demo next week.", "authorId": member_id},
+            {"body": "VNG sandbox is ready. Sent credentials to Tran Thi Mai via email.", "authorId": member_id},
+            {"body": "Updated the proposal with volume discounts as requested. Sending to Le Hoang Nam today.", "authorId": member_id},
+            {"body": "VNPay compliance checklist has 42 items. We cover 38 natively, 4 need custom config.", "authorId": member_id},
+            {"body": "Pipeline report shows 45B VND in active pipeline. Win rate at 35% for Q1.", "authorId": member_id},
+            {"body": "Techcombank deep-dive scheduled for April 10, 2pm. Engineering team confirmed.", "authorId": member_id},
+            {"body": "Lessons learned: Sendo needed Vietnamese payment gateway integration, we lacked it.", "authorId": member_id},
+            {"body": "Axon Active onboarding complete. First workflow deployed successfully.", "authorId": member_id},
+            {"body": "Q1 revenue: 8.15B VND. Above target by 12%.", "authorId": member_id},
+            {"body": "Vietnam Tech Summit booth confirmed. Location B12, main hall.", "authorId": member_id},
+        ]
+        for tc in tc_data:
+            clean = {k: v for k, v in tc.items() if v is not None}
+            tcid = create(token, "taskComment", clean)
+            if tcid:
+                tasks_count += 1
+                print(f"   + TaskComment: {tc['body'][:40]}...")
+
+        module_counts["Tasks"] = tasks_count
+        print(f"   Tasks complete! ({tasks_count} records)")
     else:
-        print("\n⚠️  No member found — audit fields will be empty")
+        print("\nTasks module not installed — skipping")
+
+    # ══════════════════════════════════════════════════════════════
+    # Notes Module
+    # ══════════════════════════════════════════════════════════════
+    if check_module_installed(token, "notes"):
+        print("\nSeeding Notes module...")
+        notes_count = 0
+
+        note_ids = []
+        for n in NOTES:
+            data = dict(n)
+            data["authorId"] = member_id
+            clean = {k: v for k, v in data.items() if v is not None}
+            nid = create(token, "note", clean)
+            note_ids.append(nid)
+            if nid:
+                notes_count += 1
+                print(f"   + {n['title'][:50]}...")
+            else:
+                print(f"   x {n['title'][:50]} FAILED")
+
+        # Note Comments
+        nc_data = [
+            {"body": "Updated FPT contact info — Vo Thi Hanh is now primary BD contact.", "authorId": member_id, "noteIdx": 0},
+            {"body": "VNG confirmed they need ZaloPay integration by Q3. Adding to roadmap.", "authorId": member_id, "noteIdx": 1},
+            {"body": "Finance approved Tet gift budget. Ordering from Maison Marou.", "authorId": member_id, "noteIdx": 11},
+            {"body": "NashTech partnership terms: 15% commission on referred deals, 2-year exclusivity for SG+MY.", "authorId": member_id, "noteIdx": 7},
+            {"body": "Added Thai localization to ASEAN expansion timeline. Target Q4 2026.", "authorId": member_id, "noteIdx": 10},
+            {"body": "Vingroup Phase 1 scope confirmed: 3 IoT dashboards, 50 sensor integrations.", "authorId": member_id, "noteIdx": 6},
+        ]
+        for nc in nc_data:
+            idx = nc.pop("noteIdx")
+            if idx < len(note_ids) and note_ids[idx]:
+                nc["noteId"] = note_ids[idx]
+            clean = {k: v for k, v in nc.items() if v is not None}
+            ncid = create(token, "noteComment", clean)
+            if ncid:
+                notes_count += 1
+                print(f"   + NoteComment: {nc['body'][:40]}...")
+
+        module_counts["Notes"] = notes_count
+        print(f"   Notes complete! ({notes_count} records)")
+    else:
+        print("\nNotes module not installed — skipping")
 
     # ══════════════════════════════════════════════════════════════
     # HRM Module
     # ══════════════════════════════════════════════════════════════
     if check_module_installed(token, "hrm"):
-        print("\n🏢 Seeding HRM module...")
+        print("\nSeeding HRM module...")
         hrm_count = 0
 
-        # Departments
         dept_data = [
-            {"name": "Engineering", "description": "Software development and infrastructure"},
-            {"name": "Sales", "description": "Revenue generation and client relationships"},
-            {"name": "Operations", "description": "Day-to-day business operations"},
+            {"name": "Engineering", "description": "Software development, DevOps, and QA"},
+            {"name": "Product", "description": "Product management and UX design"},
+            {"name": "Sales", "description": "Sales and business development"},
+            {"name": "Marketing", "description": "Marketing, content, and brand"},
+            {"name": "Operations", "description": "HR, finance, and admin"},
         ]
         dept_ids = []
         for d in dept_data:
@@ -277,87 +410,117 @@ def main():
             dept_ids.append(did)
             if did:
                 hrm_count += 1
-                print(f"   ✓ Dept: {d['name']}")
+                print(f"   + Dept: {d['name']}")
 
-        # Employees
         emp_data = [
-            {"nameFirstName": "John", "nameLastName": "Smith", "emailsPrimaryEmail": "john@company.com", "jobTitle": "Senior Developer", "departmentId": dept_ids[0] if dept_ids[0] else None, "salary": 95000, "status": "ACTIVE", "companyId": company_ids[0] if company_ids else None, "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
-            {"nameFirstName": "Sarah", "nameLastName": "Davis", "emailsPrimaryEmail": "sarah@company.com", "jobTitle": "Sales Manager", "departmentId": dept_ids[1] if len(dept_ids) > 1 and dept_ids[1] else None, "salary": 88000, "status": "ACTIVE", "companyId": company_ids[1] if len(company_ids) > 1 else None, "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
-            {"nameFirstName": "Mike", "nameLastName": "Wilson", "emailsPrimaryEmail": "mike@company.com", "jobTitle": "DevOps Engineer", "departmentId": dept_ids[0] if dept_ids[0] else None, "salary": 92000, "status": "ACTIVE", "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
-            {"nameFirstName": "Lisa", "nameLastName": "Chen", "emailsPrimaryEmail": "lisa@company.com", "jobTitle": "Product Designer", "departmentId": dept_ids[0] if dept_ids[0] else None, "salary": 85000, "status": "ACTIVE", "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
-            {"nameFirstName": "Tom", "nameLastName": "Brown", "emailsPrimaryEmail": "tom@company.com", "jobTitle": "QA Lead", "departmentId": dept_ids[0] if dept_ids[0] else None, "salary": 82000, "status": "ON_LEAVE", "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
-            {"nameFirstName": "Amy", "nameLastName": "Park", "emailsPrimaryEmail": "amy@company.com", "jobTitle": "Account Executive", "departmentId": dept_ids[1] if len(dept_ids) > 1 and dept_ids[1] else None, "salary": 78000, "status": "ACTIVE", "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
-            {"nameFirstName": "Dan", "nameLastName": "Lee", "emailsPrimaryEmail": "dan@company.com", "jobTitle": "Ops Manager", "departmentId": dept_ids[2] if len(dept_ids) > 2 and dept_ids[2] else None, "salary": 90000, "status": "ACTIVE", "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
-            {"nameFirstName": "Eva", "nameLastName": "Martinez", "emailsPrimaryEmail": "eva@company.com", "jobTitle": "Intern", "departmentId": dept_ids[0] if dept_ids[0] else None, "salary": 45000, "status": "TERMINATED", "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
+            {"nameFirstName": "Nguyen", "nameLastName": "Van Thanh", "emailsPrimaryEmail": "thanh.nv@viettech.vn", "jobTitle": "Senior Full-stack Developer", "departmentId": 0, "salary": 45000000, "status": "ACTIVE", "classification": "INTERNAL"},
+            {"nameFirstName": "Tran", "nameLastName": "Thi Linh", "emailsPrimaryEmail": "linh.tt@viettech.vn", "jobTitle": "DevOps Engineer", "departmentId": 0, "salary": 42000000, "status": "ACTIVE", "classification": "INTERNAL"},
+            {"nameFirstName": "Le", "nameLastName": "Quoc Bao", "emailsPrimaryEmail": "bao.lq@viettech.vn", "jobTitle": "QA Lead", "departmentId": 0, "salary": 38000000, "status": "ACTIVE", "classification": "INTERNAL"},
+            {"nameFirstName": "Pham", "nameLastName": "Thi Thao", "emailsPrimaryEmail": "thao.pt@viettech.vn", "jobTitle": "Business Analyst", "departmentId": 1, "salary": 35000000, "status": "ACTIVE", "classification": "INTERNAL"},
+            {"nameFirstName": "Hoang", "nameLastName": "Duc Manh", "emailsPrimaryEmail": "manh.hd@viettech.vn", "jobTitle": "Product Manager", "departmentId": 1, "salary": 55000000, "status": "ACTIVE", "classification": "INTERNAL"},
+            {"nameFirstName": "Vo", "nameLastName": "Thi My", "emailsPrimaryEmail": "my.vt@viettech.vn", "jobTitle": "UI/UX Designer", "departmentId": 1, "salary": 32000000, "status": "ACTIVE", "classification": "INTERNAL"},
+            {"nameFirstName": "Do", "nameLastName": "Minh Hieu", "emailsPrimaryEmail": "hieu.dm@viettech.vn", "jobTitle": "Sales Manager", "departmentId": 2, "salary": 48000000, "status": "ACTIVE", "classification": "INTERNAL"},
+            {"nameFirstName": "Bui", "nameLastName": "Thi Nga", "emailsPrimaryEmail": "nga.bt@viettech.vn", "jobTitle": "Marketing Specialist", "departmentId": 3, "salary": 28000000, "status": "ACTIVE", "classification": "INTERNAL"},
+            {"nameFirstName": "Dang", "nameLastName": "Van Phong", "emailsPrimaryEmail": "phong.dv@viettech.vn", "jobTitle": "HR Manager", "departmentId": 4, "salary": 40000000, "status": "ACTIVE", "classification": "INTERNAL"},
+            {"nameFirstName": "Ngo", "nameLastName": "Thi Huyen", "emailsPrimaryEmail": "huyen.nt@viettech.vn", "jobTitle": "Accountant", "departmentId": 4, "salary": 25000000, "status": "ACTIVE", "classification": "INTERNAL"},
+            {"nameFirstName": "Nguyen", "nameLastName": "Hoang Long", "emailsPrimaryEmail": "long.nh@viettech.vn", "jobTitle": "Junior Developer", "departmentId": 0, "salary": 15000000, "status": "ACTIVE", "classification": "INTERNAL"},
+            {"nameFirstName": "Tran", "nameLastName": "Minh Tri", "emailsPrimaryEmail": "tri.tm@viettech.vn", "jobTitle": "Intern", "departmentId": 0, "salary": 8000000, "status": "TERMINATED", "classification": "INTERNAL"},
         ]
         emp_ids = []
         for e in emp_data:
-            clean = {k: v for k, v in e.items() if v is not None}
+            data = {k: v for k, v in e.items() if k != "departmentId"}
+            di = e["departmentId"]
+            if di < len(dept_ids) and dept_ids[di]:
+                data["departmentId"] = dept_ids[di]
+            data["createdBy"] = member_id
+            data["modifiedBy"] = member_id
+            clean = {k: v for k, v in data.items() if v is not None}
             eid = create(token, "employee", clean)
             emp_ids.append(eid)
             if eid:
                 hrm_count += 1
-                print(f"   ✓ Employee: {e['nameFirstName']} {e['nameLastName']}")
+                print(f"   + Employee: {e['nameFirstName']} {e['nameLastName']}")
 
         # Leave Requests
         lr_data = [
-            {"employeeId": emp_ids[0], "leaveType": "ANNUAL", "startDate": "2026-04-10T00:00:00Z", "endDate": "2026-04-14T00:00:00Z", "status": "PENDING", "reason": "Family vacation", "approverId": member_id, "createdBy": member_id, "modifiedBy": member_id},
-            {"employeeId": emp_ids[1], "leaveType": "SICK", "startDate": "2026-03-20T00:00:00Z", "endDate": "2026-03-21T00:00:00Z", "status": "APPROVED", "reason": "Flu", "approverId": member_id, "createdBy": member_id, "modifiedBy": member_id},
-            {"employeeId": emp_ids[2], "leaveType": "PERSONAL", "startDate": "2026-05-01T00:00:00Z", "endDate": "2026-05-02T00:00:00Z", "status": "REJECTED", "reason": "Moving day", "approverId": member_id, "createdBy": member_id, "modifiedBy": member_id},
-            {"employeeId": emp_ids[4], "leaveType": "ANNUAL", "startDate": "2026-03-25T00:00:00Z", "endDate": "2026-04-05T00:00:00Z", "status": "CANCELLED", "reason": "Extended leave", "approverId": member_id, "createdBy": member_id, "modifiedBy": member_id},
+            {"employeeId": emp_ids[0], "leaveType": "ANNUAL", "startDate": "2026-01-25T00:00:00Z", "endDate": "2026-02-02T00:00:00Z", "status": "APPROVED", "reason": "Tet Nguyen Dan holiday", "approverId": member_id, "createdBy": member_id, "modifiedBy": member_id},
+            {"employeeId": emp_ids[1], "leaveType": "SICK", "startDate": "2026-03-20T00:00:00Z", "endDate": "2026-03-21T00:00:00Z", "status": "APPROVED", "reason": "Flu — visited clinic", "approverId": member_id, "createdBy": member_id, "modifiedBy": member_id},
+            {"employeeId": emp_ids[3], "leaveType": "PERSONAL", "startDate": "2026-04-30T00:00:00Z", "endDate": "2026-05-01T00:00:00Z", "status": "PENDING", "reason": "Reunification Day bridge day", "approverId": member_id, "createdBy": member_id, "modifiedBy": member_id},
+            {"employeeId": emp_ids[6], "leaveType": "ANNUAL", "startDate": "2026-06-01T00:00:00Z", "endDate": "2026-06-05T00:00:00Z", "status": "PENDING", "reason": "Family trip to Da Nang", "approverId": member_id, "createdBy": member_id, "modifiedBy": member_id},
+            {"employeeId": emp_ids[4], "leaveType": "PERSONAL", "startDate": "2026-05-15T00:00:00Z", "endDate": "2026-05-16T00:00:00Z", "status": "REJECTED", "reason": "Personal errand — conflict with product launch", "approverId": member_id, "createdBy": member_id, "modifiedBy": member_id},
+            {"employeeId": emp_ids[8], "leaveType": "ANNUAL", "startDate": "2026-01-25T00:00:00Z", "endDate": "2026-02-03T00:00:00Z", "status": "APPROVED", "reason": "Extended Tet break — visiting family in Hue", "approverId": member_id, "createdBy": member_id, "modifiedBy": member_id},
         ]
         for lr in lr_data:
             clean = {k: v for k, v in lr.items() if v is not None}
             lid = create(token, "leaveRequest", clean)
             if lid:
                 hrm_count += 1
-                print(f"   ✓ LeaveRequest: {lr['leaveType']} ({lr['status']})")
+                print(f"   + Leave: {lr['leaveType']} ({lr['status']})")
 
         # Attendance
         att_data = [
-            {"employeeId": emp_ids[0], "date": "2026-03-31T00:00:00Z", "checkIn": "2026-03-31T08:30:00Z", "checkOut": "2026-03-31T17:30:00Z", "hoursWorked": 9, "status": "PRESENT", "createdBy": member_id, "modifiedBy": member_id},
-            {"employeeId": emp_ids[1], "date": "2026-03-31T00:00:00Z", "checkIn": "2026-03-31T09:15:00Z", "checkOut": "2026-03-31T18:00:00Z", "hoursWorked": 8.75, "status": "LATE", "createdBy": member_id, "modifiedBy": member_id},
-            {"employeeId": emp_ids[2], "date": "2026-03-31T00:00:00Z", "checkIn": "2026-03-31T08:00:00Z", "checkOut": "2026-03-31T17:00:00Z", "hoursWorked": 9, "status": "PRESENT", "createdBy": member_id, "modifiedBy": member_id},
+            {"employeeId": emp_ids[0], "date": "2026-03-31T00:00:00Z", "checkIn": "2026-03-31T08:00:00Z", "checkOut": "2026-03-31T17:30:00Z", "hoursWorked": 9.5, "status": "PRESENT", "createdBy": member_id, "modifiedBy": member_id},
+            {"employeeId": emp_ids[1], "date": "2026-03-31T00:00:00Z", "checkIn": "2026-03-31T09:15:00Z", "checkOut": "2026-03-31T18:30:00Z", "hoursWorked": 9.25, "status": "LATE", "createdBy": member_id, "modifiedBy": member_id},
+            {"employeeId": emp_ids[2], "date": "2026-03-31T00:00:00Z", "checkIn": "2026-03-31T08:30:00Z", "checkOut": "2026-03-31T17:30:00Z", "hoursWorked": 9, "status": "PRESENT", "createdBy": member_id, "modifiedBy": member_id},
             {"employeeId": emp_ids[3], "date": "2026-03-31T00:00:00Z", "checkIn": "2026-03-31T08:00:00Z", "checkOut": "2026-03-31T12:00:00Z", "hoursWorked": 4, "status": "HALF_DAY", "createdBy": member_id, "modifiedBy": member_id},
-            {"employeeId": emp_ids[4], "date": "2026-03-31T00:00:00Z", "status": "ABSENT", "createdBy": member_id, "modifiedBy": member_id},
+            {"employeeId": emp_ids[4], "date": "2026-03-31T00:00:00Z", "checkIn": "2026-03-31T07:45:00Z", "checkOut": "2026-03-31T18:00:00Z", "hoursWorked": 10.25, "status": "PRESENT", "createdBy": member_id, "modifiedBy": member_id},
+            {"employeeId": emp_ids[6], "date": "2026-03-31T00:00:00Z", "checkIn": "2026-03-31T08:30:00Z", "checkOut": "2026-03-31T17:00:00Z", "hoursWorked": 8.5, "status": "PRESENT", "createdBy": member_id, "modifiedBy": member_id},
+            {"employeeId": emp_ids[7], "date": "2026-03-31T00:00:00Z", "status": "ABSENT", "createdBy": member_id, "modifiedBy": member_id},
+            {"employeeId": emp_ids[10], "date": "2026-03-31T00:00:00Z", "checkIn": "2026-03-31T08:00:00Z", "checkOut": "2026-03-31T17:00:00Z", "hoursWorked": 9, "status": "PRESENT", "createdBy": member_id, "modifiedBy": member_id},
         ]
         for a in att_data:
             clean = {k: v for k, v in a.items() if v is not None}
             aid = create(token, "attendance", clean)
             if aid:
                 hrm_count += 1
-                print(f"   ✓ Attendance: {a['status']}")
+                print(f"   + Attendance: {a['status']}")
 
-        # Payroll
+        # Payroll (VND monthly)
         pay_data = [
-            {"employeeId": emp_ids[0], "period": "2026-03", "baseSalary": 7916, "deductions": 1583, "bonuses": 500, "netPay": 6833, "status": "PAID", "classification": "CONFIDENTIAL", "createdBy": member_id, "modifiedBy": member_id},
-            {"employeeId": emp_ids[1], "period": "2026-03", "baseSalary": 7333, "deductions": 1466, "bonuses": 0, "netPay": 5867, "status": "PROCESSED", "classification": "CONFIDENTIAL", "createdBy": member_id, "modifiedBy": member_id},
-            {"employeeId": emp_ids[2], "period": "2026-03", "baseSalary": 7666, "deductions": 1533, "bonuses": 200, "netPay": 6333, "status": "DRAFT", "classification": "CONFIDENTIAL", "createdBy": member_id, "modifiedBy": member_id},
+            {"employeeId": emp_ids[0], "period": "2026-03", "baseSalary": 45000000, "deductions": 4725000, "bonuses": 5000000, "netPay": 45275000, "status": "PAID", "classification": "CONFIDENTIAL", "createdBy": member_id, "modifiedBy": member_id},
+            {"employeeId": emp_ids[4], "period": "2026-03", "baseSalary": 55000000, "deductions": 5775000, "bonuses": 8000000, "netPay": 57225000, "status": "PAID", "classification": "CONFIDENTIAL", "createdBy": member_id, "modifiedBy": member_id},
+            {"employeeId": emp_ids[6], "period": "2026-03", "baseSalary": 48000000, "deductions": 5040000, "bonuses": 12000000, "netPay": 54960000, "status": "PROCESSED", "classification": "CONFIDENTIAL", "createdBy": member_id, "modifiedBy": member_id},
+            {"employeeId": emp_ids[8], "period": "2026-03", "baseSalary": 40000000, "deductions": 4200000, "bonuses": 0, "netPay": 35800000, "status": "DRAFT", "classification": "CONFIDENTIAL", "createdBy": member_id, "modifiedBy": member_id},
+            {"employeeId": emp_ids[10], "period": "2026-03", "baseSalary": 15000000, "deductions": 1575000, "bonuses": 0, "netPay": 13425000, "status": "PAID", "classification": "CONFIDENTIAL", "createdBy": member_id, "modifiedBy": member_id},
         ]
         for p in pay_data:
             clean = {k: v for k, v in p.items() if v is not None}
             pid = create(token, "payroll", clean)
             if pid:
                 hrm_count += 1
-                print(f"   ✓ Payroll: {p['period']} ({p['status']})")
+                print(f"   + Payroll: {p['period']} ({p['status']})")
+
+        # Performance Reviews
+        pr_data = [
+            {"employeeId": emp_ids[0], "reviewerId": member_id, "period": "2025-H2", "overallRating": 5, "goals": "Lead migration to Go microservices. Mentor 2 junior devs.", "achievements": "Completed API rewrite, 40% latency reduction. Mentored Nguyen Hoang Long.", "areasForImprovement": "Documentation could be more thorough.", "comments": "Excellent technical leadership.", "status": "COMPLETED", "createdBy": member_id, "modifiedBy": member_id},
+            {"employeeId": emp_ids[4], "reviewerId": member_id, "period": "2025-H2", "overallRating": 4, "goals": "Launch AI Platform v2. Increase NPS by 10 points.", "achievements": "Launched on time. NPS increased 8 points (target was 10).", "areasForImprovement": "Better stakeholder communication during delays.", "comments": "Strong product vision, minor communication gaps.", "status": "COMPLETED", "createdBy": member_id, "modifiedBy": member_id},
+            {"employeeId": emp_ids[6], "reviewerId": member_id, "period": "2025-H2", "overallRating": 5, "goals": "Close 10B VND in new business. Expand to 3 new enterprise accounts.", "achievements": "Closed 12.5B VND. Added FPT, VNPay, and Techcombank.", "areasForImprovement": "CRM data entry consistency.", "comments": "Top performer. Exceeded all targets.", "status": "COMPLETED", "createdBy": member_id, "modifiedBy": member_id},
+            {"employeeId": emp_ids[10], "reviewerId": member_id, "period": "Probation (90 days)", "overallRating": 3, "goals": "Complete onboarding. Deliver 3 feature tickets independently.", "achievements": "Completed 2 of 3 tickets. Good attitude, needs more mentoring.", "areasForImprovement": "Code review feedback incorporation. Testing practices.", "comments": "Promising but needs more guidance. Recommend extending probation by 1 month.", "status": "DRAFT", "createdBy": member_id, "modifiedBy": member_id},
+        ]
+        for pr in pr_data:
+            clean = {k: v for k, v in pr.items() if v is not None}
+            prid = create(token, "performanceReview", clean)
+            if prid:
+                hrm_count += 1
+                print(f"   + Review: {pr['period']} (rating {pr['overallRating']})")
 
         module_counts["HRM"] = hrm_count
-        print(f"   HRM seeding complete! ({hrm_count} records)")
+        print(f"   HRM complete! ({hrm_count} records)")
     else:
-        print("\n⏭️  HRM module not installed — skipping")
+        print("\nHRM module not installed — skipping")
 
     # ══════════════════════════════════════════════════════════════
-    # Project (PMBOK 8) Module
+    # Project Module (10 objects)
     # ══════════════════════════════════════════════════════════════
     if check_module_installed(token, "project"):
-        print("\n📋 Seeding Project module...")
+        print("\nSeeding Project module...")
         proj_count = 0
 
-        # Projects
         proj_data = [
-            {"name": "Website Redesign", "description": "Complete overhaul of corporate website with modern UX", "status": "EXECUTING", "startDate": "2026-01-15T00:00:00Z", "endDate": "2026-06-30T00:00:00Z", "actualCost": 95000, "plannedValue": 250000, "earnedValue": 105000, "companyId": company_ids[0] if company_ids else None, "createdBy": member_id, "modifiedBy": member_id},
-            {"name": "ERP Integration", "description": "Integrate BPMS with client ERP system for data sync", "status": "PLANNING", "startDate": "2026-04-01T00:00:00Z", "endDate": "2026-09-30T00:00:00Z", "actualCost": 0, "plannedValue": 480000, "earnedValue": 0, "companyId": company_ids[5] if len(company_ids) > 5 else None, "createdBy": member_id, "modifiedBy": member_id},
-            {"name": "Mobile App Launch", "description": "Cross-platform mobile app for field service teams", "status": "MONITORING_CONTROLLING", "startDate": "2026-02-01T00:00:00Z", "endDate": "2026-08-15T00:00:00Z", "actualCost": 42000, "plannedValue": 350000, "earnedValue": 35000, "companyId": company_ids[7] if len(company_ids) > 7 else None, "createdBy": member_id, "modifiedBy": member_id},
+            {"name": "AI Platform v2", "description": "Next-gen AI platform with Vietnamese NLP, multi-model orchestration, and enterprise dashboards", "status": "EXECUTING", "startDate": "2026-01-15T00:00:00Z", "endDate": "2026-06-30T00:00:00Z", "actualCost": 2500000000, "plannedValue": 6000000000, "earnedValue": 2800000000, "createdBy": member_id, "modifiedBy": member_id},
+            {"name": "Mobile Banking Integration", "description": "Integrate BPMS workflow engine with Techcombank T24 core banking for loan approval automation", "status": "PLANNING", "startDate": "2026-04-01T00:00:00Z", "endDate": "2026-09-30T00:00:00Z", "actualCost": 0, "plannedValue": 4800000000, "earnedValue": 0, "companyId": company_ids[7] if len(company_ids) > 7 else None, "createdBy": member_id, "modifiedBy": member_id},
+            {"name": "E-commerce Marketplace", "description": "B2B marketplace platform for Vietnamese SMEs with VNPay integration and logistics tracking", "status": "MONITORING_CONTROLLING", "startDate": "2026-02-01T00:00:00Z", "endDate": "2026-08-15T00:00:00Z", "actualCost": 1200000000, "plannedValue": 3500000000, "earnedValue": 1000000000, "createdBy": member_id, "modifiedBy": member_id},
+            {"name": "Smart City IoT", "description": "IoT dashboard and analytics for Viettel smart city pilot in 5 Vietnamese cities", "status": "PLANNING", "startDate": "2026-05-01T00:00:00Z", "endDate": "2026-12-31T00:00:00Z", "actualCost": 0, "plannedValue": 8000000000, "earnedValue": 0, "companyId": company_ids[2] if len(company_ids) > 2 else None, "createdBy": member_id, "modifiedBy": member_id},
         ]
         proj_ids = []
         for pr in proj_data:
@@ -366,15 +529,18 @@ def main():
             proj_ids.append(pid)
             if pid:
                 proj_count += 1
-                print(f"   ✓ Project: {pr['name']}")
+                print(f"   + Project: {pr['name']}")
 
         # Phases
         phase_data = [
-            {"name": "Discovery", "projectId": proj_ids[0], "startDate": "2026-01-15T00:00:00Z", "endDate": "2026-02-15T00:00:00Z", "status": "CLOSING", "createdBy": member_id, "modifiedBy": member_id},
-            {"name": "Design", "projectId": proj_ids[0], "startDate": "2026-02-16T00:00:00Z", "endDate": "2026-03-31T00:00:00Z", "status": "CLOSING", "createdBy": member_id, "modifiedBy": member_id},
-            {"name": "Development", "projectId": proj_ids[0], "startDate": "2026-04-01T00:00:00Z", "endDate": "2026-05-31T00:00:00Z", "status": "EXECUTION", "createdBy": member_id, "modifiedBy": member_id},
-            {"name": "Testing & QA", "projectId": proj_ids[0], "startDate": "2026-06-01T00:00:00Z", "endDate": "2026-06-20T00:00:00Z", "status": "INITIATION", "createdBy": member_id, "modifiedBy": member_id},
-            {"name": "Requirements", "projectId": proj_ids[1], "startDate": "2026-04-01T00:00:00Z", "endDate": "2026-04-30T00:00:00Z", "status": "INITIATION", "createdBy": member_id, "modifiedBy": member_id},
+            {"name": "Vietnamese NLP Research", "projectId": proj_ids[0], "startDate": "2026-01-15T00:00:00Z", "endDate": "2026-02-28T00:00:00Z", "status": "CLOSING", "createdBy": member_id, "modifiedBy": member_id},
+            {"name": "Model Training & Fine-tuning", "projectId": proj_ids[0], "startDate": "2026-03-01T00:00:00Z", "endDate": "2026-04-15T00:00:00Z", "status": "EXECUTION", "createdBy": member_id, "modifiedBy": member_id},
+            {"name": "Platform Development", "projectId": proj_ids[0], "startDate": "2026-04-01T00:00:00Z", "endDate": "2026-05-31T00:00:00Z", "status": "EXECUTION", "createdBy": member_id, "modifiedBy": member_id},
+            {"name": "Testing & Deployment", "projectId": proj_ids[0], "startDate": "2026-06-01T00:00:00Z", "endDate": "2026-06-30T00:00:00Z", "status": "INITIATION", "createdBy": member_id, "modifiedBy": member_id},
+            {"name": "Requirements & T24 API Study", "projectId": proj_ids[1], "startDate": "2026-04-01T00:00:00Z", "endDate": "2026-04-30T00:00:00Z", "status": "INITIATION", "createdBy": member_id, "modifiedBy": member_id},
+            {"name": "Marketplace Core Build", "projectId": proj_ids[2], "startDate": "2026-02-01T00:00:00Z", "endDate": "2026-04-30T00:00:00Z", "status": "EXECUTION", "createdBy": member_id, "modifiedBy": member_id},
+            {"name": "VNPay Integration", "projectId": proj_ids[2], "startDate": "2026-05-01T00:00:00Z", "endDate": "2026-06-30T00:00:00Z", "status": "INITIATION", "createdBy": member_id, "modifiedBy": member_id},
+            {"name": "Sensor Network Design", "projectId": proj_ids[3], "startDate": "2026-05-01T00:00:00Z", "endDate": "2026-06-30T00:00:00Z", "status": "INITIATION", "createdBy": member_id, "modifiedBy": member_id},
         ]
         phase_ids = []
         for ph in phase_data:
@@ -383,41 +549,50 @@ def main():
             phase_ids.append(phid)
             if phid:
                 proj_count += 1
-                print(f"   ✓ Phase: {ph['name']}")
+                print(f"   + Phase: {ph['name']}")
 
         # Milestones
         ms_data = [
-            {"name": "Discovery Sign-off", "projectId": proj_ids[0], "dueDate": "2026-02-15T00:00:00Z", "status": "COMPLETED", "createdBy": member_id, "modifiedBy": member_id},
-            {"name": "Design Approval", "projectId": proj_ids[0], "dueDate": "2026-03-31T00:00:00Z", "status": "COMPLETED", "createdBy": member_id, "modifiedBy": member_id},
-            {"name": "Beta Release", "projectId": proj_ids[0], "dueDate": "2026-05-15T00:00:00Z", "status": "PENDING", "createdBy": member_id, "modifiedBy": member_id},
-            {"name": "Go Live", "projectId": proj_ids[0], "dueDate": "2026-06-30T00:00:00Z", "status": "PENDING", "createdBy": member_id, "modifiedBy": member_id},
-            {"name": "ERP Kickoff", "projectId": proj_ids[1], "dueDate": "2026-04-01T00:00:00Z", "status": "PENDING", "createdBy": member_id, "modifiedBy": member_id},
-            {"name": "App Store Submission", "projectId": proj_ids[2], "dueDate": "2026-07-15T00:00:00Z", "status": "PENDING", "createdBy": member_id, "modifiedBy": member_id},
+            {"name": "Vietnamese NLP Model v1 Ready", "projectId": proj_ids[0], "dueDate": "2026-02-28T00:00:00Z", "status": "COMPLETED", "createdBy": member_id, "modifiedBy": member_id},
+            {"name": "Model Accuracy 95%+ on Vietnamese Text", "projectId": proj_ids[0], "dueDate": "2026-04-15T00:00:00Z", "status": "PENDING", "createdBy": member_id, "modifiedBy": member_id},
+            {"name": "Beta Release to FPT", "projectId": proj_ids[0], "dueDate": "2026-05-15T00:00:00Z", "status": "PENDING", "createdBy": member_id, "modifiedBy": member_id},
+            {"name": "Production Go-Live", "projectId": proj_ids[0], "dueDate": "2026-06-30T00:00:00Z", "status": "PENDING", "createdBy": member_id, "modifiedBy": member_id},
+            {"name": "T24 API Integration Complete", "projectId": proj_ids[1], "dueDate": "2026-06-30T00:00:00Z", "status": "PENDING", "createdBy": member_id, "modifiedBy": member_id},
+            {"name": "Marketplace MVP Launch", "projectId": proj_ids[2], "dueDate": "2026-04-30T00:00:00Z", "status": "PENDING", "createdBy": member_id, "modifiedBy": member_id},
+            {"name": "VNPay Payment Live", "projectId": proj_ids[2], "dueDate": "2026-06-30T00:00:00Z", "status": "PENDING", "createdBy": member_id, "modifiedBy": member_id},
+            {"name": "Techcombank Pilot Approval", "projectId": proj_ids[1], "dueDate": "2026-04-15T00:00:00Z", "status": "PENDING", "createdBy": member_id, "modifiedBy": member_id},
+            {"name": "IoT Sensor Network POC", "projectId": proj_ids[3], "dueDate": "2026-07-31T00:00:00Z", "status": "PENDING", "createdBy": member_id, "modifiedBy": member_id},
+            {"name": "Smart City Dashboard v1", "projectId": proj_ids[3], "dueDate": "2026-10-31T00:00:00Z", "status": "PENDING", "createdBy": member_id, "modifiedBy": member_id},
         ]
         for ms in ms_data:
             clean = {k: v for k, v in ms.items() if v is not None}
             mid = create(token, "milestone", clean)
             if mid:
                 proj_count += 1
-                print(f"   ✓ Milestone: {ms['name']}")
+                print(f"   + Milestone: {ms['name']}")
 
-        # Work Packages (with WBS hierarchy and dependencies)
+        # Work Packages
         wp_data = [
-            {"title": "User Research", "projectId": proj_ids[0], "phaseId": phase_ids[0] if phase_ids[0] else None, "status": "CLOSED", "workPackageType": "ACTIVITY", "assigneeId": member_id, "createdBy": member_id, "modifiedBy": member_id},
-            {"title": "Stakeholder Interviews", "projectId": proj_ids[0], "phaseId": phase_ids[0] if phase_ids[0] else None, "status": "CLOSED", "workPackageType": "TASK", "assigneeId": member_id, "createdBy": member_id, "modifiedBy": member_id},
-            {"title": "Wireframes", "projectId": proj_ids[0], "phaseId": phase_ids[1] if len(phase_ids) > 1 and phase_ids[1] else None, "status": "CLOSED", "workPackageType": "DELIVERABLE", "assigneeId": member_id, "createdBy": member_id, "modifiedBy": member_id},
-            {"title": "Visual Design", "projectId": proj_ids[0], "phaseId": phase_ids[1] if len(phase_ids) > 1 and phase_ids[1] else None, "status": "CLOSED", "workPackageType": "DELIVERABLE", "assigneeId": member_id, "createdBy": member_id, "modifiedBy": member_id},
-            {"title": "Frontend Development", "projectId": proj_ids[0], "phaseId": phase_ids[2] if len(phase_ids) > 2 and phase_ids[2] else None, "status": "IN_PROGRESS", "workPackageType": "ACTIVITY", "assigneeId": member_id, "createdBy": member_id, "modifiedBy": member_id},
-            {"title": "API Integration", "projectId": proj_ids[0], "phaseId": phase_ids[2] if len(phase_ids) > 2 and phase_ids[2] else None, "status": "IN_PROGRESS", "workPackageType": "TASK", "assigneeId": member_id, "createdBy": member_id, "modifiedBy": member_id},
-            {"title": "Database Migration", "projectId": proj_ids[0], "phaseId": phase_ids[2] if len(phase_ids) > 2 and phase_ids[2] else None, "status": "OPEN", "workPackageType": "TASK", "assigneeId": member_id, "createdBy": member_id, "modifiedBy": member_id},
-            {"title": "Unit Tests", "projectId": proj_ids[0], "phaseId": phase_ids[3] if len(phase_ids) > 3 and phase_ids[3] else None, "status": "OPEN", "workPackageType": "ACTIVITY", "assigneeId": member_id, "createdBy": member_id, "modifiedBy": member_id},
-            {"title": "Performance Testing", "projectId": proj_ids[0], "phaseId": phase_ids[3] if len(phase_ids) > 3 and phase_ids[3] else None, "status": "OPEN", "workPackageType": "TASK", "assigneeId": member_id, "createdBy": member_id, "modifiedBy": member_id},
-            {"title": "Requirements Gathering", "projectId": proj_ids[1], "phaseId": phase_ids[4] if len(phase_ids) > 4 and phase_ids[4] else None, "status": "OPEN", "workPackageType": "ACTIVITY", "assigneeId": member_id, "createdBy": member_id, "modifiedBy": member_id},
-            {"title": "Vendor Assessment", "projectId": proj_ids[1], "status": "OPEN", "workPackageType": "TASK", "assigneeId": member_id, "createdBy": member_id, "modifiedBy": member_id},
-            {"title": "UI Prototyping", "projectId": proj_ids[2], "status": "IN_PROGRESS", "workPackageType": "DELIVERABLE", "assigneeId": member_id, "createdBy": member_id, "modifiedBy": member_id},
-            {"title": "iOS Development", "projectId": proj_ids[2], "status": "OPEN", "workPackageType": "ACTIVITY", "assigneeId": member_id, "createdBy": member_id, "modifiedBy": member_id},
-            {"title": "Android Development", "projectId": proj_ids[2], "status": "OPEN", "workPackageType": "ACTIVITY", "assigneeId": member_id, "createdBy": member_id, "modifiedBy": member_id},
-            {"title": "Backend APIs for Mobile", "projectId": proj_ids[2], "status": "OPEN", "workPackageType": "TASK", "assigneeId": member_id, "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "Vietnamese tokenizer research", "projectId": proj_ids[0], "phaseId": phase_ids[0] if phase_ids[0] else None, "status": "CLOSED", "workPackageType": "ACTIVITY", "assigneeId": member_id, "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "Training data collection (Vietnamese corpus)", "projectId": proj_ids[0], "phaseId": phase_ids[0] if phase_ids[0] else None, "status": "CLOSED", "workPackageType": "TASK", "assigneeId": member_id, "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "Fine-tune LLM on Vietnamese business data", "projectId": proj_ids[0], "phaseId": phase_ids[1] if len(phase_ids) > 1 and phase_ids[1] else None, "status": "IN_PROGRESS", "workPackageType": "ACTIVITY", "assigneeId": member_id, "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "Build model evaluation framework", "projectId": proj_ids[0], "phaseId": phase_ids[1] if len(phase_ids) > 1 and phase_ids[1] else None, "status": "IN_PROGRESS", "workPackageType": "DELIVERABLE", "assigneeId": member_id, "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "API gateway and model serving", "projectId": proj_ids[0], "phaseId": phase_ids[2] if len(phase_ids) > 2 and phase_ids[2] else None, "status": "IN_PROGRESS", "workPackageType": "ACTIVITY", "assigneeId": member_id, "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "Dashboard UI (React)", "projectId": proj_ids[0], "phaseId": phase_ids[2] if len(phase_ids) > 2 and phase_ids[2] else None, "status": "OPEN", "workPackageType": "DELIVERABLE", "assigneeId": member_id, "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "Load testing (1000 concurrent users)", "projectId": proj_ids[0], "phaseId": phase_ids[3] if len(phase_ids) > 3 and phase_ids[3] else None, "status": "OPEN", "workPackageType": "TASK", "assigneeId": member_id, "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "Security audit and pen testing", "projectId": proj_ids[0], "phaseId": phase_ids[3] if len(phase_ids) > 3 and phase_ids[3] else None, "status": "OPEN", "workPackageType": "TASK", "assigneeId": member_id, "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "T24 Core Banking API mapping", "projectId": proj_ids[1], "phaseId": phase_ids[4] if len(phase_ids) > 4 and phase_ids[4] else None, "status": "OPEN", "workPackageType": "ACTIVITY", "assigneeId": member_id, "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "Loan approval workflow design", "projectId": proj_ids[1], "status": "OPEN", "workPackageType": "DELIVERABLE", "assigneeId": member_id, "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "Marketplace product catalog API", "projectId": proj_ids[2], "phaseId": phase_ids[5] if len(phase_ids) > 5 and phase_ids[5] else None, "status": "IN_PROGRESS", "workPackageType": "ACTIVITY", "assigneeId": member_id, "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "Seller onboarding flow", "projectId": proj_ids[2], "phaseId": phase_ids[5] if len(phase_ids) > 5 and phase_ids[5] else None, "status": "IN_PROGRESS", "workPackageType": "DELIVERABLE", "assigneeId": member_id, "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "VNPay payment gateway integration", "projectId": proj_ids[2], "phaseId": phase_ids[6] if len(phase_ids) > 6 and phase_ids[6] else None, "status": "OPEN", "workPackageType": "TASK", "assigneeId": member_id, "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "Order management and logistics", "projectId": proj_ids[2], "phaseId": phase_ids[6] if len(phase_ids) > 6 and phase_ids[6] else None, "status": "OPEN", "workPackageType": "ACTIVITY", "assigneeId": member_id, "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "IoT sensor protocol evaluation", "projectId": proj_ids[3], "phaseId": phase_ids[7] if len(phase_ids) > 7 and phase_ids[7] else None, "status": "OPEN", "workPackageType": "ACTIVITY", "assigneeId": member_id, "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "Air quality data pipeline", "projectId": proj_ids[3], "status": "OPEN", "workPackageType": "TASK", "assigneeId": member_id, "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "Traffic monitoring dashboard", "projectId": proj_ids[3], "status": "OPEN", "workPackageType": "DELIVERABLE", "assigneeId": member_id, "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "Mobile app for field inspectors", "projectId": proj_ids[3], "status": "OPEN", "workPackageType": "DELIVERABLE", "assigneeId": member_id, "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "Marketplace search engine (Elasticsearch)", "projectId": proj_ids[2], "phaseId": phase_ids[5] if len(phase_ids) > 5 and phase_ids[5] else None, "status": "OPEN", "workPackageType": "TASK", "assigneeId": member_id, "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "CI/CD pipeline for AI models", "projectId": proj_ids[0], "phaseId": phase_ids[2] if len(phase_ids) > 2 and phase_ids[2] else None, "status": "IN_PROGRESS", "workPackageType": "TASK", "assigneeId": member_id, "createdBy": member_id, "modifiedBy": member_id},
         ]
         wp_ids = []
         for wp in wp_data:
@@ -426,118 +601,131 @@ def main():
             wp_ids.append(wid)
             if wid:
                 proj_count += 1
-                print(f"   ✓ WP: {wp['title']}")
-
-        # Set parent references for child WPs
-        parent_child = [(0, 1), (2, 3), (4, 5), (4, 6), (7, 8), (9, 10)]
-        for parent_idx, child_idx in parent_child:
-            if wp_ids[parent_idx] and wp_ids[child_idx]:
-                gql(f'mutation($data: WorkPackageUpdateInput!) {{ updateWorkPackage(id: "{wp_ids[child_idx]}", data: $data) {{ id }} }}',
-                    {"data": {"parentWorkPackageId": wp_ids[parent_idx]}}, token)
-
-        # Set dependencies
-        dep_pairs = [(2, 0), (4, 2), (7, 4)]  # Wireframes depends on Research, Frontend on Wireframes, Tests on Frontend
-        for wp_idx, dep_idx in dep_pairs:
-            if wp_ids[wp_idx] and wp_ids[dep_idx]:
-                gql(f'mutation($data: WorkPackageUpdateInput!) {{ updateWorkPackage(id: "{wp_ids[wp_idx]}", data: $data) {{ id }} }}',
-                    {"data": {"dependsOnId": wp_ids[dep_idx]}}, token)
+                print(f"   + WP: {wp['title']}")
 
         # Time Entries
         te_data = [
-            {"workPackageId": wp_ids[0], "projectId": proj_ids[0], "memberId": member_id, "date": "2026-01-20T00:00:00Z", "hours": 8, "description": "User interview sessions", "createdBy": member_id, "modifiedBy": member_id},
-            {"workPackageId": wp_ids[0], "projectId": proj_ids[0], "memberId": member_id, "date": "2026-01-21T00:00:00Z", "hours": 6, "description": "Research synthesis", "createdBy": member_id, "modifiedBy": member_id},
-            {"workPackageId": wp_ids[2], "projectId": proj_ids[0], "memberId": member_id, "date": "2026-02-20T00:00:00Z", "hours": 8, "description": "Low-fidelity wireframes", "createdBy": member_id, "modifiedBy": member_id},
-            {"workPackageId": wp_ids[3], "projectId": proj_ids[0], "memberId": member_id, "date": "2026-03-05T00:00:00Z", "hours": 10, "description": "Visual design system", "createdBy": member_id, "modifiedBy": member_id},
-            {"workPackageId": wp_ids[4], "projectId": proj_ids[0], "memberId": member_id, "date": "2026-04-05T00:00:00Z", "hours": 8, "description": "React component library", "createdBy": member_id, "modifiedBy": member_id},
-            {"workPackageId": wp_ids[4], "projectId": proj_ids[0], "memberId": member_id, "date": "2026-04-06T00:00:00Z", "hours": 7, "description": "Page templates", "createdBy": member_id, "modifiedBy": member_id},
-            {"workPackageId": wp_ids[5], "projectId": proj_ids[0], "memberId": member_id, "date": "2026-04-10T00:00:00Z", "hours": 8, "description": "REST API integration", "createdBy": member_id, "modifiedBy": member_id},
-            {"workPackageId": wp_ids[5], "projectId": proj_ids[0], "memberId": member_id, "date": "2026-04-11T00:00:00Z", "hours": 6, "description": "Error handling", "createdBy": member_id, "modifiedBy": member_id},
-            {"workPackageId": wp_ids[11], "projectId": proj_ids[2], "memberId": member_id, "date": "2026-03-15T00:00:00Z", "hours": 8, "description": "Mobile UI prototypes", "createdBy": member_id, "modifiedBy": member_id},
-            {"workPackageId": wp_ids[11], "projectId": proj_ids[2], "memberId": member_id, "date": "2026-03-16T00:00:00Z", "hours": 5, "description": "User flow refinement", "createdBy": member_id, "modifiedBy": member_id},
+            {"workPackageId": wp_ids[0], "projectId": proj_ids[0], "memberId": member_id, "date": "2026-01-20T00:00:00Z", "hours": 8, "description": "Vietnamese tokenizer literature review", "createdBy": member_id, "modifiedBy": member_id},
+            {"workPackageId": wp_ids[0], "projectId": proj_ids[0], "memberId": member_id, "date": "2026-01-21T00:00:00Z", "hours": 6, "description": "VnCoreNLP evaluation and benchmarking", "createdBy": member_id, "modifiedBy": member_id},
+            {"workPackageId": wp_ids[1], "projectId": proj_ids[0], "memberId": member_id, "date": "2026-02-05T00:00:00Z", "hours": 8, "description": "Scraping Vietnamese business corpus", "createdBy": member_id, "modifiedBy": member_id},
+            {"workPackageId": wp_ids[2], "projectId": proj_ids[0], "memberId": member_id, "date": "2026-03-10T00:00:00Z", "hours": 10, "description": "LLM fine-tuning experiment batch 1", "createdBy": member_id, "modifiedBy": member_id},
+            {"workPackageId": wp_ids[2], "projectId": proj_ids[0], "memberId": member_id, "date": "2026-03-15T00:00:00Z", "hours": 8, "description": "Hyperparameter optimization", "createdBy": member_id, "modifiedBy": member_id},
+            {"workPackageId": wp_ids[4], "projectId": proj_ids[0], "memberId": member_id, "date": "2026-04-01T00:00:00Z", "hours": 8, "description": "API gateway setup with rate limiting", "createdBy": member_id, "modifiedBy": member_id},
+            {"workPackageId": wp_ids[4], "projectId": proj_ids[0], "memberId": member_id, "date": "2026-04-02T00:00:00Z", "hours": 7, "description": "Model serving infrastructure (GPU)", "createdBy": member_id, "modifiedBy": member_id},
+            {"workPackageId": wp_ids[10], "projectId": proj_ids[2], "memberId": member_id, "date": "2026-03-01T00:00:00Z", "hours": 8, "description": "Product catalog schema design", "createdBy": member_id, "modifiedBy": member_id},
+            {"workPackageId": wp_ids[10], "projectId": proj_ids[2], "memberId": member_id, "date": "2026-03-02T00:00:00Z", "hours": 6, "description": "REST API implementation", "createdBy": member_id, "modifiedBy": member_id},
+            {"workPackageId": wp_ids[11], "projectId": proj_ids[2], "memberId": member_id, "date": "2026-03-15T00:00:00Z", "hours": 8, "description": "Seller registration flow UI", "createdBy": member_id, "modifiedBy": member_id},
+            {"workPackageId": wp_ids[11], "projectId": proj_ids[2], "memberId": member_id, "date": "2026-03-16T00:00:00Z", "hours": 5, "description": "KYC document upload integration", "createdBy": member_id, "modifiedBy": member_id},
+            {"workPackageId": wp_ids[19], "projectId": proj_ids[0], "memberId": member_id, "date": "2026-04-03T00:00:00Z", "hours": 8, "description": "GitHub Actions pipeline for model deployment", "createdBy": member_id, "modifiedBy": member_id},
+            {"workPackageId": wp_ids[3], "projectId": proj_ids[0], "memberId": member_id, "date": "2026-03-20T00:00:00Z", "hours": 6, "description": "Evaluation metrics framework (BLEU, ROUGE)", "createdBy": member_id, "modifiedBy": member_id},
+            {"workPackageId": wp_ids[18], "projectId": proj_ids[2], "memberId": member_id, "date": "2026-03-25T00:00:00Z", "hours": 8, "description": "Elasticsearch index design for products", "createdBy": member_id, "modifiedBy": member_id},
+            {"workPackageId": wp_ids[8], "projectId": proj_ids[1], "memberId": member_id, "date": "2026-04-05T00:00:00Z", "hours": 4, "description": "T24 REST API documentation review", "createdBy": member_id, "modifiedBy": member_id},
         ]
         for te in te_data:
             clean = {k: v for k, v in te.items() if v is not None}
             teid = create(token, "timeEntry", clean)
             if teid:
                 proj_count += 1
-                print(f"   ✓ TimeEntry: {te['description']}")
+                print(f"   + TimeEntry: {te['description']}")
 
         # Risks
         risk_data = [
-            {"title": "Scope Creep", "projectId": proj_ids[0], "probability": "HIGH", "impact": "HIGH", "status": "IDENTIFIED", "riskResponse": "MITIGATE", "description": "Stakeholders keep adding features mid-sprint", "createdBy": member_id, "modifiedBy": member_id},
-            {"title": "Key Developer Turnover", "projectId": proj_ids[0], "probability": "MEDIUM", "impact": "HIGH", "status": "RESPONDING", "riskResponse": "MITIGATE", "description": "Lead frontend developer considering other offers", "createdBy": member_id, "modifiedBy": member_id},
-            {"title": "API Compatibility Issues", "projectId": proj_ids[1], "probability": "HIGH", "impact": "MEDIUM", "status": "ANALYZING", "riskResponse": "AVOID", "description": "Legacy ERP uses SOAP — may need adapter layer", "createdBy": member_id, "modifiedBy": member_id},
-            {"title": "Budget Overrun", "projectId": proj_ids[2], "probability": "MEDIUM", "impact": "HIGH", "status": "IDENTIFIED", "riskResponse": "TRANSFER", "description": "Cross-platform development more complex than estimated", "createdBy": member_id, "modifiedBy": member_id},
-            {"title": "App Store Rejection", "projectId": proj_ids[2], "probability": "LOW", "impact": "MEDIUM", "status": "MONITORING", "riskResponse": "ACCEPT", "description": "Apple review guidelines keep changing", "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "Vietnamese NLP data quality", "projectId": proj_ids[0], "probability": "HIGH", "impact": "HIGH", "status": "RESPONDING", "riskResponse": "MITIGATE", "description": "Limited high-quality Vietnamese business text corpus. May affect model accuracy.", "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "GPU shortage for training", "projectId": proj_ids[0], "probability": "MEDIUM", "impact": "HIGH", "status": "IDENTIFIED", "riskResponse": "MITIGATE", "description": "Cloud GPU instances (A100) frequently unavailable in Asia Pacific region.", "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "T24 API compatibility", "projectId": proj_ids[1], "probability": "HIGH", "impact": "MEDIUM", "status": "ANALYZING", "riskResponse": "AVOID", "description": "Techcombank T24 uses legacy SOAP API. May need adapter layer.", "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "VNPay certification delays", "projectId": proj_ids[2], "probability": "MEDIUM", "impact": "HIGH", "status": "IDENTIFIED", "riskResponse": "TRANSFER", "description": "VNPay merchant certification takes 4-6 weeks. Could delay marketplace launch.", "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "Smart City regulatory approval", "projectId": proj_ids[3], "probability": "MEDIUM", "impact": "HIGH", "status": "MONITORING", "riskResponse": "ACCEPT", "description": "Vietnam Ministry of IT requires approval for city-wide IoT sensor deployment.", "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "Key developer turnover (Tet effect)", "projectId": proj_ids[0], "probability": "MEDIUM", "impact": "HIGH", "status": "RESPONDING", "riskResponse": "MITIGATE", "description": "Post-Tet job market surge. 2 senior devs received competing offers.", "createdBy": member_id, "modifiedBy": member_id},
         ]
         for r in risk_data:
             clean = {k: v for k, v in r.items() if v is not None}
             rid = create(token, "risk", clean)
             if rid:
                 proj_count += 1
-                print(f"   ✓ Risk: {r['title']}")
+                print(f"   + Risk: {r['title']}")
 
         # Stakeholders
         sh_data = [
-            {"projectId": proj_ids[0], "name": "Alice Johnson", "contactPersonId": person_ids[0] if person_ids else None, "role": "Sponsor", "influence": "HIGH", "engagement": "LEADING", "createdBy": member_id, "modifiedBy": member_id},
-            {"projectId": proj_ids[0], "name": "Carol Martinez", "contactPersonId": person_ids[2] if len(person_ids) > 2 else None, "role": "Key User", "influence": "MEDIUM", "engagement": "SUPPORTIVE", "createdBy": member_id, "modifiedBy": member_id},
-            {"projectId": proj_ids[1], "name": "Frank O'Brien", "contactPersonId": person_ids[5] if len(person_ids) > 5 else None, "role": "Sponsor", "influence": "HIGH", "engagement": "LEADING", "createdBy": member_id, "modifiedBy": member_id},
-            {"projectId": proj_ids[2], "name": "Henry Patel", "contactPersonId": person_ids[7] if len(person_ids) > 7 else None, "role": "Key User", "influence": "MEDIUM", "engagement": "SUPPORTIVE", "createdBy": member_id, "modifiedBy": member_id},
+            {"projectId": proj_ids[0], "name": "Nguyen Minh Tuan (FPT)", "contactPersonId": person_ids[0] if person_ids else None, "role": "Key Client Sponsor", "influence": "HIGH", "engagement": "LEADING", "createdBy": member_id, "modifiedBy": member_id},
+            {"projectId": proj_ids[1], "name": "Bui Quang Huy (Techcombank)", "contactPersonId": person_ids[7] if len(person_ids) > 7 else None, "role": "Project Sponsor", "influence": "HIGH", "engagement": "LEADING", "createdBy": member_id, "modifiedBy": member_id},
+            {"projectId": proj_ids[2], "name": "Vo Thanh Son (VNPay)", "contactPersonId": person_ids[5] if len(person_ids) > 5 else None, "role": "Payment Partner", "influence": "MEDIUM", "engagement": "SUPPORTIVE", "createdBy": member_id, "modifiedBy": member_id},
+            {"projectId": proj_ids[3], "name": "Le Hoang Nam (Viettel)", "contactPersonId": person_ids[2] if len(person_ids) > 2 else None, "role": "Client Sponsor", "influence": "HIGH", "engagement": "LEADING", "createdBy": member_id, "modifiedBy": member_id},
+            {"projectId": proj_ids[0], "name": "Bui Thi Kim Ngan (Vingroup)", "contactPersonId": person_ids[17] if len(person_ids) > 17 else None, "role": "AI Advisor", "influence": "MEDIUM", "engagement": "SUPPORTIVE", "createdBy": member_id, "modifiedBy": member_id},
         ]
         for sh in sh_data:
             clean = {k: v for k, v in sh.items() if v is not None}
             sid = create(token, "stakeholder", clean)
             if sid:
                 proj_count += 1
-                print(f"   ✓ Stakeholder: {sh['role']}")
+                print(f"   + Stakeholder: {sh['name']}")
 
         # Change Requests
         cr_data = [
-            {"projectId": proj_ids[0], "title": "Add multilingual support", "description": "Stakeholder requests EN/VI language toggle on all pages", "status": "APPROVED", "priority": "MEDIUM", "impact": "MEDIUM", "category": "SCOPE", "requestedById": member_id, "createdBy": member_id, "modifiedBy": member_id},
-            {"projectId": proj_ids[0], "title": "Integrate analytics dashboard", "description": "Marketing wants Google Analytics 4 event tracking", "status": "SUBMITTED", "priority": "LOW", "impact": "LOW", "category": "SCOPE", "requestedById": member_id, "createdBy": member_id, "modifiedBy": member_id},
-            {"projectId": proj_ids[1], "title": "Add real-time sync requirement", "description": "CFO wants live data feed instead of batch sync", "status": "UNDER_REVIEW", "priority": "HIGH", "impact": "HIGH", "category": "COST", "requestedById": member_id, "createdBy": member_id, "modifiedBy": member_id},
+            {"projectId": proj_ids[0], "title": "Add Vietnamese voice-to-text support", "description": "FPT requests speech recognition for Vietnamese call center use case", "status": "APPROVED", "priority": "MEDIUM", "impact": "MEDIUM", "category": "SCOPE", "requestedById": member_id, "createdBy": member_id, "modifiedBy": member_id},
+            {"projectId": proj_ids[0], "title": "Multi-GPU inference support", "description": "Scale model serving across multiple GPUs for enterprise throughput", "status": "SUBMITTED", "priority": "HIGH", "impact": "HIGH", "category": "COST", "requestedById": member_id, "createdBy": member_id, "modifiedBy": member_id},
+            {"projectId": proj_ids[1], "title": "Add SBV compliance reporting", "description": "State Bank of Vietnam requires monthly transaction audit reports", "status": "UNDER_REVIEW", "priority": "HIGH", "impact": "HIGH", "category": "SCOPE", "requestedById": member_id, "createdBy": member_id, "modifiedBy": member_id},
+            {"projectId": proj_ids[2], "title": "MoMo payment gateway addition", "description": "Sellers request MoMo as alternative to VNPay", "status": "SUBMITTED", "priority": "MEDIUM", "impact": "MEDIUM", "category": "SCOPE", "requestedById": member_id, "createdBy": member_id, "modifiedBy": member_id},
         ]
         for cr in cr_data:
             clean = {k: v for k, v in cr.items() if v is not None}
             crid = create(token, "changeRequest", clean)
             if crid:
                 proj_count += 1
-                print(f"   ✓ ChangeRequest: {cr['title']}")
+                print(f"   + ChangeRequest: {cr['title']}")
 
         # Resource Allocations
         ra_data = [
-            {"projectId": proj_ids[0], "memberId": member_id, "role": "Senior Frontend Dev", "allocationPercent": 100, "startDate": "2026-04-01T00:00:00Z", "endDate": "2026-06-30T00:00:00Z", "createdBy": member_id, "modifiedBy": member_id},
-            {"projectId": proj_ids[0], "memberId": member_id, "role": "UX Designer", "allocationPercent": 50, "startDate": "2026-02-01T00:00:00Z", "endDate": "2026-04-30T00:00:00Z", "createdBy": member_id, "modifiedBy": member_id},
-            {"projectId": proj_ids[0], "memberId": member_id, "role": "QA Engineer", "allocationPercent": 100, "startDate": "2026-06-01T00:00:00Z", "endDate": "2026-06-20T00:00:00Z", "createdBy": member_id, "modifiedBy": member_id},
-            {"projectId": proj_ids[1], "memberId": member_id, "role": "Integration Architect", "allocationPercent": 75, "startDate": "2026-04-01T00:00:00Z", "endDate": "2026-09-30T00:00:00Z", "createdBy": member_id, "modifiedBy": member_id},
-            {"projectId": proj_ids[2], "memberId": member_id, "role": "iOS Developer", "allocationPercent": 100, "startDate": "2026-04-01T00:00:00Z", "endDate": "2026-07-31T00:00:00Z", "createdBy": member_id, "modifiedBy": member_id},
-            {"projectId": proj_ids[2], "memberId": member_id, "role": "Android Developer", "allocationPercent": 100, "startDate": "2026-04-01T00:00:00Z", "endDate": "2026-07-31T00:00:00Z", "createdBy": member_id, "modifiedBy": member_id},
+            {"projectId": proj_ids[0], "memberId": member_id, "role": "AI/ML Engineer", "allocationPercent": 100, "startDate": "2026-01-15T00:00:00Z", "endDate": "2026-06-30T00:00:00Z", "createdBy": member_id, "modifiedBy": member_id},
+            {"projectId": proj_ids[0], "memberId": member_id, "role": "Full-stack Developer", "allocationPercent": 80, "startDate": "2026-04-01T00:00:00Z", "endDate": "2026-06-30T00:00:00Z", "createdBy": member_id, "modifiedBy": member_id},
+            {"projectId": proj_ids[1], "memberId": member_id, "role": "Integration Architect", "allocationPercent": 50, "startDate": "2026-04-01T00:00:00Z", "endDate": "2026-09-30T00:00:00Z", "createdBy": member_id, "modifiedBy": member_id},
+            {"projectId": proj_ids[2], "memberId": member_id, "role": "Backend Developer", "allocationPercent": 100, "startDate": "2026-02-01T00:00:00Z", "endDate": "2026-08-15T00:00:00Z", "createdBy": member_id, "modifiedBy": member_id},
+            {"projectId": proj_ids[3], "memberId": member_id, "role": "IoT Engineer", "allocationPercent": 100, "startDate": "2026-05-01T00:00:00Z", "endDate": "2026-12-31T00:00:00Z", "createdBy": member_id, "modifiedBy": member_id},
+            {"projectId": proj_ids[2], "memberId": member_id, "role": "QA Engineer", "allocationPercent": 50, "startDate": "2026-04-01T00:00:00Z", "endDate": "2026-08-15T00:00:00Z", "createdBy": member_id, "modifiedBy": member_id},
         ]
         for ra in ra_data:
             clean = {k: v for k, v in ra.items() if v is not None}
             raid = create(token, "resourceAllocation", clean)
             if raid:
                 proj_count += 1
-                print(f"   ✓ Resource: {ra['role']}")
+                print(f"   + Resource: {ra['role']}")
+
+        # Issues
+        issue_data = [
+            {"title": "Vietnamese diacritical marks stripped in search", "projectId": proj_ids[0], "status": "OPEN", "priority": "CRITICAL", "description": "Search index strips Vietnamese diacritics, causing incorrect results for words like 'bao' vs 'bao' (newspaper vs report).", "assigneeId": member_id, "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "Model inference timeout on long documents", "projectId": proj_ids[0], "status": "IN_PROGRESS", "priority": "HIGH", "description": "Documents > 5000 words cause inference timeout. Need chunking strategy.", "assigneeId": member_id, "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "T24 SOAP adapter memory leak", "projectId": proj_ids[1], "status": "OPEN", "priority": "HIGH", "description": "SOAP XML parser leaks memory under sustained load. Affects loan processing.", "assigneeId": member_id, "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "VNPay callback URL mismatch in staging", "projectId": proj_ids[2], "status": "OPEN", "priority": "MEDIUM", "description": "VNPay IPN callback returns 404 on staging env. Prod URL works fine.", "assigneeId": member_id, "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "Marketplace image upload slow on 3G", "projectId": proj_ids[2], "status": "IN_PROGRESS", "priority": "MEDIUM", "description": "Vietnamese rural sellers on 3G networks experience 30s+ upload times. Need compression.", "assigneeId": member_id, "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "IoT sensor data format inconsistency", "projectId": proj_ids[3], "status": "OPEN", "priority": "HIGH", "description": "Different sensor manufacturers use different JSON schemas. Need normalization layer.", "assigneeId": member_id, "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "Dashboard chart rendering error on Safari", "projectId": proj_ids[0], "status": "OPEN", "priority": "LOW", "description": "D3.js charts fail to render on Safari 17. Works on Chrome and Firefox.", "assigneeId": member_id, "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "Seller KYC verification queue backlog", "projectId": proj_ids[2], "status": "IN_PROGRESS", "priority": "HIGH", "description": "Manual KYC review queue at 200+ pending. Need automated verification.", "assigneeId": member_id, "createdBy": member_id, "modifiedBy": member_id},
+        ]
+        for iss in issue_data:
+            clean = {k: v for k, v in iss.items() if v is not None}
+            iid = create(token, "issue", clean)
+            if iid:
+                proj_count += 1
+                print(f"   + Issue: {iss['title'][:50]}")
 
         module_counts["Project"] = proj_count
-        print(f"   Project seeding complete! ({proj_count} records)")
+        print(f"   Project complete! ({proj_count} records)")
     else:
-        print("\n⏭️  Project module not installed — skipping")
+        print("\nProject module not installed — skipping")
 
     # ══════════════════════════════════════════════════════════════
-    # Finance Module
+    # Finance Module (VND)
     # ══════════════════════════════════════════════════════════════
     if check_module_installed(token, "finance"):
-        print("\n💵 Seeding Finance module...")
+        print("\nSeeding Finance module...")
         fin_count = 0
 
-        # Accounts
         acct_data = [
-            {"name": "Operating Account", "accountType": "ASSET", "balance": 524000, "currency": "USD", "status": "ACTIVE", "createdBy": member_id, "modifiedBy": member_id},
-            {"name": "Accounts Receivable", "accountType": "ASSET", "balance": 185000, "currency": "USD", "status": "ACTIVE", "createdBy": member_id, "modifiedBy": member_id},
-            {"name": "Accounts Payable", "accountType": "LIABILITY", "balance": 67000, "currency": "USD", "status": "ACTIVE", "createdBy": member_id, "modifiedBy": member_id},
-            {"name": "Revenue", "accountType": "REVENUE", "balance": 1255000, "currency": "USD", "status": "ACTIVE", "createdBy": member_id, "modifiedBy": member_id},
+            {"name": "Tai Khoan Giao Dich (Operating)", "accountType": "ASSET", "balance": 12000000000, "currency": "VND", "status": "ACTIVE", "createdBy": member_id, "modifiedBy": member_id},
+            {"name": "Cong No Phai Thu (Receivable)", "accountType": "ASSET", "balance": 8500000000, "currency": "VND", "status": "ACTIVE", "createdBy": member_id, "modifiedBy": member_id},
+            {"name": "Cong No Phai Tra (Payable)", "accountType": "LIABILITY", "balance": 3200000000, "currency": "VND", "status": "ACTIVE", "createdBy": member_id, "modifiedBy": member_id},
+            {"name": "Doanh Thu (Revenue)", "accountType": "REVENUE", "balance": 25000000000, "currency": "VND", "status": "ACTIVE", "createdBy": member_id, "modifiedBy": member_id},
+            {"name": "Tien Mat (Cash)", "accountType": "ASSET", "balance": 500000000, "currency": "VND", "status": "ACTIVE", "createdBy": member_id, "modifiedBy": member_id},
+            {"name": "Thue GTGT (VAT Tax)", "accountType": "LIABILITY", "balance": 1800000000, "currency": "VND", "status": "ACTIVE", "createdBy": member_id, "modifiedBy": member_id},
         ]
         acct_ids = []
         for a in acct_data:
@@ -546,16 +734,19 @@ def main():
             acct_ids.append(aid)
             if aid:
                 fin_count += 1
-                print(f"   ✓ Account: {a['name']}")
+                print(f"   + Account: {a['name']}")
 
-        # Invoices
         inv_data = [
-            {"invoiceNumber": "INV-2026-001", "companyId": company_ids[0] if company_ids else None, "amount": 480000, "tax": 0, "total": 480000, "status": "PAID", "issuedDate": "2026-02-15T00:00:00Z", "dueDate": "2026-03-15T00:00:00Z", "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
-            {"invoiceNumber": "INV-2026-002", "companyId": company_ids[5] if len(company_ids) > 5 else None, "amount": 620000, "tax": 0, "total": 620000, "status": "PAID", "issuedDate": "2026-01-20T00:00:00Z", "dueDate": "2026-02-20T00:00:00Z", "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
-            {"invoiceNumber": "INV-2026-003", "companyId": company_ids[4] if len(company_ids) > 4 else None, "amount": 155000, "tax": 0, "total": 155000, "status": "PAID", "issuedDate": "2026-03-10T00:00:00Z", "dueDate": "2026-04-10T00:00:00Z", "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
-            {"invoiceNumber": "INV-2026-004", "companyId": company_ids[1] if len(company_ids) > 1 else None, "amount": 125000, "tax": 0, "total": 125000, "status": "SENT", "issuedDate": "2026-03-25T00:00:00Z", "dueDate": "2026-04-25T00:00:00Z", "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
-            {"invoiceNumber": "INV-2026-005", "companyId": company_ids[2] if len(company_ids) > 2 else None, "amount": 92500, "tax": 0, "total": 92500, "status": "DRAFT", "issuedDate": "2026-03-30T00:00:00Z", "dueDate": "2026-04-30T00:00:00Z", "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
-            {"invoiceNumber": "INV-2026-006", "companyId": company_ids[8] if len(company_ids) > 8 else None, "amount": 87500, "tax": 0, "total": 87500, "status": "OVERDUE", "issuedDate": "2026-02-01T00:00:00Z", "dueDate": "2026-03-01T00:00:00Z", "classification": "CONFIDENTIAL", "createdBy": member_id, "modifiedBy": member_id},
+            {"invoiceNumber": "INV-2026-001", "companyId": company_ids[0] if company_ids else None, "amount": 5000000000, "tax": 500000000, "total": 5500000000, "status": "PAID", "issuedDate": "2026-02-15T00:00:00Z", "dueDate": "2026-03-15T00:00:00Z", "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
+            {"invoiceNumber": "INV-2026-002", "companyId": company_ids[5] if len(company_ids) > 5 else None, "amount": 2800000000, "tax": 280000000, "total": 3080000000, "status": "PAID", "issuedDate": "2026-01-20T00:00:00Z", "dueDate": "2026-02-20T00:00:00Z", "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
+            {"invoiceNumber": "INV-2026-003", "companyId": company_ids[12] if len(company_ids) > 12 else None, "amount": 350000000, "tax": 35000000, "total": 385000000, "status": "PAID", "issuedDate": "2026-03-10T00:00:00Z", "dueDate": "2026-04-10T00:00:00Z", "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
+            {"invoiceNumber": "INV-2026-004", "companyId": company_ids[1] if len(company_ids) > 1 else None, "amount": 1600000000, "tax": 160000000, "total": 1760000000, "status": "SENT", "issuedDate": "2026-03-25T00:00:00Z", "dueDate": "2026-04-25T00:00:00Z", "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
+            {"invoiceNumber": "INV-2026-005", "companyId": company_ids[2] if len(company_ids) > 2 else None, "amount": 2250000000, "tax": 225000000, "total": 2475000000, "status": "DRAFT", "issuedDate": "2026-03-30T00:00:00Z", "dueDate": "2026-04-30T00:00:00Z", "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
+            {"invoiceNumber": "INV-2026-006", "companyId": company_ids[7] if len(company_ids) > 7 else None, "amount": 2400000000, "tax": 240000000, "total": 2640000000, "status": "SENT", "issuedDate": "2026-04-01T00:00:00Z", "dueDate": "2026-05-01T00:00:00Z", "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
+            {"invoiceNumber": "INV-2026-007", "companyId": company_ids[8] if len(company_ids) > 8 else None, "amount": 1750000000, "tax": 175000000, "total": 1925000000, "status": "DRAFT", "issuedDate": "2026-04-02T00:00:00Z", "dueDate": "2026-05-02T00:00:00Z", "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
+            {"invoiceNumber": "INV-2026-008", "companyId": company_ids[13] if len(company_ids) > 13 else None, "amount": 750000000, "tax": 75000000, "total": 825000000, "status": "OVERDUE", "issuedDate": "2026-02-01T00:00:00Z", "dueDate": "2026-03-01T00:00:00Z", "classification": "CONFIDENTIAL", "createdBy": member_id, "modifiedBy": member_id},
+            {"invoiceNumber": "INV-2026-009", "companyId": company_ids[9] if len(company_ids) > 9 else None, "amount": 1100000000, "tax": 110000000, "total": 1210000000, "status": "SENT", "issuedDate": "2026-03-15T00:00:00Z", "dueDate": "2026-04-15T00:00:00Z", "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
+            {"invoiceNumber": "INV-2026-010", "companyId": company_ids[11] if len(company_ids) > 11 else None, "amount": 460000000, "tax": 46000000, "total": 506000000, "status": "PAID", "issuedDate": "2026-03-01T00:00:00Z", "dueDate": "2026-04-01T00:00:00Z", "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
         ]
         inv_ids = []
         for inv in inv_data:
@@ -564,77 +755,92 @@ def main():
             inv_ids.append(iid)
             if iid:
                 fin_count += 1
-                print(f"   ✓ Invoice: {inv['invoiceNumber']} ({inv['status']})")
+                print(f"   + Invoice: {inv['invoiceNumber']} ({inv['status']})")
 
-        # Payments
         pmt_data = [
-            {"invoiceId": inv_ids[0], "amount": 480000, "date": "2026-03-10T00:00:00Z", "method": "BANK_TRANSFER", "referenceNumber": "WT-20260310-001", "createdBy": member_id, "modifiedBy": member_id},
-            {"invoiceId": inv_ids[1], "amount": 310000, "date": "2026-02-10T00:00:00Z", "method": "BANK_TRANSFER", "referenceNumber": "WT-20260210-001", "createdBy": member_id, "modifiedBy": member_id},
-            {"invoiceId": inv_ids[1], "amount": 310000, "date": "2026-02-18T00:00:00Z", "method": "BANK_TRANSFER", "referenceNumber": "WT-20260218-001", "createdBy": member_id, "modifiedBy": member_id},
-            {"invoiceId": inv_ids[2], "amount": 155000, "date": "2026-03-28T00:00:00Z", "method": "BANK_TRANSFER", "referenceNumber": "ACH-20260328-001", "createdBy": member_id, "modifiedBy": member_id},
-            {"invoiceId": inv_ids[3], "amount": 62500, "date": "2026-03-28T00:00:00Z", "method": "CHECK", "referenceNumber": "CHK-4521", "createdBy": member_id, "modifiedBy": member_id},
-            {"invoiceId": inv_ids[3], "amount": 62500, "method": "CHECK", "createdBy": member_id, "modifiedBy": member_id},
-            {"invoiceId": inv_ids[5], "amount": 43750, "date": "2026-03-15T00:00:00Z", "method": "BANK_TRANSFER", "referenceNumber": "WT-20260315-002", "createdBy": member_id, "modifiedBy": member_id},
-            {"invoiceId": inv_ids[5], "amount": 43750, "method": "BANK_TRANSFER", "createdBy": member_id, "modifiedBy": member_id},
+            {"invoiceId": inv_ids[0], "amount": 5500000000, "date": "2026-03-10T00:00:00Z", "method": "BANK_TRANSFER", "referenceNumber": "VCB-20260310-001", "createdBy": member_id, "modifiedBy": member_id},
+            {"invoiceId": inv_ids[1], "amount": 1540000000, "date": "2026-02-10T00:00:00Z", "method": "BANK_TRANSFER", "referenceNumber": "TCB-20260210-001", "createdBy": member_id, "modifiedBy": member_id},
+            {"invoiceId": inv_ids[1], "amount": 1540000000, "date": "2026-02-18T00:00:00Z", "method": "BANK_TRANSFER", "referenceNumber": "TCB-20260218-001", "createdBy": member_id, "modifiedBy": member_id},
+            {"invoiceId": inv_ids[2], "amount": 385000000, "date": "2026-03-28T00:00:00Z", "method": "BANK_TRANSFER", "referenceNumber": "VCB-20260328-001", "createdBy": member_id, "modifiedBy": member_id},
+            {"invoiceId": inv_ids[9], "amount": 506000000, "date": "2026-03-25T00:00:00Z", "method": "BANK_TRANSFER", "referenceNumber": "VCB-20260325-001", "createdBy": member_id, "modifiedBy": member_id},
+            {"invoiceId": inv_ids[3], "amount": 880000000, "date": "2026-04-01T00:00:00Z", "method": "BANK_TRANSFER", "referenceNumber": "VCB-20260401-001", "createdBy": member_id, "modifiedBy": member_id},
+            {"invoiceId": inv_ids[7], "amount": 412500000, "date": "2026-03-15T00:00:00Z", "method": "BANK_TRANSFER", "referenceNumber": "VIB-20260315-001", "createdBy": member_id, "modifiedBy": member_id},
+            {"invoiceId": inv_ids[7], "amount": 412500000, "method": "BANK_TRANSFER", "createdBy": member_id, "modifiedBy": member_id},
         ]
         for pm in pmt_data:
             clean = {k: v for k, v in pm.items() if v is not None}
             pmid = create(token, "payment", clean)
             if pmid:
                 fin_count += 1
-                print(f"   ✓ Payment: {pm['amount']:,} ({pm['method']})")
+                print(f"   + Payment: {pm['amount']:,.0f} VND")
 
-        # Expenses
         exp_data = [
-            {"title": "AWS hosting Q1", "amount": 12500, "category": "EQUIPMENT", "date": "2026-03-31T00:00:00Z", "status": "APPROVED", "description": "Amazon Web Services", "createdBy": member_id, "modifiedBy": member_id},
-            {"title": "Office supplies", "amount": 850, "category": "OFFICE", "date": "2026-03-15T00:00:00Z", "status": "APPROVED", "description": "Staples order", "createdBy": member_id, "modifiedBy": member_id},
-            {"title": "Team lunch — Q1 celebration", "amount": 420, "category": "OTHER", "date": "2026-03-28T00:00:00Z", "status": "PENDING", "createdBy": member_id, "modifiedBy": member_id},
-            {"title": "Figma annual license", "amount": 1800, "category": "SOFTWARE", "date": "2026-01-15T00:00:00Z", "status": "APPROVED", "description": "Figma Inc", "createdBy": member_id, "modifiedBy": member_id},
-            {"title": "Conference travel — SaaStr", "amount": 3200, "category": "TRAVEL", "date": "2026-03-10T00:00:00Z", "status": "APPROVED", "description": "Delta Airlines", "createdBy": member_id, "modifiedBy": member_id},
-            {"title": "Client dinner — Nexus Financial", "amount": 680, "category": "OTHER", "date": "2026-02-20T00:00:00Z", "status": "APPROVED", "description": "Gibson's Steakhouse", "createdBy": member_id, "modifiedBy": member_id},
-            {"title": "Security audit", "amount": 15000, "category": "OTHER", "date": "2026-02-01T00:00:00Z", "status": "APPROVED", "description": "CrowdStrike", "projectId": proj_ids[0] if 'proj_ids' in dir() and proj_ids and proj_ids[0] else None, "createdBy": member_id, "modifiedBy": member_id},
-            {"title": "Contractor — mobile UI design", "amount": 8500, "category": "OTHER", "date": "2026-03-20T00:00:00Z", "status": "PENDING", "description": "Freelance Design Co", "projectId": proj_ids[2] if 'proj_ids' in dir() and len(proj_ids) > 2 and proj_ids[2] else None, "createdBy": member_id, "modifiedBy": member_id},
-            {"title": "Slack Business+ annual", "amount": 2400, "category": "SOFTWARE", "date": "2026-01-01T00:00:00Z", "status": "APPROVED", "description": "Slack Technologies", "createdBy": member_id, "modifiedBy": member_id},
-            {"title": "Legal review — partner agreement", "amount": 4500, "category": "OTHER", "date": "2026-03-25T00:00:00Z", "status": "PENDING", "description": "Baker McKenzie", "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "Van phong HCMC — tien thue Q1", "amount": 180000000, "category": "OFFICE", "date": "2026-03-31T00:00:00Z", "status": "APPROVED", "description": "Office rent — Nguyen Hue, Q.1, HCMC (3 months)", "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "Coworking Hanoi — Up Coworking Space", "amount": 45000000, "category": "OFFICE", "date": "2026-03-31T00:00:00Z", "status": "APPROVED", "description": "Hanoi branch coworking — 10 hot desks", "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "AWS Cloud Hosting Q1", "amount": 350000000, "category": "EQUIPMENT", "date": "2026-03-31T00:00:00Z", "status": "APPROVED", "description": "AWS Asia Pacific (Singapore) — EC2, RDS, S3", "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "Google Workspace annual", "amount": 85000000, "category": "SOFTWARE", "date": "2026-01-15T00:00:00Z", "status": "APPROVED", "description": "50 seats Google Workspace Business Plus", "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "Cong tac Da Nang — khach hang Viettel", "amount": 15000000, "category": "TRAVEL", "date": "2026-03-10T00:00:00Z", "status": "APPROVED", "description": "Flight + hotel Da Nang — Viettel smart city meeting", "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "Tiep khach Techcombank", "amount": 8500000, "category": "OTHER", "date": "2026-02-20T00:00:00Z", "status": "APPROVED", "description": "Dinner at Noir Dining — Bui Quang Huy + team", "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "GPU Cloud (Lambda Labs) — AI training", "amount": 250000000, "category": "EQUIPMENT", "date": "2026-03-01T00:00:00Z", "status": "APPROVED", "description": "8x A100 instances for Vietnamese NLP training", "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "Figma Enterprise annual", "amount": 42000000, "category": "SOFTWARE", "date": "2026-01-01T00:00:00Z", "status": "APPROVED", "description": "12 seats Figma Enterprise — design team", "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "Vietnam Tech Summit booth", "amount": 120000000, "category": "OTHER", "date": "2026-03-25T00:00:00Z", "status": "PENDING", "description": "Booth B12 + banner + demo stations for VTS May 2026", "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "Tet 2026 gift boxes", "amount": 45000000, "category": "OTHER", "date": "2026-01-20T00:00:00Z", "status": "APPROVED", "description": "Maison Marou gift boxes x15 for top clients", "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "Security audit — CyStack", "amount": 150000000, "category": "OTHER", "date": "2026-02-01T00:00:00Z", "status": "APPROVED", "description": "Annual penetration testing by CyStack (Vietnamese security firm)", "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "Legal review — NashTech partnership", "amount": 35000000, "category": "OTHER", "date": "2026-03-25T00:00:00Z", "status": "PENDING", "description": "Rajah & Tann — partnership agreement review for ASEAN expansion", "createdBy": member_id, "modifiedBy": member_id},
         ]
         for ex in exp_data:
             clean = {k: v for k, v in ex.items() if v is not None}
             eid = create(token, "expense", clean)
             if eid:
                 fin_count += 1
-                print(f"   ✓ Expense: {ex['title']}")
+                print(f"   + Expense: {ex['title'][:40]}")
 
-        # Budgets
         budget_data = [
-            {"name": "Q2 2026 Operating Budget", "totalAmount": 450000, "spentAmount": 0, "remainingAmount": 450000, "fiscalYear": "2026-Q2", "status": "ACTIVE", "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
-            {"name": "Engineering Infrastructure 2026", "totalAmount": 180000, "spentAmount": 52000, "remainingAmount": 128000, "fiscalYear": "2026", "status": "ACTIVE", "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
+            {"name": "Q2 2026 Operating Budget", "totalAmount": 3500000000, "spentAmount": 0, "remainingAmount": 3500000000, "fiscalYear": "2026-Q2", "status": "ACTIVE", "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
+            {"name": "AI R&D Budget 2026", "totalAmount": 5000000000, "spentAmount": 1800000000, "remainingAmount": 3200000000, "fiscalYear": "2026", "status": "ACTIVE", "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
+            {"name": "Marketing Budget H1 2026", "totalAmount": 800000000, "spentAmount": 450000000, "remainingAmount": 350000000, "fiscalYear": "2026-H1", "status": "ACTIVE", "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
         ]
         for b in budget_data:
             clean = {k: v for k, v in b.items() if v is not None}
             bid = create(token, "budget", clean)
             if bid:
                 fin_count += 1
-                print(f"   ✓ Budget: {b['name']}")
+                print(f"   + Budget: {b['name']}")
+
+        # Journal Entries
+        je_data = [
+            {"description": "Revenue recognition — FPT AI Platform", "status": "POSTED", "totalDebit": 5500000000, "totalCredit": 5500000000, "createdBy": member_id, "modifiedBy": member_id},
+            {"description": "Revenue recognition — VNPay Compliance", "status": "POSTED", "totalDebit": 3080000000, "totalCredit": 3080000000, "createdBy": member_id, "modifiedBy": member_id},
+            {"description": "AWS hosting expense Q1", "status": "POSTED", "totalDebit": 350000000, "totalCredit": 350000000, "createdBy": member_id, "modifiedBy": member_id},
+            {"description": "Payroll March 2026", "status": "POSTED", "totalDebit": 420000000, "totalCredit": 420000000, "createdBy": member_id, "modifiedBy": member_id},
+            {"description": "VAT payment Q1", "status": "DRAFT", "totalDebit": 1200000000, "totalCredit": 1200000000, "createdBy": member_id, "modifiedBy": member_id},
+            {"description": "Office rent HCMC Q1", "status": "POSTED", "totalDebit": 180000000, "totalCredit": 180000000, "createdBy": member_id, "modifiedBy": member_id},
+        ]
+        for je in je_data:
+            clean = {k: v for k, v in je.items() if v is not None}
+            jeid = create(token, "journalEntry", clean)
+            if jeid:
+                fin_count += 1
+                print(f"   + JournalEntry: {je['description'][:40]}")
 
         module_counts["Finance"] = fin_count
-        print(f"   Finance seeding complete! ({fin_count} records)")
+        print(f"   Finance complete! ({fin_count} records)")
     else:
-        print("\n⏭️  Finance module not installed — skipping")
+        print("\nFinance module not installed — skipping")
 
     # ══════════════════════════════════════════════════════════════
     # Inventory Module
     # ══════════════════════════════════════════════════════════════
     if check_module_installed(token, "inventory"):
-        print("\n📦 Seeding Inventory module...")
+        print("\nSeeding Inventory module...")
         inv_count = 0
 
-        # Suppliers
         sup_data = [
-            {"name": "Global Tech Parts", "contactEmail": "orders@globaltechparts.com", "contactPhone": "+1-800-555-0100", "address": "500 Industrial Blvd, Chicago, IL", "status": "ACTIVE", "createdBy": member_id, "modifiedBy": member_id},
-            {"name": "Pacific Components Ltd", "contactEmail": "sales@pacificcomp.com", "contactPhone": "+852-2555-0200", "address": "88 Harbour Rd, Wan Chai, Hong Kong", "status": "ACTIVE", "createdBy": member_id, "modifiedBy": member_id},
-            {"name": "EuroParts GmbH", "contactEmail": "info@europarts.de", "contactPhone": "+49-89-555-0300", "address": "Industriestr 42, Munich, Germany", "status": "ACTIVE", "createdBy": member_id, "modifiedBy": member_id},
-            {"name": "QuickShip Supplies", "contactEmail": "orders@quickship.com", "contactPhone": "+1-888-555-0400", "address": "200 Logistics Way, Atlanta, GA", "status": "INACTIVE", "createdBy": member_id, "modifiedBy": member_id},
-            {"name": "Saigon Electronics", "contactEmail": "export@saigonelec.vn", "contactPhone": "+84-28-3555-0500", "address": "45 Le Loi, District 1, HCMC, Vietnam", "status": "ACTIVE", "createdBy": member_id, "modifiedBy": member_id},
+            {"name": "Phong Vu Computer", "contactEmail": "b2b@phongvu.vn", "contactPhone": "+84-28-3997-8888", "address": "123 Nguyen Thi Minh Khai, Q.1, HCMC", "status": "ACTIVE", "createdBy": member_id, "modifiedBy": member_id},
+            {"name": "The Gioi Di Dong (MWG)", "contactEmail": "corporate@thegioididong.com", "contactPhone": "+84-28-3622-1234", "address": "128 Tran Quang Khai, Q.1, HCMC", "status": "ACTIVE", "createdBy": member_id, "modifiedBy": member_id},
+            {"name": "FPT Shop", "contactEmail": "b2b@fptshop.com.vn", "contactPhone": "+84-28-7303-6789", "address": "261-263 Khanh Hoi, Q.4, HCMC", "status": "ACTIVE", "createdBy": member_id, "modifiedBy": member_id},
+            {"name": "Nguyen Kim", "contactEmail": "corporate@nguyenkim.com", "contactPhone": "+84-28-3832-5678", "address": "63 Tran Hung Dao, Q.1, HCMC", "status": "ACTIVE", "createdBy": member_id, "modifiedBy": member_id},
+            {"name": "CellphoneS", "contactEmail": "b2b@cellphones.com.vn", "contactPhone": "+84-28-7108-9999", "address": "391 Tran Hung Dao, Q.1, HCMC", "status": "ACTIVE", "createdBy": member_id, "modifiedBy": member_id},
         ]
         sup_ids = []
         for s in sup_data:
@@ -643,32 +849,32 @@ def main():
             sup_ids.append(sid)
             if sid:
                 inv_count += 1
-                print(f"   ✓ Supplier: {s['name']}")
+                print(f"   + Supplier: {s['name']}")
 
-        # Warehouses
         wh_data = [
-            {"name": "Main Warehouse", "address": "500 Industrial Blvd, Chicago, IL", "capacity": 10000, "status": "ACTIVE"},
-            {"name": "West Coast Depot", "address": "1200 Harbor Dr, Long Beach, CA", "capacity": 5000, "status": "ACTIVE"},
+            {"name": "Kho HCMC — Quan 7", "address": "456 Nguyen Van Linh, Q.7, HCMC", "capacity": 5000, "status": "ACTIVE"},
+            {"name": "Kho Hanoi — Cau Giay", "address": "78 Duy Tan, Cau Giay, Ha Noi", "capacity": 3000, "status": "ACTIVE"},
+            {"name": "Kho Da Nang — Hai Chau", "address": "234 Nguyen Van Linh, Hai Chau, Da Nang", "capacity": 2000, "status": "ACTIVE"},
         ]
         wh_ids = []
         for w in wh_data:
-            clean = {k: v for k, v in w.items() if v is not None}
-            wid = create(token, "warehouse", clean)
+            wid = create(token, "warehouse", w)
             wh_ids.append(wid)
             if wid:
                 inv_count += 1
-                print(f"   ✓ Warehouse: {w['name']}")
+                print(f"   + Warehouse: {w['name']}")
 
-        # Products
         prod_data = [
-            {"name": "Server Rack Unit 42U", "sku": "SRV-42U-001", "category": "HARDWARE", "unitPrice": 2500, "currentStock": 45, "companyId": company_ids[0] if company_ids else None, "status": "ACTIVE", "createdBy": member_id, "modifiedBy": member_id},
-            {"name": "Network Switch 48-Port", "sku": "NET-SW48-002", "category": "HARDWARE", "unitPrice": 890, "currentStock": 120, "status": "ACTIVE", "createdBy": member_id, "modifiedBy": member_id},
-            {"name": "SSD 1TB NVMe", "sku": "STR-SSD1T-003", "category": "STORAGE", "unitPrice": 120, "currentStock": 500, "status": "ACTIVE", "createdBy": member_id, "modifiedBy": member_id},
-            {"name": "RAM 32GB DDR5", "sku": "MEM-32G-004", "category": "COMPONENTS", "unitPrice": 85, "currentStock": 300, "status": "ACTIVE", "createdBy": member_id, "modifiedBy": member_id},
-            {"name": "USB-C Cable 2m", "sku": "CBL-USBC-005", "category": "ACCESSORIES", "unitPrice": 12, "currentStock": 8, "status": "ACTIVE", "createdBy": member_id, "modifiedBy": member_id},
-            {"name": "Monitor 27\" 4K", "sku": "DSP-27K-006", "category": "HARDWARE", "unitPrice": 450, "currentStock": 0, "status": "DISCONTINUED", "createdBy": member_id, "modifiedBy": member_id},
-            {"name": "Keyboard Mechanical", "sku": "INP-KB-007", "category": "ACCESSORIES", "unitPrice": 75, "currentStock": 60, "status": "ACTIVE", "createdBy": member_id, "modifiedBy": member_id},
-            {"name": "UPS 1500VA", "sku": "PWR-UPS15-008", "category": "HARDWARE", "unitPrice": 320, "currentStock": 25, "status": "ACTIVE", "createdBy": member_id, "modifiedBy": member_id},
+            {"name": "MacBook Pro 16\" M4 Pro", "sku": "LAP-MBP16-001", "category": "HARDWARE", "unitPrice": 65000000, "currentStock": 25, "status": "ACTIVE", "createdBy": member_id, "modifiedBy": member_id},
+            {"name": "Dell UltraSharp 27\" 4K Monitor", "sku": "MON-DU27-002", "category": "HARDWARE", "unitPrice": 12000000, "currentStock": 40, "status": "ACTIVE", "createdBy": member_id, "modifiedBy": member_id},
+            {"name": "Dell PowerEdge R760 Server", "sku": "SRV-R760-003", "category": "HARDWARE", "unitPrice": 180000000, "currentStock": 8, "status": "ACTIVE", "createdBy": member_id, "modifiedBy": member_id},
+            {"name": "Cisco Catalyst 9300 Switch", "sku": "NET-C9300-004", "category": "HARDWARE", "unitPrice": 45000000, "currentStock": 15, "status": "ACTIVE", "createdBy": member_id, "modifiedBy": member_id},
+            {"name": "Logitech MX Master 3S Mouse", "sku": "PER-MXM3-005", "category": "ACCESSORIES", "unitPrice": 2500000, "currentStock": 60, "status": "ACTIVE", "createdBy": member_id, "modifiedBy": member_id},
+            {"name": "Samsung 990 Pro 2TB NVMe SSD", "sku": "STR-SSD2T-006", "category": "STORAGE", "unitPrice": 5500000, "currentStock": 100, "status": "ACTIVE", "createdBy": member_id, "modifiedBy": member_id},
+            {"name": "APC Smart-UPS 1500VA", "sku": "PWR-UPS15-007", "category": "HARDWARE", "unitPrice": 8500000, "currentStock": 20, "status": "ACTIVE", "createdBy": member_id, "modifiedBy": member_id},
+            {"name": "Keychron K8 Pro Keyboard", "sku": "PER-K8P-008", "category": "ACCESSORIES", "unitPrice": 2800000, "currentStock": 35, "status": "ACTIVE", "createdBy": member_id, "modifiedBy": member_id},
+            {"name": "TP-Link Omada AP", "sku": "NET-TLAP-009", "category": "HARDWARE", "unitPrice": 3200000, "currentStock": 30, "status": "ACTIVE", "createdBy": member_id, "modifiedBy": member_id},
+            {"name": "Lenovo ThinkPad X1 Carbon Gen 12", "sku": "LAP-X1C12-010", "category": "HARDWARE", "unitPrice": 42000000, "currentStock": 0, "status": "DISCONTINUED", "createdBy": member_id, "modifiedBy": member_id},
         ]
         prod_ids = []
         for pr in prod_data:
@@ -677,81 +883,84 @@ def main():
             prod_ids.append(pid)
             if pid:
                 inv_count += 1
-                print(f"   ✓ Product: {pr['name']} ({pr['sku']})")
+                print(f"   + Product: {pr['name'][:40]}")
 
-        # Stock Movements
         sm_data = [
             {"productId": prod_ids[0], "warehouseId": wh_ids[0], "movementType": "IN", "quantity": 20, "date": "2026-01-15T00:00:00Z", "reference": "PO-2026-001", "createdBy": member_id, "modifiedBy": member_id},
-            {"productId": prod_ids[0], "warehouseId": wh_ids[0], "movementType": "OUT", "quantity": -5, "date": "2026-02-10T00:00:00Z", "reference": "SO-2026-012", "createdBy": member_id, "modifiedBy": member_id},
-            {"productId": prod_ids[1], "warehouseId": wh_ids[0], "movementType": "IN", "quantity": 50, "date": "2026-01-20T00:00:00Z", "reference": "PO-2026-002", "createdBy": member_id, "modifiedBy": member_id},
-            {"productId": prod_ids[2], "warehouseId": wh_ids[0], "movementType": "IN", "quantity": 200, "date": "2026-02-01T00:00:00Z", "reference": "PO-2026-003", "createdBy": member_id, "modifiedBy": member_id},
-            {"productId": prod_ids[2], "warehouseId": wh_ids[0], "movementType": "OUT", "quantity": -30, "date": "2026-03-05T00:00:00Z", "reference": "SO-2026-025", "createdBy": member_id, "modifiedBy": member_id},
-            {"productId": prod_ids[3], "warehouseId": wh_ids[1] if len(wh_ids) > 1 and wh_ids[1] else wh_ids[0], "movementType": "IN", "quantity": 100, "date": "2026-02-15T00:00:00Z", "reference": "PO-2026-004", "createdBy": member_id, "modifiedBy": member_id},
-            {"productId": prod_ids[3], "warehouseId": wh_ids[1] if len(wh_ids) > 1 and wh_ids[1] else wh_ids[0], "movementType": "TRANSFER", "quantity": -20, "date": "2026-03-10T00:00:00Z", "reference": "TR-2026-001", "createdBy": member_id, "modifiedBy": member_id},
-            {"productId": prod_ids[4], "warehouseId": wh_ids[1] if len(wh_ids) > 1 and wh_ids[1] else wh_ids[0], "movementType": "IN", "quantity": 200, "date": "2026-01-10T00:00:00Z", "reference": "PO-2026-005", "createdBy": member_id, "modifiedBy": member_id},
-            {"productId": prod_ids[4], "warehouseId": wh_ids[1] if len(wh_ids) > 1 and wh_ids[1] else wh_ids[0], "movementType": "OUT", "quantity": -192, "date": "2026-03-20T00:00:00Z", "reference": "SO-2026-040", "createdBy": member_id, "modifiedBy": member_id},
-            {"productId": prod_ids[5], "warehouseId": wh_ids[0], "movementType": "IN", "quantity": 15, "date": "2026-01-05T00:00:00Z", "reference": "PO-2026-006", "createdBy": member_id, "modifiedBy": member_id},
-            {"productId": prod_ids[5], "warehouseId": wh_ids[0], "movementType": "OUT", "quantity": -15, "date": "2026-03-25T00:00:00Z", "reference": "SO-2026-048", "createdBy": member_id, "modifiedBy": member_id},
-            {"productId": prod_ids[7], "warehouseId": wh_ids[0], "movementType": "IN", "quantity": 10, "date": "2026-03-01T00:00:00Z", "reference": "PO-2026-008", "createdBy": member_id, "modifiedBy": member_id},
+            {"productId": prod_ids[0], "warehouseId": wh_ids[0], "movementType": "OUT", "quantity": -5, "date": "2026-02-10T00:00:00Z", "reference": "EMP-ISSUE-012", "createdBy": member_id, "modifiedBy": member_id},
+            {"productId": prod_ids[0], "warehouseId": wh_ids[1], "movementType": "IN", "quantity": 10, "date": "2026-01-20T00:00:00Z", "reference": "PO-2026-002", "createdBy": member_id, "modifiedBy": member_id},
+            {"productId": prod_ids[1], "warehouseId": wh_ids[0], "movementType": "IN", "quantity": 30, "date": "2026-02-01T00:00:00Z", "reference": "PO-2026-003", "createdBy": member_id, "modifiedBy": member_id},
+            {"productId": prod_ids[1], "warehouseId": wh_ids[1], "movementType": "IN", "quantity": 10, "date": "2026-02-01T00:00:00Z", "reference": "PO-2026-003", "createdBy": member_id, "modifiedBy": member_id},
+            {"productId": prod_ids[2], "warehouseId": wh_ids[0], "movementType": "IN", "quantity": 5, "date": "2026-03-01T00:00:00Z", "reference": "PO-2026-004", "createdBy": member_id, "modifiedBy": member_id},
+            {"productId": prod_ids[2], "warehouseId": wh_ids[2], "movementType": "IN", "quantity": 3, "date": "2026-03-05T00:00:00Z", "reference": "PO-2026-005", "createdBy": member_id, "modifiedBy": member_id},
+            {"productId": prod_ids[3], "warehouseId": wh_ids[0], "movementType": "IN", "quantity": 10, "date": "2026-01-10T00:00:00Z", "reference": "PO-2026-006", "createdBy": member_id, "modifiedBy": member_id},
+            {"productId": prod_ids[3], "warehouseId": wh_ids[0], "movementType": "OUT", "quantity": -2, "date": "2026-03-15T00:00:00Z", "reference": "PROJ-SC-IOT", "createdBy": member_id, "modifiedBy": member_id},
+            {"productId": prod_ids[4], "warehouseId": wh_ids[0], "movementType": "IN", "quantity": 50, "date": "2026-01-05T00:00:00Z", "reference": "PO-2026-007", "createdBy": member_id, "modifiedBy": member_id},
+            {"productId": prod_ids[5], "warehouseId": wh_ids[0], "movementType": "IN", "quantity": 80, "date": "2026-02-15T00:00:00Z", "reference": "PO-2026-008", "createdBy": member_id, "modifiedBy": member_id},
+            {"productId": prod_ids[5], "warehouseId": wh_ids[1], "movementType": "TRANSFER", "quantity": 20, "date": "2026-03-01T00:00:00Z", "reference": "TR-2026-001", "createdBy": member_id, "modifiedBy": member_id},
+            {"productId": prod_ids[6], "warehouseId": wh_ids[0], "movementType": "IN", "quantity": 15, "date": "2026-02-20T00:00:00Z", "reference": "PO-2026-009", "createdBy": member_id, "modifiedBy": member_id},
+            {"productId": prod_ids[7], "warehouseId": wh_ids[0], "movementType": "IN", "quantity": 30, "date": "2026-01-25T00:00:00Z", "reference": "PO-2026-010", "createdBy": member_id, "modifiedBy": member_id},
+            {"productId": prod_ids[9], "warehouseId": wh_ids[0], "movementType": "OUT", "quantity": -8, "date": "2026-03-20T00:00:00Z", "reference": "CLEARANCE-001", "createdBy": member_id, "modifiedBy": member_id},
         ]
         for sm in sm_data:
             clean = {k: v for k, v in sm.items() if v is not None}
             smid = create(token, "stockMovement", clean)
             if smid:
                 inv_count += 1
-                print(f"   ✓ StockMovement: {sm['movementType']} {sm['quantity']} ({sm['reference']})")
+                print(f"   + Stock: {sm['movementType']} {sm['quantity']} ({sm['reference']})")
 
-        # Purchase Orders
         po_data = [
-            {"orderNumber": "PO-2026-010", "supplierId": sup_ids[0] if sup_ids[0] else None, "total": 25000, "status": "RECEIVED", "orderDate": "2026-01-10T00:00:00Z", "expectedDate": "2026-01-15T00:00:00Z", "createdBy": member_id, "modifiedBy": member_id},
-            {"orderNumber": "PO-2026-011", "supplierId": sup_ids[1] if len(sup_ids) > 1 and sup_ids[1] else None, "total": 45000, "status": "CONFIRMED", "orderDate": "2026-03-20T00:00:00Z", "expectedDate": "2026-04-05T00:00:00Z", "createdBy": member_id, "modifiedBy": member_id},
-            {"orderNumber": "PO-2026-012", "supplierId": sup_ids[2] if len(sup_ids) > 2 and sup_ids[2] else None, "total": 18000, "status": "SUBMITTED", "orderDate": "2026-03-28T00:00:00Z", "createdBy": member_id, "modifiedBy": member_id},
-            {"orderNumber": "PO-2026-013", "supplierId": sup_ids[4] if len(sup_ids) > 4 and sup_ids[4] else None, "total": 3600, "status": "CONFIRMED", "orderDate": "2026-03-30T00:00:00Z", "createdBy": member_id, "modifiedBy": member_id},
+            {"orderNumber": "PO-2026-011", "supplierId": sup_ids[0] if sup_ids[0] else None, "total": 1300000000, "status": "RECEIVED", "orderDate": "2026-01-10T00:00:00Z", "expectedDate": "2026-01-15T00:00:00Z", "createdBy": member_id, "modifiedBy": member_id},
+            {"orderNumber": "PO-2026-012", "supplierId": sup_ids[2] if len(sup_ids) > 2 and sup_ids[2] else None, "total": 650000000, "status": "CONFIRMED", "orderDate": "2026-03-20T00:00:00Z", "expectedDate": "2026-04-05T00:00:00Z", "createdBy": member_id, "modifiedBy": member_id},
+            {"orderNumber": "PO-2026-013", "supplierId": sup_ids[1] if len(sup_ids) > 1 and sup_ids[1] else None, "total": 480000000, "status": "SUBMITTED", "orderDate": "2026-03-28T00:00:00Z", "createdBy": member_id, "modifiedBy": member_id},
+            {"orderNumber": "PO-2026-014", "supplierId": sup_ids[3] if len(sup_ids) > 3 and sup_ids[3] else None, "total": 360000000, "status": "RECEIVED", "orderDate": "2026-02-15T00:00:00Z", "expectedDate": "2026-02-20T00:00:00Z", "createdBy": member_id, "modifiedBy": member_id},
+            {"orderNumber": "PO-2026-015", "supplierId": sup_ids[4] if len(sup_ids) > 4 and sup_ids[4] else None, "total": 84000000, "status": "CONFIRMED", "orderDate": "2026-03-30T00:00:00Z", "expectedDate": "2026-04-10T00:00:00Z", "createdBy": member_id, "modifiedBy": member_id},
+            {"orderNumber": "PO-2026-016", "supplierId": sup_ids[0] if sup_ids[0] else None, "total": 900000000, "status": "SUBMITTED", "orderDate": "2026-04-01T00:00:00Z", "createdBy": member_id, "modifiedBy": member_id},
         ]
         for po in po_data:
             clean = {k: v for k, v in po.items() if v is not None}
             poid = create(token, "purchaseOrder", clean)
             if poid:
                 inv_count += 1
-                print(f"   ✓ PurchaseOrder: {po['orderNumber']} ({po['status']})")
+                print(f"   + PO: {po['orderNumber']} ({po['status']})")
 
         module_counts["Inventory"] = inv_count
-        print(f"   Inventory seeding complete! ({inv_count} records)")
+        print(f"   Inventory complete! ({inv_count} records)")
     else:
-        print("\n⏭️  Inventory module not installed — skipping")
+        print("\nInventory module not installed — skipping")
 
     # ══════════════════════════════════════════════════════════════
     # Document Module
     # ══════════════════════════════════════════════════════════════
     if check_module_installed(token, "document"):
-        print("\n📄 Seeding Document module...")
+        print("\nSeeding Document module...")
         doc_count = 0
 
-        # Folders
         folder_data = [
+            {"name": "HR Policies", "description": "Company HR policies and employee handbook"},
             {"name": "Contracts", "description": "Client and vendor contracts"},
-            {"name": "Proposals", "description": "Sales proposals and RFP responses"},
-            {"name": "Internal Policies", "description": "HR and company policies"},
+            {"name": "Technical Docs", "description": "Architecture documents and API specs"},
+            {"name": "Finance", "description": "Financial reports and tax documents"},
         ]
         folder_ids = []
         for f in folder_data:
-            clean = {k: v for k, v in f.items() if v is not None}
-            fid = create(token, "folder", clean)
+            fid = create(token, "folder", f)
             folder_ids.append(fid)
             if fid:
                 doc_count += 1
-                print(f"   ✓ Folder: {f['name']}")
+                print(f"   + Folder: {f['name']}")
 
-        # Documents
         doc_data = [
-            {"title": "Acme Corp Master Services Agreement", "documentNumber": "DOC-2026-001", "revisionNumber": 2, "version": 2, "folderId": folder_ids[0] if folder_ids[0] else None, "status": "PUBLISHED", "classification": "CONFIDENTIAL", "companyId": company_ids[0] if company_ids else None, "fileType": "PDF", "createdBy": member_id, "modifiedBy": member_id},
-            {"title": "Nexus Financial SLA Agreement", "documentNumber": "DOC-2026-002", "revisionNumber": 1, "version": 1, "folderId": folder_ids[0] if folder_ids[0] else None, "status": "PUBLISHED", "classification": "CONFIDENTIAL", "companyId": company_ids[5] if len(company_ids) > 5 else None, "fileType": "PDF", "createdBy": member_id, "modifiedBy": member_id},
-            {"title": "TechVision AI Proposal v2", "documentNumber": "DOC-2026-003", "revisionNumber": 2, "version": 2, "folderId": folder_ids[1] if len(folder_ids) > 1 and folder_ids[1] else None, "status": "DRAFT", "classification": "INTERNAL", "companyId": company_ids[1] if len(company_ids) > 1 else None, "fileType": "DOCX", "createdBy": member_id, "modifiedBy": member_id},
-            {"title": "CloudStack Migration Proposal", "documentNumber": "DOC-2026-004", "revisionNumber": 1, "version": 1, "folderId": folder_ids[1] if len(folder_ids) > 1 and folder_ids[1] else None, "status": "DRAFT", "classification": "INTERNAL", "companyId": company_ids[2] if len(company_ids) > 2 else None, "fileType": "DOCX", "createdBy": member_id, "modifiedBy": member_id},
-            {"title": "Employee Handbook 2026", "documentNumber": "DOC-2026-005", "revisionNumber": 3, "version": 3, "folderId": folder_ids[2] if len(folder_ids) > 2 and folder_ids[2] else None, "status": "PUBLISHED", "classification": "INTERNAL", "fileType": "PDF", "createdBy": member_id, "modifiedBy": member_id},
-            {"title": "Information Security Policy", "documentNumber": "DOC-2026-006", "revisionNumber": 2, "version": 2, "folderId": folder_ids[2] if len(folder_ids) > 2 and folder_ids[2] else None, "status": "PUBLISHED", "classification": "RESTRICTED", "fileType": "PDF", "createdBy": member_id, "modifiedBy": member_id},
-            {"title": "Website Redesign Technical Spec", "documentNumber": "DOC-2026-007", "revisionNumber": 1, "version": 1, "folderId": folder_ids[1] if len(folder_ids) > 1 and folder_ids[1] else None, "status": "PUBLISHED", "classification": "INTERNAL", "projectId": proj_ids[0] if 'proj_ids' in dir() and proj_ids and proj_ids[0] else None, "fileType": "DOCX", "createdBy": member_id, "modifiedBy": member_id},
-            {"title": "Vendor Evaluation Matrix", "documentNumber": "DOC-2026-008", "revisionNumber": 1, "version": 1, "folderId": folder_ids[0] if folder_ids[0] else None, "status": "DRAFT", "classification": "CONFIDENTIAL", "fileType": "XLSX", "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "FPT Software — Hop Dong Dich Vu (MSA)", "documentNumber": "DOC-2026-001", "revisionNumber": 2, "version": 2, "folderId": folder_ids[1] if len(folder_ids) > 1 and folder_ids[1] else None, "status": "PUBLISHED", "classification": "CONFIDENTIAL", "companyId": company_ids[0] if company_ids else None, "fileType": "PDF", "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "VNPay — Thoa Thuan Bao Mat (NDA)", "documentNumber": "DOC-2026-002", "revisionNumber": 1, "version": 1, "folderId": folder_ids[1] if len(folder_ids) > 1 and folder_ids[1] else None, "status": "PUBLISHED", "classification": "CONFIDENTIAL", "companyId": company_ids[5] if len(company_ids) > 5 else None, "fileType": "PDF", "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "AI Platform v2 — Architecture Document", "documentNumber": "DOC-2026-003", "revisionNumber": 3, "version": 3, "folderId": folder_ids[2] if len(folder_ids) > 2 and folder_ids[2] else None, "status": "PUBLISHED", "classification": "INTERNAL", "fileType": "DOCX", "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "Techcombank — De Xuat Hop Tac (Proposal)", "documentNumber": "DOC-2026-004", "revisionNumber": 2, "version": 2, "folderId": folder_ids[1] if len(folder_ids) > 1 and folder_ids[1] else None, "status": "DRAFT", "classification": "CONFIDENTIAL", "companyId": company_ids[7] if len(company_ids) > 7 else None, "fileType": "DOCX", "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "Noi Quy Lao Dong 2026 (Employee Handbook)", "documentNumber": "DOC-2026-005", "revisionNumber": 4, "version": 4, "folderId": folder_ids[0] if folder_ids[0] else None, "status": "PUBLISHED", "classification": "INTERNAL", "fileType": "PDF", "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "Chinh Sach Bao Mat Thong Tin (InfoSec Policy)", "documentNumber": "DOC-2026-006", "revisionNumber": 2, "version": 2, "folderId": folder_ids[0] if folder_ids[0] else None, "status": "PUBLISHED", "classification": "RESTRICTED", "fileType": "PDF", "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "API Documentation — Vietnamese NLP Service", "documentNumber": "DOC-2026-007", "revisionNumber": 1, "version": 1, "folderId": folder_ids[2] if len(folder_ids) > 2 and folder_ids[2] else None, "status": "DRAFT", "classification": "INTERNAL", "fileType": "DOCX", "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "Bao Cao Tai Chinh Q1 2026 (Financial Report)", "documentNumber": "DOC-2026-008", "revisionNumber": 1, "version": 1, "folderId": folder_ids[3] if len(folder_ids) > 3 and folder_ids[3] else None, "status": "DRAFT", "classification": "CONFIDENTIAL", "fileType": "XLSX", "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "NashTech Partnership Agreement Draft", "documentNumber": "DOC-2026-009", "revisionNumber": 1, "version": 1, "folderId": folder_ids[1] if len(folder_ids) > 1 and folder_ids[1] else None, "status": "DRAFT", "classification": "CONFIDENTIAL", "companyId": company_ids[11] if len(company_ids) > 11 else None, "fileType": "DOCX", "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "Viettel Smart City — Technical Specification", "documentNumber": "DOC-2026-010", "revisionNumber": 1, "version": 1, "folderId": folder_ids[2] if len(folder_ids) > 2 and folder_ids[2] else None, "status": "PUBLISHED", "classification": "INTERNAL", "companyId": company_ids[2] if len(company_ids) > 2 else None, "fileType": "PDF", "createdBy": member_id, "modifiedBy": member_id},
         ]
         doc_ids = []
         for dc in doc_data:
@@ -760,132 +969,155 @@ def main():
             doc_ids.append(did)
             if did:
                 doc_count += 1
-                print(f"   ✓ Document: {dc['title']}")
+                print(f"   + Doc: {dc['title'][:50]}")
 
-        # Approvals
         appr_data = [
-            {"documentId": doc_ids[0], "approverId": member_id, "status": "APPROVED", "comments": "Reviewed by legal. All terms acceptable.", "date": "2026-02-10T00:00:00Z", "createdBy": member_id, "modifiedBy": member_id},
-            {"documentId": doc_ids[1], "approverId": member_id, "status": "APPROVED", "comments": "SLA terms match our standard offering.", "date": "2026-01-25T00:00:00Z", "createdBy": member_id, "modifiedBy": member_id},
-            {"documentId": doc_ids[3], "approverId": member_id, "status": "PENDING", "comments": "Waiting for pricing team review.", "createdBy": member_id, "modifiedBy": member_id},
-            {"documentId": doc_ids[5], "approverId": member_id, "status": "APPROVED", "comments": "Updated to include new data protection clauses.", "date": "2026-03-15T00:00:00Z", "createdBy": member_id, "modifiedBy": member_id},
+            {"documentId": doc_ids[0], "approverId": member_id, "status": "APPROVED", "comments": "Reviewed by legal team. All terms acceptable.", "date": "2026-02-10T00:00:00Z", "createdBy": member_id, "modifiedBy": member_id},
+            {"documentId": doc_ids[1], "approverId": member_id, "status": "APPROVED", "comments": "NDA standard terms. Valid for 3 years.", "date": "2026-01-25T00:00:00Z", "createdBy": member_id, "modifiedBy": member_id},
+            {"documentId": doc_ids[3], "approverId": member_id, "status": "PENDING", "comments": "Waiting for pricing team to finalize rates.", "createdBy": member_id, "modifiedBy": member_id},
+            {"documentId": doc_ids[5], "approverId": member_id, "status": "APPROVED", "comments": "Updated with new SBV data protection requirements.", "date": "2026-03-15T00:00:00Z", "createdBy": member_id, "modifiedBy": member_id},
+            {"documentId": doc_ids[8], "approverId": member_id, "status": "PENDING", "comments": "Legal review in progress. Expected completion April 10.", "createdBy": member_id, "modifiedBy": member_id},
         ]
         for ap in appr_data:
             clean = {k: v for k, v in ap.items() if v is not None}
             apid = create(token, "documentApproval", clean)
             if apid:
                 doc_count += 1
-                print(f"   ✓ Approval: {ap['status']}")
+                print(f"   + Approval: {ap['status']}")
 
-        # Templates
         tmpl_data = [
-            {"name": "Standard MSA Template", "description": "Master services agreement for enterprise clients", "category": "CONTRACT", "content": "This Master Services Agreement (MSA) is entered into by...", "createdBy": member_id, "modifiedBy": member_id},
-            {"name": "Sales Proposal Template", "description": "Standard proposal format with pricing tables", "category": "PROPOSAL", "content": "# Proposal for {{company_name}}\n\n## Executive Summary\n...", "createdBy": member_id, "modifiedBy": member_id},
-            {"name": "NDA Template", "description": "Mutual non-disclosure agreement", "category": "LEGAL", "content": "This Mutual Non-Disclosure Agreement is made between...", "createdBy": member_id, "modifiedBy": member_id},
+            {"name": "Hop Dong Dich Vu (MSA Template)", "description": "Standard master services agreement for Vietnamese enterprise clients", "category": "CONTRACT", "content": "HOP DONG DICH VU\n\nHop dong nay duoc ky ket giua...", "createdBy": member_id, "modifiedBy": member_id},
+            {"name": "De Xuat Hop Tac (Proposal Template)", "description": "Standard proposal format with pricing tables in VND", "category": "PROPOSAL", "content": "# De Xuat Hop Tac cho {{company_name}}\n\n## Tom Tat\n...", "createdBy": member_id, "modifiedBy": member_id},
+            {"name": "Thoa Thuan Bao Mat (NDA Template)", "description": "Mutual non-disclosure agreement — Vietnamese/English bilingual", "category": "LEGAL", "content": "THOA THUAN BAO MAT THONG TIN\n(Mutual Non-Disclosure Agreement)\n...", "createdBy": member_id, "modifiedBy": member_id},
+            {"name": "Technical Specification Template", "description": "Architecture and API spec template for project delivery", "category": "TECHNICAL", "content": "# Technical Specification\n## System Architecture\n...", "createdBy": member_id, "modifiedBy": member_id},
         ]
         for tm in tmpl_data:
             clean = {k: v for k, v in tm.items() if v is not None}
             tid = create(token, "documentTemplate", clean)
             if tid:
                 doc_count += 1
-                print(f"   ✓ Template: {tm['name']}")
+                print(f"   + Template: {tm['name'][:40]}")
 
         module_counts["Document"] = doc_count
-        print(f"   Document seeding complete! ({doc_count} records)")
+        print(f"   Document complete! ({doc_count} records)")
     else:
-        print("\n⏭️  Document module not installed — skipping")
+        print("\nDocument module not installed — skipping")
 
     # ══════════════════════════════════════════════════════════════
     # Helpdesk Module
     # ══════════════════════════════════════════════════════════════
     if check_module_installed(token, "helpdesk"):
-        print("\n🎫 Seeding Helpdesk module...")
+        print("\nSeeding Helpdesk module...")
         hd_count = 0
 
-        # SLAs
         sla_data = [
-            {"name": "Enterprise SLA", "responseTime": 1, "resolutionTime": 4, "priorityLevel": "URGENT"},
+            {"name": "Enterprise SLA (VIP)", "responseTime": 1, "resolutionTime": 4, "priorityLevel": "URGENT"},
             {"name": "Standard SLA", "responseTime": 4, "resolutionTime": 24, "priorityLevel": "HIGH"},
             {"name": "Basic SLA", "responseTime": 8, "resolutionTime": 48, "priorityLevel": "MEDIUM"},
+            {"name": "Internal SLA", "responseTime": 2, "resolutionTime": 8, "priorityLevel": "HIGH"},
         ]
         sla_ids = []
         for sl in sla_data:
-            clean = {k: v for k, v in sl.items() if v is not None}
-            sid = create(token, "sla", clean)
+            sid = create(token, "sla", sl)
             sla_ids.append(sid)
             if sid:
                 hd_count += 1
-                print(f"   ✓ SLA: {sl['name']}")
+                print(f"   + SLA: {sl['name']}")
 
-        # Tickets
         ticket_data = [
-            {"title": "Cannot login after password reset", "description": "User reports 403 error after using the password reset flow. Cleared cookies, still failing.", "priority": "URGENT", "status": "IN_PROGRESS", "category": "BUG", "reporterId": person_ids[0] if person_ids else None, "assigneeId": member_id, "companyId": company_ids[0] if company_ids else None, "slaId": sla_ids[0] if sla_ids[0] else None, "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
-            {"title": "API rate limit exceeded unexpectedly", "description": "Getting 429 errors at ~500 req/min, well under the documented 1000 req/min limit.", "priority": "HIGH", "status": "OPEN", "category": "BUG", "reporterId": person_ids[7] if len(person_ids) > 7 else None, "assigneeId": member_id, "companyId": company_ids[7] if len(company_ids) > 7 else None, "slaId": sla_ids[0] if sla_ids[0] else None, "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
-            {"title": "Export to CSV missing columns", "description": "When exporting the contacts list, the 'company' and 'phone' columns are missing from the CSV.", "priority": "MEDIUM", "status": "OPEN", "category": "BUG", "reporterId": person_ids[2] if len(person_ids) > 2 else None, "assigneeId": member_id, "companyId": company_ids[2] if len(company_ids) > 2 else None, "slaId": sla_ids[1] if len(sla_ids) > 1 and sla_ids[1] else None, "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
-            {"title": "Request: Dark mode support", "description": "Would love to have a dark mode option for the dashboard. Our team works late hours.", "priority": "LOW", "status": "OPEN", "category": "FEATURE_REQUEST", "reporterId": person_ids[12] if len(person_ids) > 12 else None, "assigneeId": member_id, "companyId": company_ids[11] if len(company_ids) > 11 else None, "classification": "PUBLIC", "createdBy": member_id, "modifiedBy": member_id},
-            {"title": "Webhook delivery delays", "description": "Webhooks are arriving 30-45 minutes after the triggering event. Expected near real-time.", "priority": "HIGH", "status": "IN_PROGRESS", "category": "BUG", "reporterId": person_ids[8] if len(person_ids) > 8 else None, "assigneeId": member_id, "companyId": company_ids[8] if len(company_ids) > 8 else None, "slaId": sla_ids[1] if len(sla_ids) > 1 and sla_ids[1] else None, "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
-            {"title": "SSO integration not working with Okta", "description": "SAML assertion validation fails. Works fine with Azure AD. Might be a cert issue.", "priority": "HIGH", "status": "WAITING", "category": "INTEGRATION", "reporterId": person_ids[5] if len(person_ids) > 5 else None, "assigneeId": member_id, "companyId": company_ids[5] if len(company_ids) > 5 else None, "slaId": sla_ids[0] if sla_ids[0] else None, "classification": "CONFIDENTIAL", "createdBy": member_id, "modifiedBy": member_id},
-            {"title": "Dashboard loading slowly", "description": "Main dashboard takes 8+ seconds to load. Was under 2 seconds last month.", "priority": "MEDIUM", "status": "RESOLVED", "category": "PERFORMANCE", "reporterId": person_ids[9] if len(person_ids) > 9 else None, "assigneeId": member_id, "companyId": company_ids[9] if len(company_ids) > 9 else None, "slaId": sla_ids[2] if len(sla_ids) > 2 and sla_ids[2] else None, "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
-            {"title": "Bulk import fails on 10K+ records", "description": "CSV import crashes browser tab when file has more than 10,000 rows.", "priority": "MEDIUM", "status": "OPEN", "category": "BUG", "reporterId": person_ids[3] if len(person_ids) > 3 else None, "assigneeId": member_id, "companyId": company_ids[3] if len(company_ids) > 3 else None, "slaId": sla_ids[2] if len(sla_ids) > 2 and sla_ids[2] else None, "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
-            {"title": "Request: Mobile app for iOS", "description": "Our field team needs mobile access. A native iOS app would be ideal.", "priority": "LOW", "status": "NEW", "category": "FEATURE_REQUEST", "reporterId": person_ids[7] if len(person_ids) > 7 else None, "companyId": company_ids[7] if len(company_ids) > 7 else None, "classification": "PUBLIC", "createdBy": member_id, "modifiedBy": member_id},
-            {"title": "Email notifications not received", "description": "No email notifications for the past 3 days. Checked spam folder. Nothing.", "priority": "HIGH", "status": "RESOLVED", "category": "BUG", "reporterId": person_ids[4] if len(person_ids) > 4 else None, "assigneeId": member_id, "companyId": company_ids[4] if len(company_ids) > 4 else None, "slaId": sla_ids[1] if len(sla_ids) > 1 and sla_ids[1] else None, "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "Khong dang nhap duoc sau reset mat khau", "description": "User reports 403 error after using password reset flow. Cleared cookies, still failing.", "priority": "URGENT", "status": "IN_PROGRESS", "category": "BUG", "reporterId": person_ids[0] if person_ids else None, "assigneeId": member_id, "companyId": company_ids[0] if company_ids else None, "slaId": sla_ids[0] if sla_ids[0] else None, "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "API rate limit exceeded — VNG integration", "description": "Getting 429 errors at ~500 req/min, well under documented 1000 req/min limit.", "priority": "HIGH", "status": "OPEN", "category": "BUG", "reporterId": person_ids[1] if len(person_ids) > 1 else None, "assigneeId": member_id, "companyId": company_ids[1] if len(company_ids) > 1 else None, "slaId": sla_ids[0] if sla_ids[0] else None, "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "Export CSV — thieu cot cong ty va dien thoai", "description": "When exporting contacts list, company and phone columns missing from CSV.", "priority": "MEDIUM", "status": "OPEN", "category": "BUG", "reporterId": person_ids[2] if len(person_ids) > 2 else None, "assigneeId": member_id, "companyId": company_ids[2] if len(company_ids) > 2 else None, "slaId": sla_ids[1] if len(sla_ids) > 1 and sla_ids[1] else None, "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "Yeu cau: Ho tro tieng Viet cho chatbot", "description": "Vietnamese NLP chatbot support needed for customer-facing portal.", "priority": "HIGH", "status": "OPEN", "category": "FEATURE_REQUEST", "reporterId": person_ids[3] if len(person_ids) > 3 else None, "companyId": company_ids[3] if len(company_ids) > 3 else None, "classification": "PUBLIC", "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "Webhook delivery delays — Techcombank", "description": "Webhooks arriving 30-45 minutes after triggering event. Expected near real-time.", "priority": "HIGH", "status": "IN_PROGRESS", "category": "BUG", "reporterId": person_ids[7] if len(person_ids) > 7 else None, "assigneeId": member_id, "companyId": company_ids[7] if len(company_ids) > 7 else None, "slaId": sla_ids[0] if sla_ids[0] else None, "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "SSO not working with Viettel LDAP", "description": "LDAP authentication fails with timeout. Works fine with SAML.", "priority": "HIGH", "status": "WAITING", "category": "INTEGRATION", "reporterId": person_ids[2] if len(person_ids) > 2 else None, "assigneeId": member_id, "companyId": company_ids[2] if len(company_ids) > 2 else None, "slaId": sla_ids[0] if sla_ids[0] else None, "classification": "CONFIDENTIAL", "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "Dashboard loading slowly — 8+ seconds", "description": "Main dashboard takes 8+ seconds to load. Was under 2 seconds last month.", "priority": "MEDIUM", "status": "RESOLVED", "category": "PERFORMANCE", "reporterId": person_ids[9] if len(person_ids) > 9 else None, "assigneeId": member_id, "companyId": company_ids[9] if len(company_ids) > 9 else None, "slaId": sla_ids[2] if len(sla_ids) > 2 and sla_ids[2] else None, "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "Bulk import loi khi > 10K records", "description": "CSV import crashes browser tab with files over 10,000 rows.", "priority": "MEDIUM", "status": "OPEN", "category": "BUG", "reporterId": person_ids[11] if len(person_ids) > 11 else None, "assigneeId": member_id, "companyId": company_ids[11] if len(company_ids) > 11 else None, "slaId": sla_ids[2] if len(sla_ids) > 2 and sla_ids[2] else None, "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "Yeu cau: VNPay payment gateway integration", "description": "Need native VNPay integration for invoice payments in the platform.", "priority": "HIGH", "status": "NEW", "category": "FEATURE_REQUEST", "reporterId": person_ids[5] if len(person_ids) > 5 else None, "companyId": company_ids[5] if len(company_ids) > 5 else None, "classification": "PUBLIC", "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "Email notifications khong nhan duoc", "description": "No email notifications for 3 days. Checked spam folder. Nothing.", "priority": "HIGH", "status": "RESOLVED", "category": "BUG", "reporterId": person_ids[4] if len(person_ids) > 4 else None, "assigneeId": member_id, "companyId": company_ids[4] if len(company_ids) > 4 else None, "slaId": sla_ids[1] if len(sla_ids) > 1 and sla_ids[1] else None, "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "Report filter khong lam viec voi ngay VN", "description": "Date filter uses MM/DD/YYYY format. Vietnamese users expect DD/MM/YYYY.", "priority": "MEDIUM", "status": "OPEN", "category": "BUG", "reporterId": person_ids[10] if len(person_ids) > 10 else None, "assigneeId": member_id, "companyId": company_ids[10] if len(company_ids) > 10 else None, "slaId": sla_ids[2] if len(sla_ids) > 2 and sla_ids[2] else None, "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "Yeu cau: Multi-branch reporting HCMC + HN", "description": "Need consolidated reporting across Ho Chi Minh City and Hanoi branches.", "priority": "MEDIUM", "status": "NEW", "category": "FEATURE_REQUEST", "reporterId": person_ids[8] if len(person_ids) > 8 else None, "companyId": company_ids[8] if len(company_ids) > 8 else None, "classification": "PUBLIC", "createdBy": member_id, "modifiedBy": member_id},
         ]
+        ticket_ids = []
         for tk in ticket_data:
             clean = {k: v for k, v in tk.items() if v is not None}
             tid = create(token, "ticket", clean)
+            ticket_ids.append(tid)
             if tid:
                 hd_count += 1
-                print(f"   ✓ Ticket: {tk['title'][:50]}")
+                print(f"   + Ticket: {tk['title'][:50]}")
 
-        # KB Articles
         kb_data = [
-            {"title": "Getting Started with BPMS", "content": "Welcome to BPMS! This guide covers initial setup, workspace configuration, and importing your first data...", "category": "GETTING_STARTED", "status": "PUBLISHED", "classification": "PUBLIC", "viewCount": 1250, "createdBy": member_id, "modifiedBy": member_id},
-            {"title": "API Authentication Guide", "content": "BPMS uses JWT-based authentication. Step 1: Get login token. Step 2: Exchange for access token...", "category": "API", "status": "PUBLISHED", "classification": "PUBLIC", "viewCount": 820, "createdBy": member_id, "modifiedBy": member_id},
-            {"title": "Troubleshooting SSO Configuration", "content": "Common SSO issues: 1. Certificate mismatch — ensure SHA256 signing. 2. Audience URI must match...", "category": "TROUBLESHOOTING", "status": "PUBLISHED", "classification": "PUBLIC", "viewCount": 445, "createdBy": member_id, "modifiedBy": member_id},
-            {"title": "Webhook Configuration Best Practices", "content": "Recommended patterns: Use retry logic with exponential backoff. Validate signatures. Set timeouts...", "category": "INTEGRATION", "status": "DRAFT", "classification": "INTERNAL", "viewCount": 120, "createdBy": member_id, "modifiedBy": member_id},
-            {"title": "Data Import/Export Guide", "content": "Supported formats: CSV, JSON, XLSX. Max file size: 50MB. For large datasets, use the streaming API...", "category": "GUIDES", "status": "PUBLISHED", "classification": "PUBLIC", "viewCount": 680, "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "Huong Dan Bat Dau (Getting Started)", "content": "Chao mung den voi BPMS! Huong dan nay giup ban cai dat workspace, cau hinh module, va nhap du lieu dau tien...", "category": "GETTING_STARTED", "status": "PUBLISHED", "classification": "PUBLIC", "viewCount": 2150, "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "API Authentication Guide", "content": "BPMS uses JWT-based authentication. Step 1: Get login token. Step 2: Exchange for access token...", "category": "API", "status": "PUBLISHED", "classification": "PUBLIC", "viewCount": 980, "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "Khac Phuc Loi SSO (SSO Troubleshooting)", "content": "Cac loi SSO thuong gap: 1. Certificate khong khop — dam bao SHA256. 2. Audience URI phai chinh xac...", "category": "TROUBLESHOOTING", "status": "PUBLISHED", "classification": "PUBLIC", "viewCount": 545, "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "VNPay Integration Best Practices", "content": "Recommended: Use IPN callback with retry logic. Validate HMAC signature. Set timeout 30s...", "category": "INTEGRATION", "status": "PUBLISHED", "classification": "PUBLIC", "viewCount": 320, "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "Huong Dan Nhap/Xuat Du Lieu (Import/Export)", "content": "Cac dinh dang ho tro: CSV, JSON, XLSX. Kich thuoc toi da: 50MB. Voi du lieu lon, dung streaming API...", "category": "GUIDES", "status": "PUBLISHED", "classification": "PUBLIC", "viewCount": 780, "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "Vietnamese Date/Number Formatting", "content": "Configure Vietnamese locale: DD/MM/YYYY dates, dot as thousands separator (1.000.000), VND currency...", "category": "GUIDES", "status": "DRAFT", "classification": "INTERNAL", "viewCount": 120, "createdBy": member_id, "modifiedBy": member_id},
         ]
         for kb in kb_data:
             clean = {k: v for k, v in kb.items() if v is not None}
             kid = create(token, "knowledgeBase", clean)
             if kid:
                 hd_count += 1
-                print(f"   ✓ KnowledgeBase: {kb['title']}")
+                print(f"   + KB: {kb['title'][:40]}")
 
-        # Feedback
         fb_data = [
-            {"comment": "The visual workflow builder is exactly what we needed. Saves hours of manual config.", "rating": 5, "date": "2026-03-25T00:00:00Z", "classification": "PUBLIC", "createdBy": member_id, "modifiedBy": member_id},
-            {"comment": "Global search takes too long when we have 50K+ records. Would love ElasticSearch integration.", "rating": 3, "date": "2026-03-20T00:00:00Z", "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
-            {"comment": "The getting started wizard was helpful but could use more video tutorials.", "rating": 4, "date": "2026-03-15T00:00:00Z", "classification": "PUBLIC", "createdBy": member_id, "modifiedBy": member_id},
-            {"comment": "Selecting 100+ records and editing a field should not require individual saves.", "rating": 2, "date": "2026-03-10T00:00:00Z", "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
-            {"comment": "Issue resolved within 30 minutes. Support engineer was knowledgeable and friendly.", "rating": 5, "date": "2026-03-05T00:00:00Z", "classification": "PUBLIC", "createdBy": member_id, "modifiedBy": member_id},
-            {"comment": "The responsive design works but a dedicated mobile app would be much better for field teams.", "rating": 3, "date": "2026-03-01T00:00:00Z", "classification": "PUBLIC", "createdBy": member_id, "modifiedBy": member_id},
+            {"comment": "Workflow builder rat tuyet voi! Tiet kiem hang gio cau hinh thu cong.", "rating": 5, "date": "2026-03-25T00:00:00Z", "classification": "PUBLIC", "createdBy": member_id, "modifiedBy": member_id},
+            {"comment": "Tim kiem toan cuc cham voi 50K+ records. Can tich hop Elasticsearch.", "rating": 3, "date": "2026-03-20T00:00:00Z", "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
+            {"comment": "Huong dan bat dau hay nhung can them video tutorial tieng Viet.", "rating": 4, "date": "2026-03-15T00:00:00Z", "classification": "PUBLIC", "createdBy": member_id, "modifiedBy": member_id},
+            {"comment": "Chon 100+ records va sua field phai luu tung cai. Can bulk edit.", "rating": 2, "date": "2026-03-10T00:00:00Z", "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
+            {"comment": "Van de duoc giai quyet trong 30 phut. Ky su ho tro rat chuyen nghiep.", "rating": 5, "date": "2026-03-05T00:00:00Z", "classification": "PUBLIC", "createdBy": member_id, "modifiedBy": member_id},
+            {"comment": "Can mobile app cho nhan vien di cong tac. Responsive design chua du.", "rating": 3, "date": "2026-03-01T00:00:00Z", "classification": "PUBLIC", "createdBy": member_id, "modifiedBy": member_id},
+            {"comment": "Tich hop VNPay/MoMo se giup rat nhieu cho thanh toan hoa don.", "rating": 4, "date": "2026-02-25T00:00:00Z", "classification": "PUBLIC", "createdBy": member_id, "modifiedBy": member_id},
+            {"comment": "He thong on dinh. Da chay 3 thang khong gap van de gi nghiem trong.", "rating": 5, "date": "2026-02-20T00:00:00Z", "classification": "PUBLIC", "createdBy": member_id, "modifiedBy": member_id},
         ]
         for fb in fb_data:
             clean = {k: v for k, v in fb.items() if v is not None}
             fid = create(token, "customerFeedback", clean)
             if fid:
                 hd_count += 1
-                print(f"   ✓ CustomerFeedback: rating {fb['rating']}")
+                print(f"   + Feedback: rating {fb['rating']}")
+
+        # Ticket Comments
+        tc_data = [
+            {"body": "Da kiem tra log server. Loi 403 do JWT token expired sau password reset. Dang fix.", "createdBy": member_id, "modifiedBy": member_id},
+            {"body": "Confirmed rate limit bug. Nginx config had lower limit than documented. Updating.", "createdBy": member_id, "modifiedBy": member_id},
+            {"body": "CSV export fix deployed to staging. Testing with 5000 records.", "createdBy": member_id, "modifiedBy": member_id},
+            {"body": "Webhook delay caused by queue backlog. Increased worker threads from 4 to 16.", "createdBy": member_id, "modifiedBy": member_id},
+            {"body": "Viettel LDAP requires TLS 1.3. Our client was using TLS 1.2. Updated config.", "createdBy": member_id, "modifiedBy": member_id},
+            {"body": "Dashboard perf fix: added database index on workspace_id + created_at. Load time now 1.2s.", "createdBy": member_id, "modifiedBy": member_id},
+            {"body": "Investigating bulk import. Browser runs out of memory on large CSV. Need server-side processing.", "createdBy": member_id, "modifiedBy": member_id},
+            {"body": "Email issue was SendGrid API key rotation. New key deployed, notifications working again.", "createdBy": member_id, "modifiedBy": member_id},
+            {"body": "Date filter fix in progress. Adding locale-aware date parsing for DD/MM/YYYY.", "createdBy": member_id, "modifiedBy": member_id},
+            {"body": "Vietnamese chatbot NLP feature added to Q3 roadmap. Estimated delivery August 2026.", "createdBy": member_id, "modifiedBy": member_id},
+        ]
+        for tc in tc_data:
+            clean = {k: v for k, v in tc.items() if v is not None}
+            tcid = create(token, "ticketComment", clean)
+            if tcid:
+                hd_count += 1
+                print(f"   + TicketComment: {tc['body'][:40]}...")
 
         module_counts["Helpdesk"] = hd_count
-        print(f"   Helpdesk seeding complete! ({hd_count} records)")
+        print(f"   Helpdesk complete! ({hd_count} records)")
     else:
-        print("\n⏭️  Helpdesk module not installed — skipping")
+        print("\nHelpdesk module not installed — skipping")
 
     # ══════════════════════════════════════════════════════════════
     # Procurement Module
     # ══════════════════════════════════════════════════════════════
     if check_module_installed(token, "procurement"):
-        print("\n🛒 Seeding Procurement module...")
+        print("\nSeeding Procurement module...")
         proc_count = 0
 
-        # Vendors
         vendor_data = [
-            {"name": "Dell Technologies", "contactName": "Dell Sales", "contactEmail": "enterprise@dell.com", "contactPhone": "+1-800-624-9897", "address": "One Dell Way, Round Rock, TX 78682", "category": "HARDWARE", "rating": 4, "status": "ACTIVE", "createdBy": member_id, "modifiedBy": member_id},
-            {"name": "AWS", "contactName": "AWS Sales", "contactEmail": "aws-sales@amazon.com", "contactPhone": "+1-206-266-4064", "address": "410 Terry Ave N, Seattle, WA 98109", "category": "CLOUD", "rating": 5, "status": "ACTIVE", "createdBy": member_id, "modifiedBy": member_id},
-            {"name": "Atlassian", "contactName": "Atlassian Sales", "contactEmail": "sales@atlassian.com", "contactPhone": "+1-415-701-1110", "address": "350 Bush St, San Francisco, CA 94104", "category": "SOFTWARE", "rating": 4, "status": "ACTIVE", "createdBy": member_id, "modifiedBy": member_id},
-            {"name": "WeWork", "contactName": "WeWork Enterprise", "contactEmail": "enterprise@wework.com", "contactPhone": "+1-646-491-9060", "address": "115 W 18th St, New York, NY 10011", "category": "FACILITIES", "rating": 3, "status": "INACTIVE", "createdBy": member_id, "modifiedBy": member_id},
-            {"name": "Accenture", "contactName": "Accenture Consulting", "contactEmail": "consulting@accenture.com", "contactPhone": "+1-312-693-0161", "address": "161 N Clark St, Chicago, IL 60601", "category": "CONSULTING", "rating": 4, "status": "ACTIVE", "createdBy": member_id, "modifiedBy": member_id},
+            {"name": "AWS Vietnam", "contactName": "AWS Sales Vietnam", "contactEmail": "aws-vn@amazon.com", "contactPhone": "+84-28-7301-0000", "address": "Saigon Centre, 67 Le Loi, Q.1, HCMC", "category": "CLOUD", "rating": 5, "status": "ACTIVE", "createdBy": member_id, "modifiedBy": member_id},
+            {"name": "Google Cloud Vietnam", "contactName": "Google Cloud Sales", "contactEmail": "gcp-vn@google.com", "contactPhone": "+84-28-7301-0001", "address": "Bitexco Tower, 2 Hai Trieu, Q.1, HCMC", "category": "CLOUD", "rating": 5, "status": "ACTIVE", "createdBy": member_id, "modifiedBy": member_id},
+            {"name": "Microsoft Azure Vietnam", "contactName": "Azure Enterprise", "contactEmail": "azure-vn@microsoft.com", "contactPhone": "+84-28-7301-0002", "address": "Vincom Center, 72 Le Thanh Ton, Q.1, HCMC", "category": "CLOUD", "rating": 4, "status": "ACTIVE", "createdBy": member_id, "modifiedBy": member_id},
+            {"name": "Cloudflare", "contactName": "Cloudflare Enterprise", "contactEmail": "enterprise@cloudflare.com", "contactPhone": "+1-888-993-5273", "address": "101 Townsend St, San Francisco, CA", "category": "SECURITY", "rating": 5, "status": "ACTIVE", "createdBy": member_id, "modifiedBy": member_id},
+            {"name": "DigitalOcean", "contactName": "DO Enterprise", "contactEmail": "enterprise@digitalocean.com", "contactPhone": "+1-888-890-6714", "address": "101 Avenue of Americas, NY", "category": "CLOUD", "rating": 4, "status": "ACTIVE", "createdBy": member_id, "modifiedBy": member_id},
+            {"name": "Alibaba Cloud", "contactName": "Alicloud ASEAN", "contactEmail": "intl-sales@alibabacloud.com", "contactPhone": "+65-6326-0688", "address": "One Raffles Quay, Singapore", "category": "CLOUD", "rating": 3, "status": "ACTIVE", "createdBy": member_id, "modifiedBy": member_id},
         ]
         vendor_ids = []
         for v in vendor_data:
@@ -894,69 +1126,70 @@ def main():
             vendor_ids.append(vid)
             if vid:
                 proc_count += 1
-                print(f"   ✓ Vendor: {v['name']}")
+                print(f"   + Vendor: {v['name']}")
 
-        # Purchase Requests
         pr_data = [
-            {"title": "Q2 Server Infrastructure", "description": "New servers for scaling backend services", "companyId": company_ids[0] if company_ids else None, "requesterId": member_id, "total": 85000, "status": "APPROVED", "requestDate": "2026-03-01T00:00:00Z", "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
-            {"title": "Annual AWS Reserved Instances", "description": "Renew 3-year reserved instances for production workloads", "requesterId": member_id, "total": 156000, "status": "SUBMITTED", "requestDate": "2026-03-15T00:00:00Z", "classification": "CONFIDENTIAL", "createdBy": member_id, "modifiedBy": member_id},
-            {"title": "Jira + Confluence licenses", "description": "50 seats for engineering and product teams", "requesterId": member_id, "total": 18000, "status": "APPROVED", "requestDate": "2026-02-15T00:00:00Z", "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
-            {"title": "Office space expansion", "description": "Additional floor at WeWork for growing sales team", "companyId": company_ids[0] if company_ids else None, "requesterId": member_id, "total": 72000, "status": "SUBMITTED", "requestDate": "2026-03-20T00:00:00Z", "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
-            {"title": "ERP Integration Consulting", "description": "Accenture to assist with Nexus Financial ERP integration", "companyId": company_ids[5] if len(company_ids) > 5 else None, "projectId": proj_ids[1] if 'proj_ids' in dir() and len(proj_ids) > 1 and proj_ids[1] else None, "requesterId": member_id, "total": 240000, "status": "DRAFT", "requestDate": "2026-03-25T00:00:00Z", "classification": "CONFIDENTIAL", "createdBy": member_id, "modifiedBy": member_id},
-            {"title": "Security scanning tools", "description": "Annual license for Snyk + CrowdStrike endpoint protection", "requesterId": member_id, "total": 32000, "status": "APPROVED", "requestDate": "2026-02-01T00:00:00Z", "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "AWS Reserved Instances 2026-2029", "description": "3-year reserved instances for production workloads — Singapore region", "requesterId": member_id, "total": 3800000000, "status": "APPROVED", "requestDate": "2026-03-01T00:00:00Z", "classification": "CONFIDENTIAL", "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "GPU Cloud for AI Training (Lambda Labs)", "description": "8x A100 GPU instances for Vietnamese NLP model training — 6 months", "requesterId": member_id, "total": 1500000000, "status": "SUBMITTED", "requestDate": "2026-03-15T00:00:00Z", "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "Google Workspace annual renewal", "description": "50 seats Google Workspace Business Plus", "requesterId": member_id, "total": 85000000, "status": "APPROVED", "requestDate": "2026-02-15T00:00:00Z", "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "Cloudflare Enterprise Plan", "description": "WAF, DDoS protection, CDN for all production services", "requesterId": member_id, "total": 120000000, "status": "APPROVED", "requestDate": "2026-01-10T00:00:00Z", "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "Office expansion HCMC Q.7", "description": "New 200m2 office space in Phu My Hung for growing engineering team", "requesterId": member_id, "total": 2400000000, "status": "SUBMITTED", "requestDate": "2026-03-20T00:00:00Z", "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "CyStack Security Audit 2026", "description": "Annual pen testing and vulnerability assessment", "requesterId": member_id, "total": 150000000, "status": "APPROVED", "requestDate": "2026-02-01T00:00:00Z", "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "MacBook Pro fleet renewal (20 units)", "description": "Replace aging MacBook Pro 2022 models for engineering team", "requesterId": member_id, "total": 1300000000, "status": "DRAFT", "requestDate": "2026-03-25T00:00:00Z", "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "Alibaba Cloud CDN for ASEAN expansion", "description": "CDN nodes in Singapore, Bangkok, Jakarta for <50ms latency", "requesterId": member_id, "total": 200000000, "status": "SUBMITTED", "requestDate": "2026-04-01T00:00:00Z", "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
         ]
         for prq in pr_data:
             clean = {k: v for k, v in prq.items() if v is not None}
             prid = create(token, "purchaseRequest", clean)
             if prid:
                 proc_count += 1
-                print(f"   ✓ PurchaseRequest: {prq['title']}")
+                print(f"   + PR: {prq['title'][:40]}")
 
-        # Contracts
         contract_data = [
-            {"title": "AWS Enterprise Agreement 2026-2029", "vendorId": vendor_ids[1] if len(vendor_ids) > 1 and vendor_ids[1] else None, "startDate": "2026-01-01T00:00:00Z", "endDate": "2028-12-31T00:00:00Z", "value": 468000, "status": "ACTIVE", "classification": "CONFIDENTIAL", "autoRenew": True, "createdBy": member_id, "modifiedBy": member_id},
-            {"title": "Atlassian Annual Subscription", "vendorId": vendor_ids[2] if len(vendor_ids) > 2 and vendor_ids[2] else None, "startDate": "2026-01-15T00:00:00Z", "endDate": "2027-01-14T00:00:00Z", "value": 18000, "status": "ACTIVE", "classification": "INTERNAL", "autoRenew": True, "createdBy": member_id, "modifiedBy": member_id},
-            {"title": "Accenture SOW — ERP Integration", "vendorId": vendor_ids[4] if len(vendor_ids) > 4 and vendor_ids[4] else None, "startDate": "2026-04-01T00:00:00Z", "endDate": "2026-09-30T00:00:00Z", "value": 240000, "status": "DRAFT", "classification": "CONFIDENTIAL", "autoRenew": False, "createdBy": member_id, "modifiedBy": member_id},
-            {"title": "Dell Hardware Maintenance", "vendorId": vendor_ids[0] if vendor_ids[0] else None, "startDate": "2026-01-01T00:00:00Z", "endDate": "2026-12-31T00:00:00Z", "value": 24000, "status": "ACTIVE", "classification": "INTERNAL", "autoRenew": True, "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "AWS Enterprise Agreement 2026-2029", "vendorId": vendor_ids[0] if vendor_ids[0] else None, "startDate": "2026-01-01T00:00:00Z", "endDate": "2028-12-31T00:00:00Z", "value": 3800000000, "status": "ACTIVE", "classification": "CONFIDENTIAL", "autoRenew": True, "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "Google Workspace Annual", "vendorId": vendor_ids[1] if len(vendor_ids) > 1 and vendor_ids[1] else None, "startDate": "2026-01-15T00:00:00Z", "endDate": "2027-01-14T00:00:00Z", "value": 85000000, "status": "ACTIVE", "classification": "INTERNAL", "autoRenew": True, "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "Cloudflare Enterprise", "vendorId": vendor_ids[3] if len(vendor_ids) > 3 and vendor_ids[3] else None, "startDate": "2026-01-01T00:00:00Z", "endDate": "2026-12-31T00:00:00Z", "value": 120000000, "status": "ACTIVE", "classification": "INTERNAL", "autoRenew": True, "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "CyStack Security Assessment 2026", "vendorId": vendor_ids[3] if len(vendor_ids) > 3 and vendor_ids[3] else None, "startDate": "2026-02-01T00:00:00Z", "endDate": "2026-04-30T00:00:00Z", "value": 150000000, "status": "ACTIVE", "classification": "CONFIDENTIAL", "autoRenew": False, "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "Alibaba Cloud ASEAN CDN", "vendorId": vendor_ids[5] if len(vendor_ids) > 5 and vendor_ids[5] else None, "startDate": "2026-05-01T00:00:00Z", "endDate": "2027-04-30T00:00:00Z", "value": 200000000, "status": "DRAFT", "classification": "INTERNAL", "autoRenew": True, "createdBy": member_id, "modifiedBy": member_id},
         ]
         for ct in contract_data:
             clean = {k: v for k, v in ct.items() if v is not None}
             ctid = create(token, "contract", clean)
             if ctid:
                 proc_count += 1
-                print(f"   ✓ Contract: {ct['title']}")
+                print(f"   + Contract: {ct['title'][:40]}")
 
-        # RFQs
         rfq_data = [
-            {"title": "Network Equipment Refresh", "description": "Replace aging switches and routers across 3 offices", "status": "SENT", "deadline": "2026-04-15T00:00:00Z", "itemsRequested": "48-port switches x10, core routers x3, patch panels x20", "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
-            {"title": "Managed Security Services", "description": "24/7 SOC monitoring and incident response", "status": "SENT", "deadline": "2026-04-30T00:00:00Z", "itemsRequested": "24/7 SOC monitoring, incident response retainer, quarterly pen testing", "classification": "CONFIDENTIAL", "createdBy": member_id, "modifiedBy": member_id},
-            {"title": "Office Furniture — New Floor", "description": "Standing desks, chairs, and meeting room furniture for 30 employees", "status": "DRAFT", "deadline": "2026-05-15T00:00:00Z", "itemsRequested": "Standing desks x30, ergonomic chairs x30, conference tables x4", "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "GPU Cloud Comparison — Lambda vs CoreWeave", "description": "Compare pricing and availability for AI training workloads", "status": "SENT", "deadline": "2026-04-15T00:00:00Z", "itemsRequested": "8x A100 instances, spot pricing, 6-month commitment options", "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "Office Space Phu My Hung Q.7", "description": "200m2+ office space for engineering team expansion", "status": "SENT", "deadline": "2026-04-30T00:00:00Z", "itemsRequested": "200m2 office, 24/7 access, fiber internet, backup generator", "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "Managed SOC Service 24/7", "description": "24/7 Security Operations Center monitoring for production infrastructure", "status": "DRAFT", "deadline": "2026-05-15T00:00:00Z", "itemsRequested": "24/7 SOC monitoring, incident response SLA 15min, monthly reporting", "classification": "CONFIDENTIAL", "createdBy": member_id, "modifiedBy": member_id},
+            {"title": "Standing Desk + Ergonomic Chairs (30 sets)", "description": "New furniture for HCMC Q.7 office expansion", "status": "SENT", "deadline": "2026-05-01T00:00:00Z", "itemsRequested": "Standing desks x30, ergonomic chairs x30, monitor arms x30", "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
         ]
         for rq in rfq_data:
             clean = {k: v for k, v in rq.items() if v is not None}
             rqid = create(token, "rfq", clean)
             if rqid:
                 proc_count += 1
-                print(f"   ✓ RFQ: {rq['title']}")
+                print(f"   + RFQ: {rq['title'][:40]}")
 
         module_counts["Procurement"] = proc_count
-        print(f"   Procurement seeding complete! ({proc_count} records)")
+        print(f"   Procurement complete! ({proc_count} records)")
     else:
-        print("\n⏭️  Procurement module not installed — skipping")
+        print("\nProcurement module not installed — skipping")
 
     # ══════════════════════════════════════════════════════════════
     # Marketing Module
     # ══════════════════════════════════════════════════════════════
     if check_module_installed(token, "marketing"):
-        print("\n📣 Seeding Marketing module...")
+        print("\nSeeding Marketing module...")
         mkt_count = 0
 
-        # Campaigns
         camp_data = [
-            {"name": "Q2 Product Launch", "description": "Multi-channel campaign for new workflow builder feature", "status": "ACTIVE", "startDate": "2026-04-01T00:00:00Z", "endDate": "2026-05-31T00:00:00Z", "budget": 45000, "campaignType": "ADS", "companyId": company_ids[0] if company_ids else None, "createdBy": member_id, "modifiedBy": member_id},
-            {"name": "Enterprise Webinar Series", "description": "Monthly webinars targeting enterprise prospects on compliance and security", "status": "ACTIVE", "startDate": "2026-03-01T00:00:00Z", "endDate": "2026-06-30T00:00:00Z", "budget": 15000, "campaignType": "EVENT", "createdBy": member_id, "modifiedBy": member_id},
-            {"name": "SEO Content Sprint", "description": "50 blog posts targeting high-intent keywords for organic traffic", "status": "ACTIVE", "startDate": "2026-02-01T00:00:00Z", "endDate": "2026-04-30T00:00:00Z", "budget": 20000, "campaignType": "SOCIAL", "createdBy": member_id, "modifiedBy": member_id},
-            {"name": "Partner Referral Program", "description": "Launch referral incentives for existing customers and partners", "status": "DRAFT", "startDate": "2026-05-01T00:00:00Z", "endDate": "2026-07-31T00:00:00Z", "budget": 30000, "campaignType": "EMAIL", "companyId": company_ids[11] if len(company_ids) > 11 else None, "createdBy": member_id, "modifiedBy": member_id},
+            {"name": "Tet Nguyen Dan 2026", "description": "Tet holiday campaign — thank-you emails, gift announcements, new year wishes to all clients", "status": "COMPLETED", "startDate": "2026-01-15T00:00:00Z", "endDate": "2026-02-10T00:00:00Z", "budget": 100000000, "campaignType": "EMAIL", "createdBy": member_id, "modifiedBy": member_id},
+            {"name": "Vietnam Tech Summit 2026", "description": "Booth, presentations, and lead generation at VTS HCMC May 15-16", "status": "ACTIVE", "startDate": "2026-04-01T00:00:00Z", "endDate": "2026-05-31T00:00:00Z", "budget": 250000000, "campaignType": "EVENT", "createdBy": member_id, "modifiedBy": member_id},
+            {"name": "AI Workshop Series", "description": "Monthly hands-on AI workshops for enterprise decision makers in HCMC and Hanoi", "status": "ACTIVE", "startDate": "2026-03-01T00:00:00Z", "endDate": "2026-06-30T00:00:00Z", "budget": 80000000, "campaignType": "EVENT", "createdBy": member_id, "modifiedBy": member_id},
+            {"name": "Partner Webinar — NashTech ASEAN", "description": "Joint webinar with NashTech targeting Singapore and Malaysia enterprises", "status": "DRAFT", "startDate": "2026-05-01T00:00:00Z", "endDate": "2026-05-31T00:00:00Z", "budget": 30000000, "campaignType": "SOCIAL", "createdBy": member_id, "modifiedBy": member_id},
+            {"name": "AI Platform v2 Product Launch", "description": "Multi-channel launch campaign for AI Platform v2 — Vietnamese NLP features", "status": "DRAFT", "startDate": "2026-06-15T00:00:00Z", "endDate": "2026-07-31T00:00:00Z", "budget": 200000000, "campaignType": "ADS", "createdBy": member_id, "modifiedBy": member_id},
         ]
         camp_ids = []
         for cm in camp_data:
@@ -965,20 +1198,24 @@ def main():
             camp_ids.append(cid)
             if cid:
                 mkt_count += 1
-                print(f"   ✓ Campaign: {cm['name']}")
+                print(f"   + Campaign: {cm['name']}")
 
-        # Leads
         lead_data = [
-            {"nameFirstName": "Alex", "nameLastName": "Rivera", "email": "alex.rivera@startup.io", "source": "WEBINAR", "status": "NEW", "score": 85, "campaignId": camp_ids[1] if len(camp_ids) > 1 and camp_ids[1] else None, "assignedTo": member_id, "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
-            {"nameFirstName": "Beth", "nameLastName": "Clarke", "email": "beth@enterprise.co", "source": "ORGANIC", "status": "CONTACTED", "score": 92, "campaignId": camp_ids[2] if len(camp_ids) > 2 and camp_ids[2] else None, "assignedTo": member_id, "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
-            {"nameFirstName": "Carlos", "nameLastName": "Mendez", "email": "carlos@bigcorp.com", "source": "REFERRAL", "status": "QUALIFIED", "score": 78, "assignedTo": member_id, "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
-            {"nameFirstName": "Diana", "nameLastName": "Pham", "email": "diana.pham@techsg.com", "source": "CONTENT", "status": "NEW", "score": 65, "campaignId": camp_ids[2] if len(camp_ids) > 2 and camp_ids[2] else None, "assignedTo": member_id, "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
-            {"nameFirstName": "Erik", "nameLastName": "Johansson", "email": "erik@nordictech.se", "source": "WEBINAR", "status": "CONTACTED", "score": 88, "campaignId": camp_ids[1] if len(camp_ids) > 1 and camp_ids[1] else None, "assignedTo": member_id, "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
-            {"nameFirstName": "Fatima", "nameLastName": "Al-Hassan", "email": "fatima@gulftech.ae", "source": "PAID_ADS", "status": "QUALIFIED", "score": 72, "campaignId": camp_ids[0] if camp_ids[0] else None, "assignedTo": member_id, "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
-            {"nameFirstName": "Greg", "nameLastName": "Thomson", "email": "greg@finserv.com", "source": "ORGANIC", "status": "CONVERTED", "score": 95, "assignedTo": member_id, "classification": "CONFIDENTIAL", "createdBy": member_id, "modifiedBy": member_id},
-            {"nameFirstName": "Hannah", "nameLastName": "Kim", "email": "hannah@healthplus.com", "source": "REFERRAL", "status": "NEW", "score": 70, "campaignId": camp_ids[3] if len(camp_ids) > 3 and camp_ids[3] else None, "assignedTo": member_id, "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
-            {"nameFirstName": "Ivan", "nameLastName": "Petrov", "email": "ivan@cloudeu.de", "source": "CONTENT", "status": "LOST", "score": 45, "assignedTo": member_id, "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
-            {"nameFirstName": "Julia", "nameLastName": "Santos", "email": "julia@latamops.br", "source": "WEBINAR", "status": "CONTACTED", "score": 80, "campaignId": camp_ids[1] if len(camp_ids) > 1 and camp_ids[1] else None, "assignedTo": member_id, "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
+            {"nameFirstName": "Nguyen", "nameLastName": "Thi Hong", "email": "hong.nguyen@startup.vn", "source": "WEBINAR", "status": "NEW", "score": 85, "campaignId": camp_ids[2] if len(camp_ids) > 2 and camp_ids[2] else None, "assignedTo": member_id, "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
+            {"nameFirstName": "Tran", "nameLastName": "Quoc Hung", "email": "hung.tran@bigbank.vn", "source": "ORGANIC", "status": "CONTACTED", "score": 92, "assignedTo": member_id, "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
+            {"nameFirstName": "Le", "nameLastName": "Van Tai", "email": "tai.le@logistics.vn", "source": "REFERRAL", "status": "QUALIFIED", "score": 78, "assignedTo": member_id, "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
+            {"nameFirstName": "Pham", "nameLastName": "Thi Dung", "email": "dung.pham@retailvn.com", "source": "CONTENT", "status": "NEW", "score": 65, "campaignId": camp_ids[1] if len(camp_ids) > 1 and camp_ids[1] else None, "assignedTo": member_id, "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
+            {"nameFirstName": "Hoang", "nameLastName": "Minh Quan", "email": "quan.hoang@insuretech.vn", "source": "WEBINAR", "status": "CONTACTED", "score": 88, "campaignId": camp_ids[2] if len(camp_ids) > 2 and camp_ids[2] else None, "assignedTo": member_id, "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
+            {"nameFirstName": "Vo", "nameLastName": "Dinh Phuc", "email": "phuc.vo@govtech.gov.vn", "source": "PAID_ADS", "status": "QUALIFIED", "score": 72, "campaignId": camp_ids[4] if len(camp_ids) > 4 and camp_ids[4] else None, "assignedTo": member_id, "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
+            {"nameFirstName": "Do", "nameLastName": "Thanh Tam", "email": "tam.do@edtech.vn", "source": "ORGANIC", "status": "CONVERTED", "score": 95, "assignedTo": member_id, "classification": "CONFIDENTIAL", "createdBy": member_id, "modifiedBy": member_id},
+            {"nameFirstName": "Bui", "nameLastName": "Thi Lan Anh", "email": "lananh.bui@pharma.vn", "source": "REFERRAL", "status": "NEW", "score": 70, "campaignId": camp_ids[3] if len(camp_ids) > 3 and camp_ids[3] else None, "assignedTo": member_id, "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
+            {"nameFirstName": "Dang", "nameLastName": "Van Lam", "email": "lam.dang@construtech.vn", "source": "CONTENT", "status": "LOST", "score": 45, "assignedTo": member_id, "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
+            {"nameFirstName": "Ngo", "nameLastName": "Bao Chau", "email": "chau.ngo@sgfintech.com", "source": "WEBINAR", "status": "CONTACTED", "score": 80, "campaignId": camp_ids[2] if len(camp_ids) > 2 and camp_ids[2] else None, "assignedTo": member_id, "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
+            {"nameFirstName": "Nguyen", "nameLastName": "Anh Dung", "email": "dung.nguyen@mediagroup.vn", "source": "PAID_ADS", "status": "NEW", "score": 60, "campaignId": camp_ids[4] if len(camp_ids) > 4 and camp_ids[4] else None, "assignedTo": member_id, "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
+            {"nameFirstName": "Tran", "nameLastName": "Thi Ngoc Anh", "email": "ngocanh.tran@realestate.vn", "source": "REFERRAL", "status": "CONTACTED", "score": 75, "assignedTo": member_id, "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
+            {"nameFirstName": "Lim", "nameLastName": "Wei Ming", "email": "weiming.lim@sgtech.sg", "source": "WEBINAR", "status": "NEW", "score": 82, "campaignId": camp_ids[3] if len(camp_ids) > 3 and camp_ids[3] else None, "assignedTo": member_id, "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
+            {"nameFirstName": "Somchai", "nameLastName": "Rattanakorn", "email": "somchai@bkktech.co.th", "source": "ORGANIC", "status": "NEW", "score": 55, "assignedTo": member_id, "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
+            {"nameFirstName": "Rizal", "nameLastName": "Hakim", "email": "rizal@jakartadigital.id", "source": "CONTENT", "status": "NEW", "score": 48, "assignedTo": member_id, "classification": "INTERNAL", "createdBy": member_id, "modifiedBy": member_id},
         ]
         lead_ids = []
         for ld in lead_data:
@@ -987,56 +1224,75 @@ def main():
             lead_ids.append(lid)
             if lid:
                 mkt_count += 1
-                print(f"   ✓ Lead: {ld['nameFirstName']} {ld['nameLastName']} ({ld['status']})")
+                print(f"   + Lead: {ld['nameFirstName']} {ld['nameLastName']} ({ld['status']})")
 
-        # Email Templates
         et_data = [
-            {"name": "Welcome Series — Day 1", "subject": "Welcome to BPMS — Let's get started!", "body": "Hi {{first_name}},\n\nWelcome to BPMS! Here are 3 things to do in your first 5 minutes...", "category": "ONBOARDING", "status": "ACTIVE", "createdBy": member_id, "modifiedBy": member_id},
-            {"name": "Product Update Newsletter", "subject": "What's new in BPMS — {{month}} {{year}}", "body": "Hi {{first_name}},\n\nHere's what we shipped this month:\n\n1. Workflow Builder\n2. Dark Mode\n3. ...", "category": "NEWSLETTER", "status": "ACTIVE", "createdBy": member_id, "modifiedBy": member_id},
-            {"name": "Re-engagement — Inactive User", "subject": "We miss you, {{first_name}}!", "body": "Hi {{first_name}},\n\nWe noticed you haven't logged in for 30 days. Here's what you're missing...", "category": "RETENTION", "status": "DRAFT", "createdBy": member_id, "modifiedBy": member_id},
+            {"name": "Chao Mung — Day 1 Welcome", "subject": "Chao mung ban den voi BPMS!", "body": "Xin chao {{first_name}},\n\nChao mung ban den voi BPMS! Day la 3 buoc de bat dau...", "category": "ONBOARDING", "status": "ACTIVE", "createdBy": member_id, "modifiedBy": member_id},
+            {"name": "San Pham Moi — Monthly Newsletter", "subject": "Co gi moi tren BPMS — Thang {{month}} {{year}}", "body": "Xin chao {{first_name}},\n\nDay la nhung tinh nang moi trong thang:\n\n1. AI Platform v2\n2. Vietnamese NLP\n...", "category": "NEWSLETTER", "status": "ACTIVE", "createdBy": member_id, "modifiedBy": member_id},
+            {"name": "Re-engagement — Inactive 30 Days", "subject": "Chung toi nho ban, {{first_name}}!", "body": "Xin chao {{first_name}},\n\nBan chua dang nhap 30 ngay. Day la nhung gi ban dang bo lo...", "category": "RETENTION", "status": "DRAFT", "createdBy": member_id, "modifiedBy": member_id},
+            {"name": "Tet Greeting Template", "subject": "Chuc Mung Nam Moi 2026 — Happy Lunar New Year!", "body": "Kinh gui {{first_name}},\n\nNhan dip Tet Nguyen Dan 2026, VietTech Solutions kinh chuc...", "category": "SEASONAL", "status": "ACTIVE", "createdBy": member_id, "modifiedBy": member_id},
         ]
         for et in et_data:
             clean = {k: v for k, v in et.items() if v is not None}
             etid = create(token, "emailTemplate", clean)
             if etid:
                 mkt_count += 1
-                print(f"   ✓ EmailTemplate: {et['name']}")
+                print(f"   + EmailTemplate: {et['name']}")
 
-        # Audiences
         aud_data = [
-            {"name": "Enterprise Prospects", "description": "Companies with 200+ employees and $10M+ ARR", "criteria": "employees >= 200 AND arr >= 10000000", "size": 156, "status": "ACTIVE", "createdBy": member_id, "modifiedBy": member_id},
-            {"name": "Active Trial Users", "description": "Users who signed up in the last 14 days and completed onboarding", "criteria": "trial_age <= 14 AND onboarding_complete = true", "size": 42, "status": "ACTIVE", "createdBy": member_id, "modifiedBy": member_id},
-            {"name": "Churned Customers", "description": "Customers who cancelled in the last 90 days", "criteria": "status = cancelled AND cancel_date >= now() - 90d", "size": 18, "status": "ACTIVE", "createdBy": member_id, "modifiedBy": member_id},
+            {"name": "Vietnam Enterprise (500+ employees)", "description": "Vietnamese companies with 500+ employees and 100B+ VND revenue", "criteria": "country = VN AND employees >= 500 AND revenue >= 100000000000", "size": 85, "status": "ACTIVE", "createdBy": member_id, "modifiedBy": member_id},
+            {"name": "ASEAN Tech Leaders", "description": "CTOs and VP Engineering in Singapore, Thailand, Indonesia tech companies", "criteria": "region = ASEAN AND title IN (CTO, VP Engineering) AND industry = tech", "size": 42, "status": "ACTIVE", "createdBy": member_id, "modifiedBy": member_id},
+            {"name": "AI Workshop Attendees", "description": "People who attended any AI workshop session in 2026", "criteria": "event_type = ai_workshop AND year = 2026", "size": 120, "status": "ACTIVE", "createdBy": member_id, "modifiedBy": member_id},
+            {"name": "Churned — Last 90 Days", "description": "Customers who cancelled subscription in the last 90 days", "criteria": "status = cancelled AND cancel_date >= now() - 90d", "size": 8, "status": "ACTIVE", "createdBy": member_id, "modifiedBy": member_id},
         ]
         for au in aud_data:
             clean = {k: v for k, v in au.items() if v is not None}
             auid = create(token, "audience", clean)
             if auid:
                 mkt_count += 1
-                print(f"   ✓ Audience: {au['name']}")
+                print(f"   + Audience: {au['name']}")
 
-        # Conversions
         conv_data = [
-            {"leadId": lead_ids[6] if len(lead_ids) > 6 and lead_ids[6] else None, "campaignId": camp_ids[2] if len(camp_ids) > 2 and camp_ids[2] else None, "conversionType": "SIGNUP", "value": 0, "date": "2026-02-15T00:00:00Z", "createdBy": member_id, "modifiedBy": member_id},
-            {"leadId": lead_ids[6] if len(lead_ids) > 6 and lead_ids[6] else None, "campaignId": camp_ids[2] if len(camp_ids) > 2 and camp_ids[2] else None, "conversionType": "PURCHASE", "value": 79, "date": "2026-03-01T00:00:00Z", "createdBy": member_id, "modifiedBy": member_id},
-            {"leadId": lead_ids[0] if lead_ids[0] else None, "campaignId": camp_ids[1] if len(camp_ids) > 1 and camp_ids[1] else None, "conversionType": "SIGNUP", "value": 0, "date": "2026-03-15T00:00:00Z", "createdBy": member_id, "modifiedBy": member_id},
-            {"leadId": lead_ids[1] if len(lead_ids) > 1 and lead_ids[1] else None, "campaignId": camp_ids[2] if len(camp_ids) > 2 and camp_ids[2] else None, "conversionType": "SIGNUP", "value": 0, "date": "2026-03-20T00:00:00Z", "createdBy": member_id, "modifiedBy": member_id},
-            {"leadId": lead_ids[4] if len(lead_ids) > 4 and lead_ids[4] else None, "campaignId": camp_ids[1] if len(camp_ids) > 1 and camp_ids[1] else None, "conversionType": "SUBSCRIPTION", "value": 0, "date": "2026-03-15T00:00:00Z", "createdBy": member_id, "modifiedBy": member_id},
-            {"leadId": lead_ids[5] if len(lead_ids) > 5 and lead_ids[5] else None, "campaignId": camp_ids[0] if camp_ids[0] else None, "conversionType": "SIGNUP", "value": 0, "date": "2026-03-28T00:00:00Z", "createdBy": member_id, "modifiedBy": member_id},
-            {"leadId": lead_ids[2] if len(lead_ids) > 2 and lead_ids[2] else None, "conversionType": "PURCHASE", "value": 0, "date": "2026-03-10T00:00:00Z", "createdBy": member_id, "modifiedBy": member_id},
-            {"leadId": lead_ids[9] if len(lead_ids) > 9 and lead_ids[9] else None, "campaignId": camp_ids[1] if len(camp_ids) > 1 and camp_ids[1] else None, "conversionType": "SUBSCRIPTION", "value": 0, "date": "2026-03-15T00:00:00Z", "createdBy": member_id, "modifiedBy": member_id},
+            {"leadId": lead_ids[6] if len(lead_ids) > 6 and lead_ids[6] else None, "conversionType": "SIGNUP", "value": 0, "date": "2026-02-15T00:00:00Z", "createdBy": member_id, "modifiedBy": member_id},
+            {"leadId": lead_ids[6] if len(lead_ids) > 6 and lead_ids[6] else None, "conversionType": "PURCHASE", "value": 5000000, "date": "2026-03-01T00:00:00Z", "createdBy": member_id, "modifiedBy": member_id},
+            {"leadId": lead_ids[0] if lead_ids[0] else None, "campaignId": camp_ids[2] if len(camp_ids) > 2 and camp_ids[2] else None, "conversionType": "SIGNUP", "value": 0, "date": "2026-03-15T00:00:00Z", "createdBy": member_id, "modifiedBy": member_id},
+            {"leadId": lead_ids[1] if len(lead_ids) > 1 and lead_ids[1] else None, "conversionType": "SIGNUP", "value": 0, "date": "2026-03-20T00:00:00Z", "createdBy": member_id, "modifiedBy": member_id},
+            {"leadId": lead_ids[4] if len(lead_ids) > 4 and lead_ids[4] else None, "campaignId": camp_ids[2] if len(camp_ids) > 2 and camp_ids[2] else None, "conversionType": "SUBSCRIPTION", "value": 2000000, "date": "2026-03-25T00:00:00Z", "createdBy": member_id, "modifiedBy": member_id},
+            {"leadId": lead_ids[5] if len(lead_ids) > 5 and lead_ids[5] else None, "campaignId": camp_ids[4] if len(camp_ids) > 4 and camp_ids[4] else None, "conversionType": "SIGNUP", "value": 0, "date": "2026-03-28T00:00:00Z", "createdBy": member_id, "modifiedBy": member_id},
+            {"leadId": lead_ids[2] if len(lead_ids) > 2 and lead_ids[2] else None, "conversionType": "PURCHASE", "value": 3500000, "date": "2026-03-10T00:00:00Z", "createdBy": member_id, "modifiedBy": member_id},
+            {"leadId": lead_ids[9] if len(lead_ids) > 9 and lead_ids[9] else None, "campaignId": camp_ids[2] if len(camp_ids) > 2 and camp_ids[2] else None, "conversionType": "SUBSCRIPTION", "value": 2000000, "date": "2026-04-01T00:00:00Z", "createdBy": member_id, "modifiedBy": member_id},
+            {"leadId": lead_ids[12] if len(lead_ids) > 12 and lead_ids[12] else None, "campaignId": camp_ids[3] if len(camp_ids) > 3 and camp_ids[3] else None, "conversionType": "SIGNUP", "value": 0, "date": "2026-04-02T00:00:00Z", "createdBy": member_id, "modifiedBy": member_id},
+            {"leadId": lead_ids[11] if len(lead_ids) > 11 and lead_ids[11] else None, "conversionType": "SIGNUP", "value": 0, "date": "2026-03-30T00:00:00Z", "createdBy": member_id, "modifiedBy": member_id},
         ]
         for cv in conv_data:
             clean = {k: v for k, v in cv.items() if v is not None}
             cvid = create(token, "conversion", clean)
             if cvid:
                 mkt_count += 1
-                print(f"   ✓ Conversion: {cv['conversionType']}")
+                print(f"   + Conversion: {cv['conversionType']}")
+
+        # Lead Activities
+        la_data = [
+            {"leadId": lead_ids[0] if lead_ids[0] else None, "activityType": "EMAIL_OPENED", "source": "AI Workshop invite", "details": "Opened workshop invitation email 3 times", "score": 5, "createdBy": member_id, "modifiedBy": member_id},
+            {"leadId": lead_ids[1] if len(lead_ids) > 1 and lead_ids[1] else None, "activityType": "PAGE_VIEW", "source": "Website", "details": "Viewed pricing page 5 times in 2 days", "score": 10, "createdBy": member_id, "modifiedBy": member_id},
+            {"leadId": lead_ids[2] if len(lead_ids) > 2 and lead_ids[2] else None, "activityType": "MEETING", "source": "Referral from FPT", "details": "30-min discovery call. Interested in logistics workflow automation.", "score": 15, "createdBy": member_id, "modifiedBy": member_id},
+            {"leadId": lead_ids[4] if len(lead_ids) > 4 and lead_ids[4] else None, "activityType": "DEMO", "source": "AI Workshop HCMC", "details": "Attended AI workshop. Asked detailed questions about Vietnamese NLP.", "score": 20, "createdBy": member_id, "modifiedBy": member_id},
+            {"leadId": lead_ids[6] if len(lead_ids) > 6 and lead_ids[6] else None, "activityType": "SIGNUP", "source": "Organic", "details": "Signed up for free trial. Completed onboarding in 2 hours.", "score": 25, "createdBy": member_id, "modifiedBy": member_id},
+            {"leadId": lead_ids[9] if len(lead_ids) > 9 and lead_ids[9] else None, "activityType": "EMAIL_CLICKED", "source": "Monthly newsletter", "details": "Clicked on AI Platform v2 announcement link", "score": 8, "createdBy": member_id, "modifiedBy": member_id},
+            {"leadId": lead_ids[12] if len(lead_ids) > 12 and lead_ids[12] else None, "activityType": "MEETING", "source": "NashTech referral", "details": "Intro call with Singapore fintech CTO. Interested in compliance module.", "score": 15, "createdBy": member_id, "modifiedBy": member_id},
+            {"leadId": lead_ids[0] if lead_ids[0] else None, "activityType": "DEMO", "source": "AI Workshop follow-up", "details": "1-on-1 demo of workflow builder. Very impressed with Vietnamese NLP.", "score": 20, "createdBy": member_id, "modifiedBy": member_id},
+        ]
+        for la in la_data:
+            clean = {k: v for k, v in la.items() if v is not None}
+            laid = create(token, "leadActivity", clean)
+            if laid:
+                mkt_count += 1
+                print(f"   + LeadActivity: {la['activityType']}")
 
         module_counts["Marketing"] = mkt_count
-        print(f"   Marketing seeding complete! ({mkt_count} records)")
+        print(f"   Marketing complete! ({mkt_count} records)")
     else:
-        print("\n⏭️  Marketing module not installed — skipping")
+        print("\nMarketing module not installed — skipping")
 
     # ══════════════════════════════════════════════════════════════
     # Final Summary
@@ -1044,19 +1300,18 @@ def main():
     print(f"\n{'='*60}")
     seed_workflows(token)
 
-    print(f"Done! Created:")
+    crm_count = len([c for c in company_ids if c]) + len([p for p in person_ids if p]) + len(OPPORTUNITIES_TEMPLATE) + len(QUOTES_TEMPLATE)
+    print(f"\nDone! Created:")
     print(f"  CRM:")
     print(f"    {len([c for c in company_ids if c])} companies")
     print(f"    {len([p for p in person_ids if p])} people")
     print(f"    {len(OPPORTUNITIES_TEMPLATE)} opportunities")
-    print(f"    {len(TASKS)} tasks")
-    print(f"    {len(NOTES)} notes")
+    print(f"    {len(QUOTES_TEMPLATE)} quotes")
     for mod_name, mod_count in module_counts.items():
         print(f"  {mod_name}: {mod_count} records")
-    total_crm = len([c for c in company_ids if c]) + len([p for p in person_ids if p]) + len(OPPORTUNITIES_TEMPLATE) + len(TASKS) + len(NOTES)
     total_modules = sum(module_counts.values())
     print(f"  ──────────────────────")
-    print(f"  Total: {total_crm + total_modules} records")
+    print(f"  Total: {crm_count + total_modules} records")
     print(f"{'='*60}")
 
 def seed_workflows(token):
@@ -1090,9 +1345,9 @@ def seed_workflows(token):
                 "nodes": [
                     {"id": "t1", "type": "fieldChanged", "data": {"objectName": "opportunity", "fieldName": "stage", "toValue": "WON"}, "position": {"x": 250, "y": 50}},
                     {"id": "a1", "type": "createRecord", "data": {"objectName": "quote", "fields": {"opportunityId": "{{record.id}}", "companyId": "{{record.companyId}}", "status": "DRAFT", "totalAmount": "{{record.amount}}"}}, "position": {"x": 250, "y": 200}},
-                    {"id": "h1", "type": "approval", "data": {"approver": "manager", "timeoutHours": 48, "title": {"en": "Approve quote for {{record.name}}", "vi": "Phê duyệt báo giá cho {{record.name}}"}}, "position": {"x": 250, "y": 350}},
-                    {"id": "a2", "type": "createRecord", "data": {"objectName": "invoice", "fields": {"quoteId": "{{var.a1.id}}", "companyId": "{{record.companyId}}", "totalAmount": "{{record.amount}}", "status": "DRAFT", "paymentTerms": "NET_30"}}, "position": {"x": 250, "y": 500}},
-                    {"id": "a3", "type": "sendNotification", "data": {"target": "record_owner", "message": {"en": "Invoice created for {{record.name}} — ${{record.amount}}", "vi": "Hóa đơn đã tạo cho {{record.name}} — ${{record.amount}}"}}, "position": {"x": 250, "y": 650}},
+                    {"id": "h1", "type": "approval", "data": {"approver": "manager", "timeoutHours": 48, "title": {"en": "Approve quote for {{record.name}}", "vi": "Phe duyet bao gia cho {{record.name}}"}}, "position": {"x": 250, "y": 350}},
+                    {"id": "a2", "type": "createRecord", "data": {"objectName": "invoice", "fields": {"quoteId": "{{var.a1.id}}", "companyId": "{{record.companyId}}", "totalAmount": "{{record.amount}}", "status": "DRAFT"}}, "position": {"x": 250, "y": 500}},
+                    {"id": "a3", "type": "sendNotification", "data": {"target": "record_owner", "message": {"en": "Invoice created for {{record.name}} — {{record.amount}} VND", "vi": "Hoa don da tao cho {{record.name}} — {{record.amount}} VND"}}, "position": {"x": 250, "y": 650}},
                 ],
                 "edges": [
                     {"id": "e1", "source": "t1", "target": "a1"},
@@ -1103,19 +1358,19 @@ def seed_workflows(token):
             },
         },
         {
-            "name": "High-Value Deal Escalation",
-            "description": "When opportunity amount > $100K, require VP approval and notify sales director",
+            "name": "High-Value Deal Escalation (>2B VND)",
+            "description": "When opportunity amount > 2B VND, require VP approval and notify sales director",
             "moduleName": "crm",
             "triggerType": "recordCreated",
             "triggerConfig": {"objectName": "opportunity"},
             "definition": {
                 "nodes": [
                     {"id": "t1", "type": "recordCreated", "data": {"objectName": "opportunity"}, "position": {"x": 250, "y": 50}},
-                    {"id": "c1", "type": "condition", "data": {"field": "amount", "operator": "gt", "value": "100000"}, "position": {"x": 250, "y": 200}},
-                    {"id": "h1", "type": "approval", "data": {"approver": "manager", "timeoutHours": 24, "title": {"en": "VP Approval: {{record.name}} (${{record.amount}})", "vi": "Phê duyệt VP: {{record.name}} (${{record.amount}})"}}, "position": {"x": 100, "y": 350}},
-                    {"id": "a1", "type": "createTask", "data": {"title": {"en": "Follow up on {{record.name}}", "vi": "Theo dõi {{record.name}}"}, "assignTo": "record_owner", "dueInDays": 3, "priority": "high"}, "position": {"x": 400, "y": 350}},
-                    {"id": "a2", "type": "sendNotification", "data": {"target": "manager", "message": {"en": "High-value deal: {{record.name}} — ${{record.amount}} needs VP approval", "vi": "Hợp đồng lớn: {{record.name}} — ${{record.amount}} cần VP phê duyệt"}}, "position": {"x": 100, "y": 500}},
-                    {"id": "a3", "type": "sendNotification", "data": {"target": "record_owner", "message": {"en": "New opportunity assigned: {{record.name}}", "vi": "Cơ hội mới được giao: {{record.name}}"}}, "position": {"x": 400, "y": 500}},
+                    {"id": "c1", "type": "condition", "data": {"field": "amount", "operator": "gt", "value": "2000000000"}, "position": {"x": 250, "y": 200}},
+                    {"id": "h1", "type": "approval", "data": {"approver": "manager", "timeoutHours": 24, "title": {"en": "VP Approval: {{record.name}} ({{record.amount}} VND)", "vi": "Phe duyet VP: {{record.name}} ({{record.amount}} VND)"}}, "position": {"x": 100, "y": 350}},
+                    {"id": "a1", "type": "createTask", "data": {"title": {"en": "Follow up on {{record.name}}", "vi": "Theo doi {{record.name}}"}, "assignTo": "record_owner", "dueInDays": 3, "priority": "high"}, "position": {"x": 400, "y": 350}},
+                    {"id": "a2", "type": "sendNotification", "data": {"target": "manager", "message": {"en": "High-value deal: {{record.name}} — {{record.amount}} VND needs VP approval", "vi": "Hop dong lon: {{record.name}} — {{record.amount}} VND can VP phe duyet"}}, "position": {"x": 100, "y": 500}},
+                    {"id": "a3", "type": "sendNotification", "data": {"target": "record_owner", "message": {"en": "New opportunity assigned: {{record.name}}", "vi": "Co hoi moi duoc giao: {{record.name}}"}}, "position": {"x": 400, "y": 500}},
                 ],
                 "edges": [
                     {"id": "e1", "source": "t1", "target": "c1"},
@@ -1128,7 +1383,7 @@ def seed_workflows(token):
         },
         {
             "name": "Lead Qualification & Conversion",
-            "description": "When lead score exceeds threshold, auto-qualify and create CRM opportunity",
+            "description": "When lead score exceeds 80, auto-qualify and create CRM opportunity",
             "moduleName": "crm",
             "triggerType": "recordUpdated",
             "triggerConfig": {"objectName": "lead"},
@@ -1137,8 +1392,8 @@ def seed_workflows(token):
                     {"id": "t1", "type": "recordUpdated", "data": {"objectName": "lead"}, "position": {"x": 250, "y": 50}},
                     {"id": "c1", "type": "condition", "data": {"field": "score", "operator": "gte", "value": "80"}, "position": {"x": 250, "y": 200}},
                     {"id": "a1", "type": "updateRecord", "data": {"target": "trigger_record", "objectName": "lead", "fields": {"status": "QUALIFIED"}}, "position": {"x": 100, "y": 350}},
-                    {"id": "a2", "type": "createRecord", "data": {"objectName": "opportunity", "fields": {"name": "{{record.name}} — Converted Lead", "stage": "INCOMING", "companyId": "{{record.companyId}}"}}, "position": {"x": 100, "y": 500}},
-                    {"id": "a3", "type": "sendNotification", "data": {"target": "record_owner", "message": {"en": "Lead {{record.name}} qualified (score: {{record.score}}) — opportunity created", "vi": "Khách hàng tiềm năng {{record.name}} đạt chuẩn (điểm: {{record.score}}) — cơ hội đã tạo"}}, "position": {"x": 100, "y": 650}},
+                    {"id": "a2", "type": "createRecord", "data": {"objectName": "opportunity", "fields": {"name": "{{record.name}} — Converted Lead", "stage": "INCOMING"}}, "position": {"x": 100, "y": 500}},
+                    {"id": "a3", "type": "sendNotification", "data": {"target": "record_owner", "message": {"en": "Lead {{record.name}} qualified (score: {{record.score}}) — opportunity created", "vi": "Khach hang tiem nang {{record.name}} dat chuan (diem: {{record.score}}) — co hoi da tao"}}, "position": {"x": 100, "y": 650}},
                 ],
                 "edges": [
                     {"id": "e1", "source": "t1", "target": "c1"},
@@ -1150,34 +1405,32 @@ def seed_workflows(token):
         },
         # ── HRM (2) ──────────────────────────────────────
         {
-            "name": "Leave Request → Manager Approval → Balance Update",
-            "description": "Route leave through manager (from employee.managerId), update status, notify employee",
+            "name": "Leave Request → Manager Approval",
+            "description": "Route leave through manager, update status, notify employee",
             "moduleName": "hrm",
             "triggerType": "recordCreated",
             "triggerConfig": {"objectName": "leaveRequest"},
             "definition": {
                 "nodes": [
                     {"id": "t1", "type": "recordCreated", "data": {"objectName": "leaveRequest"}, "position": {"x": 250, "y": 50}},
-                    {"id": "v1", "type": "validate", "data": {"rules": [{"field": "startDate", "operator": "is_not_null"}, {"field": "endDate", "operator": "is_not_null"}]}, "position": {"x": 250, "y": 200}},
-                    {"id": "h1", "type": "approval", "data": {"approver": "manager", "timeoutHours": 72, "title": {"en": "Leave request: {{record.reason}} ({{record.startDate}} to {{record.endDate}})", "vi": "Đơn nghỉ phép: {{record.reason}} ({{record.startDate}} đến {{record.endDate}})"}}, "position": {"x": 250, "y": 350}},
-                    {"id": "a1", "type": "updateRecord", "data": {"target": "trigger_record", "objectName": "leaveRequest", "fields": {"status": "Approved"}}, "position": {"x": 100, "y": 500}},
-                    {"id": "a2", "type": "sendNotification", "data": {"target": "creator", "message": {"en": "Your leave request has been approved: {{record.reason}}", "vi": "Đơn nghỉ phép đã được duyệt: {{record.reason}}"}}, "position": {"x": 100, "y": 650}},
-                    {"id": "a3", "type": "updateRecord", "data": {"target": "trigger_record", "objectName": "leaveRequest", "fields": {"status": "Rejected"}}, "position": {"x": 400, "y": 500}},
-                    {"id": "a4", "type": "sendNotification", "data": {"target": "creator", "message": {"en": "Your leave request was rejected: {{record.reason}}", "vi": "Đơn nghỉ phép bị từ chối: {{record.reason}}"}}, "position": {"x": 400, "y": 650}},
+                    {"id": "h1", "type": "approval", "data": {"approver": "manager", "timeoutHours": 72, "title": {"en": "Leave: {{record.reason}} ({{record.startDate}} to {{record.endDate}})", "vi": "Nghi phep: {{record.reason}} ({{record.startDate}} den {{record.endDate}})"}}, "position": {"x": 250, "y": 200}},
+                    {"id": "a1", "type": "updateRecord", "data": {"target": "trigger_record", "objectName": "leaveRequest", "fields": {"status": "Approved"}}, "position": {"x": 100, "y": 350}},
+                    {"id": "a2", "type": "sendNotification", "data": {"target": "creator", "message": {"en": "Leave approved: {{record.reason}}", "vi": "Don nghi phep da duoc duyet: {{record.reason}}"}}, "position": {"x": 100, "y": 500}},
+                    {"id": "a3", "type": "updateRecord", "data": {"target": "trigger_record", "objectName": "leaveRequest", "fields": {"status": "Rejected"}}, "position": {"x": 400, "y": 350}},
+                    {"id": "a4", "type": "sendNotification", "data": {"target": "creator", "message": {"en": "Leave rejected: {{record.reason}}", "vi": "Don nghi phep bi tu choi: {{record.reason}}"}}, "position": {"x": 400, "y": 500}},
                 ],
                 "edges": [
-                    {"id": "e1", "source": "t1", "target": "v1"},
-                    {"id": "e2", "source": "v1", "target": "h1"},
-                    {"id": "e3", "source": "h1", "target": "a1", "sourceHandle": "true"},
-                    {"id": "e4", "source": "h1", "target": "a3", "sourceHandle": "false"},
-                    {"id": "e5", "source": "a1", "target": "a2"},
-                    {"id": "e6", "source": "a3", "target": "a4"},
+                    {"id": "e1", "source": "t1", "target": "h1"},
+                    {"id": "e2", "source": "h1", "target": "a1", "sourceHandle": "true"},
+                    {"id": "e3", "source": "h1", "target": "a3", "sourceHandle": "false"},
+                    {"id": "e4", "source": "a1", "target": "a2"},
+                    {"id": "e5", "source": "a3", "target": "a4"},
                 ]
             },
         },
         {
             "name": "Employee Onboarding Checklist",
-            "description": "New employee → parallel onboarding tasks → performance review at 90 days",
+            "description": "New employee → parallel tasks → 90-day probation review",
             "moduleName": "hrm",
             "triggerType": "recordCreated",
             "triggerConfig": {"objectName": "employee"},
@@ -1185,12 +1438,12 @@ def seed_workflows(token):
                 "nodes": [
                     {"id": "t1", "type": "recordCreated", "data": {"objectName": "employee"}, "position": {"x": 250, "y": 50}},
                     {"id": "p1", "type": "parallel", "data": {}, "position": {"x": 250, "y": 200}},
-                    {"id": "a1", "type": "createTask", "data": {"title": {"en": "Setup workstation for {{record.name}}", "vi": "Chuẩn bị máy tính cho {{record.name}}"}, "assignTo": "specific_user", "dueInDays": 2, "priority": "high"}, "position": {"x": 50, "y": 350}},
-                    {"id": "a2", "type": "createTask", "data": {"title": {"en": "Create accounts for {{record.name}}", "vi": "Tạo tài khoản cho {{record.name}}"}, "assignTo": "specific_user", "dueInDays": 1, "priority": "urgent"}, "position": {"x": 250, "y": 350}},
-                    {"id": "a3", "type": "createTask", "data": {"title": {"en": "Schedule orientation for {{record.name}}", "vi": "Lên lịch định hướng cho {{record.name}}"}, "assignTo": "record_owner", "dueInDays": 3, "priority": "normal"}, "position": {"x": 450, "y": 350}},
+                    {"id": "a1", "type": "createTask", "data": {"title": {"en": "Setup workstation for {{record.name}}", "vi": "Chuan bi may tinh cho {{record.name}}"}, "assignTo": "specific_user", "dueInDays": 2, "priority": "high"}, "position": {"x": 50, "y": 350}},
+                    {"id": "a2", "type": "createTask", "data": {"title": {"en": "Create accounts for {{record.name}}", "vi": "Tao tai khoan cho {{record.name}}"}, "assignTo": "specific_user", "dueInDays": 1, "priority": "urgent"}, "position": {"x": 250, "y": 350}},
+                    {"id": "a3", "type": "createTask", "data": {"title": {"en": "Schedule orientation for {{record.name}}", "vi": "Len lich dinh huong cho {{record.name}}"}, "assignTo": "record_owner", "dueInDays": 3, "priority": "normal"}, "position": {"x": 450, "y": 350}},
                     {"id": "w1", "type": "timer", "data": {"hours": 2160, "description": "Wait 90 days for probation review"}, "position": {"x": 250, "y": 500}},
                     {"id": "a4", "type": "createRecord", "data": {"objectName": "performanceReview", "fields": {"employeeId": "{{record.id}}", "period": "Probation (90 days)", "status": "DRAFT"}}, "position": {"x": 250, "y": 650}},
-                    {"id": "a5", "type": "sendNotification", "data": {"target": "manager", "message": {"en": "90-day probation review due for {{record.name}}", "vi": "Đánh giá thử việc 90 ngày cho {{record.name}}"}}, "position": {"x": 250, "y": 800}},
+                    {"id": "a5", "type": "sendNotification", "data": {"target": "manager", "message": {"en": "90-day probation review due for {{record.name}}", "vi": "Danh gia thu viec 90 ngay cho {{record.name}}"}}, "position": {"x": 250, "y": 800}},
                 ],
                 "edges": [
                     {"id": "e1", "source": "t1", "target": "p1"},
@@ -1206,7 +1459,7 @@ def seed_workflows(token):
         # ── Project (2) ──────────────────────────────────
         {
             "name": "Critical Issue Escalation",
-            "description": "New issue → if CRITICAL priority → escalate to PM + create urgent task, else assign normally",
+            "description": "New issue → if CRITICAL → escalate to PM + urgent task, else assign normally",
             "moduleName": "project",
             "triggerType": "recordCreated",
             "triggerConfig": {"objectName": "issue"},
@@ -1214,9 +1467,9 @@ def seed_workflows(token):
                 "nodes": [
                     {"id": "t1", "type": "recordCreated", "data": {"objectName": "issue"}, "position": {"x": 250, "y": 50}},
                     {"id": "c1", "type": "condition", "data": {"field": "priority", "operator": "eq", "value": "CRITICAL"}, "position": {"x": 250, "y": 200}},
-                    {"id": "a1", "type": "createTask", "data": {"title": {"en": "URGENT: {{record.title}}", "vi": "KHẨN CẤP: {{record.title}}"}, "assignTo": "record_owner", "dueInDays": 1, "priority": "urgent"}, "position": {"x": 100, "y": 350}},
-                    {"id": "a2", "type": "sendNotification", "data": {"target": "manager", "message": {"en": "CRITICAL issue: {{record.title}} — immediate attention needed", "vi": "Vấn đề NGHIÊM TRỌNG: {{record.title}} — cần xử lý ngay"}}, "position": {"x": 100, "y": 500}},
-                    {"id": "a3", "type": "createTask", "data": {"title": {"en": "Resolve: {{record.title}}", "vi": "Xử lý: {{record.title}}"}, "assignTo": "record_owner", "dueInDays": 5, "priority": "normal"}, "position": {"x": 400, "y": 350}},
+                    {"id": "a1", "type": "createTask", "data": {"title": {"en": "URGENT: {{record.title}}", "vi": "KHAN CAP: {{record.title}}"}, "assignTo": "record_owner", "dueInDays": 1, "priority": "urgent"}, "position": {"x": 100, "y": 350}},
+                    {"id": "a2", "type": "sendNotification", "data": {"target": "manager", "message": {"en": "CRITICAL issue: {{record.title}}", "vi": "Van de NGHIEM TRONG: {{record.title}}"}}, "position": {"x": 100, "y": 500}},
+                    {"id": "a3", "type": "createTask", "data": {"title": {"en": "Resolve: {{record.title}}", "vi": "Xu ly: {{record.title}}"}, "assignTo": "record_owner", "dueInDays": 5, "priority": "normal"}, "position": {"x": 400, "y": 350}},
                 ],
                 "edges": [
                     {"id": "e1", "source": "t1", "target": "c1"},
@@ -1228,46 +1481,44 @@ def seed_workflows(token):
         },
         {
             "name": "Change Request Impact Assessment",
-            "description": "Change request → validate → if high impact needs VP approval, else manager approval → implement",
+            "description": "Change request → if high impact needs VP approval, else manager → implement",
             "moduleName": "project",
             "triggerType": "recordCreated",
             "triggerConfig": {"objectName": "changeRequest"},
             "definition": {
                 "nodes": [
                     {"id": "t1", "type": "recordCreated", "data": {"objectName": "changeRequest"}, "position": {"x": 250, "y": 50}},
-                    {"id": "v1", "type": "validate", "data": {"rules": [{"field": "title", "operator": "is_not_null"}]}, "position": {"x": 250, "y": 200}},
-                    {"id": "c1", "type": "condition", "data": {"field": "impact", "operator": "eq", "value": "HIGH"}, "position": {"x": 250, "y": 350}},
-                    {"id": "h1", "type": "approval", "data": {"approver": "manager", "timeoutHours": 24, "title": {"en": "VP: Approve high-impact change: {{record.title}}", "vi": "VP: Duyệt thay đổi lớn: {{record.title}}"}}, "position": {"x": 100, "y": 500}},
-                    {"id": "h2", "type": "approval", "data": {"approver": "manager", "timeoutHours": 48, "title": {"en": "Approve change: {{record.title}}", "vi": "Duyệt thay đổi: {{record.title}}"}}, "position": {"x": 400, "y": 500}},
-                    {"id": "a1", "type": "updateRecord", "data": {"target": "trigger_record", "objectName": "changeRequest", "fields": {"status": "Approved"}}, "position": {"x": 250, "y": 650}},
-                    {"id": "a2", "type": "createTask", "data": {"title": {"en": "Implement change: {{record.title}}", "vi": "Triển khai thay đổi: {{record.title}}"}, "assignTo": "record_owner", "dueInDays": 7, "priority": "high"}, "position": {"x": 250, "y": 800}},
+                    {"id": "c1", "type": "condition", "data": {"field": "impact", "operator": "eq", "value": "HIGH"}, "position": {"x": 250, "y": 200}},
+                    {"id": "h1", "type": "approval", "data": {"approver": "manager", "timeoutHours": 24, "title": {"en": "VP: Approve {{record.title}}", "vi": "VP: Duyet {{record.title}}"}}, "position": {"x": 100, "y": 350}},
+                    {"id": "h2", "type": "approval", "data": {"approver": "manager", "timeoutHours": 48, "title": {"en": "Approve: {{record.title}}", "vi": "Duyet: {{record.title}}"}}, "position": {"x": 400, "y": 350}},
+                    {"id": "a1", "type": "updateRecord", "data": {"target": "trigger_record", "objectName": "changeRequest", "fields": {"status": "Approved"}}, "position": {"x": 250, "y": 500}},
+                    {"id": "a2", "type": "createTask", "data": {"title": {"en": "Implement: {{record.title}}", "vi": "Trien khai: {{record.title}}"}, "assignTo": "record_owner", "dueInDays": 7, "priority": "high"}, "position": {"x": 250, "y": 650}},
                 ],
                 "edges": [
-                    {"id": "e1", "source": "t1", "target": "v1"},
-                    {"id": "e2", "source": "v1", "target": "c1"},
-                    {"id": "e3", "source": "c1", "target": "h1", "sourceHandle": "true"},
-                    {"id": "e4", "source": "c1", "target": "h2", "sourceHandle": "false"},
-                    {"id": "e5", "source": "h1", "target": "a1"},
-                    {"id": "e6", "source": "h2", "target": "a1"},
-                    {"id": "e7", "source": "a1", "target": "a2"},
+                    {"id": "e1", "source": "t1", "target": "c1"},
+                    {"id": "e2", "source": "c1", "target": "h1", "sourceHandle": "true"},
+                    {"id": "e3", "source": "c1", "target": "h2", "sourceHandle": "false"},
+                    {"id": "e4", "source": "h1", "target": "a1"},
+                    {"id": "e5", "source": "h2", "target": "a1"},
+                    {"id": "e6", "source": "a1", "target": "a2"},
                 ]
             },
         },
         # ── Finance (2) ──────────────────────────────────
         {
-            "name": "Invoice Approval → Journal Entry",
-            "description": "Invoice created → if > $10K needs finance director approval → create journal entry → notify",
+            "name": "Invoice Approval → Journal Entry (VND)",
+            "description": "Invoice > 100M VND needs finance director approval → create journal entry",
             "moduleName": "finance",
             "triggerType": "recordCreated",
             "triggerConfig": {"objectName": "invoice"},
             "definition": {
                 "nodes": [
                     {"id": "t1", "type": "recordCreated", "data": {"objectName": "invoice"}, "position": {"x": 250, "y": 50}},
-                    {"id": "c1", "type": "condition", "data": {"field": "totalAmount", "operator": "gt", "value": "10000"}, "position": {"x": 250, "y": 200}},
-                    {"id": "h1", "type": "approval", "data": {"approver": "manager", "timeoutHours": 24, "title": {"en": "Approve invoice {{record.invoiceNumber}} — ${{record.totalAmount}}", "vi": "Duyệt hóa đơn {{record.invoiceNumber}} — ${{record.totalAmount}}"}}, "position": {"x": 100, "y": 350}},
+                    {"id": "c1", "type": "condition", "data": {"field": "total", "operator": "gt", "value": "100000000"}, "position": {"x": 250, "y": 200}},
+                    {"id": "h1", "type": "approval", "data": {"approver": "manager", "timeoutHours": 24, "title": {"en": "Approve {{record.invoiceNumber}} — {{record.total}} VND", "vi": "Duyet {{record.invoiceNumber}} — {{record.total}} VND"}}, "position": {"x": 100, "y": 350}},
                     {"id": "a0", "type": "updateRecord", "data": {"target": "trigger_record", "objectName": "invoice", "fields": {"status": "Approved"}}, "position": {"x": 250, "y": 500}},
-                    {"id": "a1", "type": "createRecord", "data": {"objectName": "journalEntry", "fields": {"description": "Invoice {{record.invoiceNumber}}", "invoiceId": "{{record.id}}", "status": "POSTED", "totalDebit": "{{record.totalAmount}}", "totalCredit": "{{record.totalAmount}}"}}, "position": {"x": 250, "y": 650}},
-                    {"id": "a2", "type": "sendNotification", "data": {"target": "creator", "message": {"en": "Invoice {{record.invoiceNumber}} approved and posted — ${{record.totalAmount}}", "vi": "Hóa đơn {{record.invoiceNumber}} đã duyệt và ghi sổ — ${{record.totalAmount}}"}}, "position": {"x": 250, "y": 800}},
+                    {"id": "a1", "type": "createRecord", "data": {"objectName": "journalEntry", "fields": {"description": "Invoice {{record.invoiceNumber}}", "status": "POSTED", "totalDebit": "{{record.total}}", "totalCredit": "{{record.total}}"}}, "position": {"x": 250, "y": 650}},
+                    {"id": "a2", "type": "sendNotification", "data": {"target": "creator", "message": {"en": "Invoice {{record.invoiceNumber}} approved — {{record.total}} VND", "vi": "Hoa don {{record.invoiceNumber}} da duyet — {{record.total}} VND"}}, "position": {"x": 250, "y": 800}},
                 ],
                 "edges": [
                     {"id": "e1", "source": "t1", "target": "c1"},
@@ -1280,46 +1531,42 @@ def seed_workflows(token):
             },
         },
         {
-            "name": "Expense Report Approval Chain",
-            "description": "Expense → validate → if > $5K manager + finance approval, else manager only → journal entry",
+            "name": "Expense Approval Chain (VND)",
+            "description": "Expense > 50M VND needs manager + finance approval, else manager only",
             "moduleName": "finance",
             "triggerType": "recordCreated",
             "triggerConfig": {"objectName": "expense"},
             "definition": {
                 "nodes": [
                     {"id": "t1", "type": "recordCreated", "data": {"objectName": "expense"}, "position": {"x": 250, "y": 50}},
-                    {"id": "v1", "type": "validate", "data": {"rules": [{"field": "amount", "operator": "gt", "value": "0"}]}, "position": {"x": 250, "y": 200}},
-                    {"id": "c1", "type": "condition", "data": {"field": "amount", "operator": "gt", "value": "5000"}, "position": {"x": 250, "y": 350}},
-                    {"id": "h1", "type": "approval", "data": {"approver": "manager", "timeoutHours": 48, "title": {"en": "Manager: Approve expense ${{record.amount}} — {{record.category}}", "vi": "Quản lý: Duyệt chi phí ${{record.amount}} — {{record.category}}"}}, "position": {"x": 100, "y": 500}},
-                    {"id": "h2", "type": "approval", "data": {"approver": "manager", "timeoutHours": 24, "title": {"en": "Finance: Approve large expense ${{record.amount}}", "vi": "Tài chính: Duyệt chi phí lớn ${{record.amount}}"}}, "position": {"x": 100, "y": 650}},
-                    {"id": "h3", "type": "approval", "data": {"approver": "manager", "timeoutHours": 48, "title": {"en": "Approve expense ${{record.amount}} — {{record.category}}", "vi": "Duyệt chi phí ${{record.amount}} — {{record.category}}"}}, "position": {"x": 400, "y": 500}},
-                    {"id": "a1", "type": "updateRecord", "data": {"target": "trigger_record", "objectName": "expense", "fields": {"status": "Approved"}}, "position": {"x": 250, "y": 800}},
-                    {"id": "a2", "type": "createRecord", "data": {"objectName": "journalEntry", "fields": {"description": "Expense: {{record.category}}", "expenseId": "{{record.id}}", "status": "POSTED", "totalDebit": "{{record.amount}}", "totalCredit": "{{record.amount}}"}}, "position": {"x": 250, "y": 950}},
+                    {"id": "c1", "type": "condition", "data": {"field": "amount", "operator": "gt", "value": "50000000"}, "position": {"x": 250, "y": 200}},
+                    {"id": "h1", "type": "approval", "data": {"approver": "manager", "timeoutHours": 48, "title": {"en": "Manager: Approve {{record.amount}} VND", "vi": "Quan ly: Duyet {{record.amount}} VND"}}, "position": {"x": 100, "y": 350}},
+                    {"id": "h2", "type": "approval", "data": {"approver": "manager", "timeoutHours": 24, "title": {"en": "Finance: Approve {{record.amount}} VND", "vi": "Tai chinh: Duyet {{record.amount}} VND"}}, "position": {"x": 100, "y": 500}},
+                    {"id": "h3", "type": "approval", "data": {"approver": "manager", "timeoutHours": 48, "title": {"en": "Approve {{record.amount}} VND", "vi": "Duyet {{record.amount}} VND"}}, "position": {"x": 400, "y": 350}},
+                    {"id": "a1", "type": "updateRecord", "data": {"target": "trigger_record", "objectName": "expense", "fields": {"status": "Approved"}}, "position": {"x": 250, "y": 650}},
                 ],
                 "edges": [
-                    {"id": "e1", "source": "t1", "target": "v1"},
-                    {"id": "e2", "source": "v1", "target": "c1"},
-                    {"id": "e3", "source": "c1", "target": "h1", "sourceHandle": "true"},
-                    {"id": "e4", "source": "c1", "target": "h3", "sourceHandle": "false"},
-                    {"id": "e5", "source": "h1", "target": "h2"},
-                    {"id": "e6", "source": "h2", "target": "a1"},
-                    {"id": "e7", "source": "h3", "target": "a1"},
-                    {"id": "e8", "source": "a1", "target": "a2"},
+                    {"id": "e1", "source": "t1", "target": "c1"},
+                    {"id": "e2", "source": "c1", "target": "h1", "sourceHandle": "true"},
+                    {"id": "e3", "source": "c1", "target": "h3", "sourceHandle": "false"},
+                    {"id": "e4", "source": "h1", "target": "h2"},
+                    {"id": "e5", "source": "h2", "target": "a1"},
+                    {"id": "e6", "source": "h3", "target": "a1"},
                 ]
             },
         },
         # ── Inventory (2) ────────────────────────────────
         {
-            "name": "Low Stock Auto-Reorder",
-            "description": "Stock movement → check if product below reorder point → create purchase order automatically",
+            "name": "Low Stock Alert",
+            "description": "Stock movement → notify warehouse manager → create review task",
             "moduleName": "inventory",
             "triggerType": "recordCreated",
             "triggerConfig": {"objectName": "stockMovement"},
             "definition": {
                 "nodes": [
                     {"id": "t1", "type": "recordCreated", "data": {"objectName": "stockMovement"}, "position": {"x": 250, "y": 50}},
-                    {"id": "a1", "type": "sendNotification", "data": {"target": "manager", "message": {"en": "Stock movement: {{record.quantity}} units — {{record.reference}}", "vi": "Nhập xuất kho: {{record.quantity}} đơn vị — {{record.reference}}"}}, "position": {"x": 250, "y": 200}},
-                    {"id": "a2", "type": "createTask", "data": {"title": {"en": "Review stock levels after movement: {{record.reference}}", "vi": "Kiểm tra tồn kho sau nhập xuất: {{record.reference}}"}, "assignTo": "record_owner", "dueInDays": 1, "priority": "normal"}, "position": {"x": 250, "y": 350}},
+                    {"id": "a1", "type": "sendNotification", "data": {"target": "manager", "message": {"en": "Stock movement: {{record.quantity}} — {{record.reference}}", "vi": "Nhap xuat kho: {{record.quantity}} — {{record.reference}}"}}, "position": {"x": 250, "y": 200}},
+                    {"id": "a2", "type": "createTask", "data": {"title": {"en": "Review stock: {{record.reference}}", "vi": "Kiem tra ton kho: {{record.reference}}"}, "assignTo": "record_owner", "dueInDays": 1, "priority": "normal"}, "position": {"x": 250, "y": 350}},
                 ],
                 "edges": [
                     {"id": "e1", "source": "t1", "target": "a1"},
@@ -1328,16 +1575,16 @@ def seed_workflows(token):
             },
         },
         {
-            "name": "Purchase Order → Receive → Update Stock",
-            "description": "PO approved → create task for receiving → notify warehouse",
+            "name": "PO Confirmed → Receive Goods",
+            "description": "PO confirmed → create receiving task → notify warehouse",
             "moduleName": "inventory",
             "triggerType": "fieldChanged",
             "triggerConfig": {"objectName": "purchaseOrder", "fieldName": "status", "toValue": "CONFIRMED"},
             "definition": {
                 "nodes": [
                     {"id": "t1", "type": "fieldChanged", "data": {"objectName": "purchaseOrder", "fieldName": "status"}, "position": {"x": 250, "y": 50}},
-                    {"id": "a1", "type": "createTask", "data": {"title": {"en": "Receive goods for PO {{record.orderNumber}}", "vi": "Nhận hàng cho đơn {{record.orderNumber}}"}, "assignTo": "record_owner", "dueInDays": 5, "priority": "high"}, "position": {"x": 250, "y": 200}},
-                    {"id": "a2", "type": "sendNotification", "data": {"target": "manager", "message": {"en": "PO {{record.orderNumber}} confirmed — expect delivery by {{record.expectedDate}}", "vi": "Đơn hàng {{record.orderNumber}} xác nhận — chờ giao hàng trước {{record.expectedDate}}"}}, "position": {"x": 250, "y": 350}},
+                    {"id": "a1", "type": "createTask", "data": {"title": {"en": "Receive goods: {{record.orderNumber}}", "vi": "Nhan hang: {{record.orderNumber}}"}, "assignTo": "record_owner", "dueInDays": 5, "priority": "high"}, "position": {"x": 250, "y": 200}},
+                    {"id": "a2", "type": "sendNotification", "data": {"target": "manager", "message": {"en": "PO {{record.orderNumber}} confirmed", "vi": "Don hang {{record.orderNumber}} xac nhan"}}, "position": {"x": 250, "y": 350}},
                 ],
                 "edges": [
                     {"id": "e1", "source": "t1", "target": "a1"},
@@ -1347,19 +1594,19 @@ def seed_workflows(token):
         },
         # ── Document (1) ─────────────────────────────────
         {
-            "name": "Document Review & Approval Chain",
-            "description": "Document submitted → validate classification → approval → update status → schedule next review",
+            "name": "Document Review & Approval",
+            "description": "Document submitted → approval → update status → notify author",
             "moduleName": "document",
             "triggerType": "recordCreated",
             "triggerConfig": {"objectName": "documentApproval"},
             "definition": {
                 "nodes": [
                     {"id": "t1", "type": "recordCreated", "data": {"objectName": "documentApproval"}, "position": {"x": 250, "y": 50}},
-                    {"id": "h1", "type": "approval", "data": {"approver": "manager", "timeoutHours": 72, "title": {"en": "Review document: {{record.title}}", "vi": "Xem xét tài liệu: {{record.title}}"}}, "position": {"x": 250, "y": 200}},
+                    {"id": "h1", "type": "approval", "data": {"approver": "manager", "timeoutHours": 72, "title": {"en": "Review document", "vi": "Xem xet tai lieu"}}, "position": {"x": 250, "y": 200}},
                     {"id": "a1", "type": "updateRecord", "data": {"target": "trigger_record", "objectName": "documentApproval", "fields": {"status": "Approved"}}, "position": {"x": 100, "y": 350}},
-                    {"id": "a2", "type": "sendNotification", "data": {"target": "creator", "message": {"en": "Document approved: {{record.title}}", "vi": "Tài liệu đã duyệt: {{record.title}}"}}, "position": {"x": 100, "y": 500}},
+                    {"id": "a2", "type": "sendNotification", "data": {"target": "creator", "message": {"en": "Document approved", "vi": "Tai lieu da duyet"}}, "position": {"x": 100, "y": 500}},
                     {"id": "a3", "type": "updateRecord", "data": {"target": "trigger_record", "objectName": "documentApproval", "fields": {"status": "Rejected"}}, "position": {"x": 400, "y": 350}},
-                    {"id": "a4", "type": "sendNotification", "data": {"target": "creator", "message": {"en": "Document rejected: {{record.title}} — please revise", "vi": "Tài liệu bị từ chối: {{record.title}} — vui lòng sửa"}}, "position": {"x": 400, "y": 500}},
+                    {"id": "a4", "type": "sendNotification", "data": {"target": "creator", "message": {"en": "Document rejected — please revise", "vi": "Tai lieu bi tu choi — vui long sua"}}, "position": {"x": 400, "y": 500}},
                 ],
                 "edges": [
                     {"id": "e1", "source": "t1", "target": "h1"},
@@ -1373,7 +1620,7 @@ def seed_workflows(token):
         # ── Helpdesk (2) ─────────────────────────────────
         {
             "name": "Ticket Triage & SLA Assignment",
-            "description": "New ticket → auto-assign → if critical set urgent SLA → else normal SLA → notify assignee",
+            "description": "New ticket → if critical set urgent SLA → else normal → notify assignee",
             "moduleName": "helpdesk",
             "triggerType": "recordCreated",
             "triggerConfig": {"objectName": "ticket"},
@@ -1381,9 +1628,9 @@ def seed_workflows(token):
                 "nodes": [
                     {"id": "t1", "type": "recordCreated", "data": {"objectName": "ticket"}, "position": {"x": 250, "y": 50}},
                     {"id": "c1", "type": "condition", "data": {"field": "priority", "operator": "eq", "value": "CRITICAL"}, "position": {"x": 250, "y": 200}},
-                    {"id": "a1", "type": "createTask", "data": {"title": {"en": "URGENT: {{record.title}}", "vi": "KHẨN CẤP: {{record.title}}"}, "assignTo": "record_owner", "dueInDays": 1, "priority": "urgent"}, "position": {"x": 100, "y": 350}},
-                    {"id": "a2", "type": "createTask", "data": {"title": {"en": "Respond to: {{record.title}}", "vi": "Phản hồi: {{record.title}}"}, "assignTo": "record_owner", "dueInDays": 3, "priority": "normal"}, "position": {"x": 400, "y": 350}},
-                    {"id": "a3", "type": "sendNotification", "data": {"target": "record_owner", "message": {"en": "New ticket assigned: {{record.title}} ({{record.priority}})", "vi": "Phiếu mới được giao: {{record.title}} ({{record.priority}})"}}, "position": {"x": 250, "y": 500}},
+                    {"id": "a1", "type": "createTask", "data": {"title": {"en": "URGENT: {{record.title}}", "vi": "KHAN CAP: {{record.title}}"}, "assignTo": "record_owner", "dueInDays": 1, "priority": "urgent"}, "position": {"x": 100, "y": 350}},
+                    {"id": "a2", "type": "createTask", "data": {"title": {"en": "Respond: {{record.title}}", "vi": "Phan hoi: {{record.title}}"}, "assignTo": "record_owner", "dueInDays": 3, "priority": "normal"}, "position": {"x": 400, "y": 350}},
+                    {"id": "a3", "type": "sendNotification", "data": {"target": "record_owner", "message": {"en": "Ticket assigned: {{record.title}}", "vi": "Phieu duoc giao: {{record.title}}"}}, "position": {"x": 250, "y": 500}},
                 ],
                 "edges": [
                     {"id": "e1", "source": "t1", "target": "c1"},
@@ -1396,16 +1643,16 @@ def seed_workflows(token):
         },
         {
             "name": "Ticket Resolved → Satisfaction Survey",
-            "description": "When ticket resolved → wait 24h → create satisfaction survey task",
+            "description": "Ticket resolved → wait 24h → send satisfaction survey",
             "moduleName": "helpdesk",
             "triggerType": "fieldChanged",
             "triggerConfig": {"objectName": "ticket", "fieldName": "status", "toValue": "RESOLVED"},
             "definition": {
                 "nodes": [
                     {"id": "t1", "type": "fieldChanged", "data": {"objectName": "ticket", "fieldName": "status"}, "position": {"x": 250, "y": 50}},
-                    {"id": "w1", "type": "timer", "data": {"hours": 24, "description": "Wait 24 hours before sending survey"}, "position": {"x": 250, "y": 200}},
-                    {"id": "a1", "type": "createTask", "data": {"title": {"en": "Send satisfaction survey for: {{record.title}}", "vi": "Gửi khảo sát hài lòng cho: {{record.title}}"}, "assignTo": "record_owner", "dueInDays": 2, "priority": "normal"}, "position": {"x": 250, "y": 350}},
-                    {"id": "a2", "type": "sendNotification", "data": {"target": "creator", "message": {"en": "Your ticket '{{record.title}}' has been resolved. How was your experience?", "vi": "Phiếu hỗ trợ '{{record.title}}' đã được giải quyết. Trải nghiệm của bạn thế nào?"}}, "position": {"x": 250, "y": 500}},
+                    {"id": "w1", "type": "timer", "data": {"hours": 24, "description": "Wait 24h before survey"}, "position": {"x": 250, "y": 200}},
+                    {"id": "a1", "type": "createTask", "data": {"title": {"en": "Send survey: {{record.title}}", "vi": "Gui khao sat: {{record.title}}"}, "assignTo": "record_owner", "dueInDays": 2, "priority": "normal"}, "position": {"x": 250, "y": 350}},
+                    {"id": "a2", "type": "sendNotification", "data": {"target": "creator", "message": {"en": "Ticket resolved: {{record.title}}. How was your experience?", "vi": "Phieu ho tro da giai quyet: {{record.title}}. Trai nghiem cua ban the nao?"}}, "position": {"x": 250, "y": 500}},
                 ],
                 "edges": [
                     {"id": "e1", "source": "t1", "target": "w1"},
@@ -1416,45 +1663,41 @@ def seed_workflows(token):
         },
         # ── Procurement (2) ──────────────────────────────
         {
-            "name": "Purchase Request → Approval → Create PO",
-            "description": "PR created → validate → condition on amount → approval chain → create PO in inventory → notify vendor",
+            "name": "Purchase Request → Approval → PO",
+            "description": "PR > 100M VND needs VP approval, else manager → create PO",
             "moduleName": "procurement",
             "triggerType": "recordCreated",
             "triggerConfig": {"objectName": "purchaseRequest"},
             "definition": {
                 "nodes": [
                     {"id": "t1", "type": "recordCreated", "data": {"objectName": "purchaseRequest"}, "position": {"x": 250, "y": 50}},
-                    {"id": "v1", "type": "validate", "data": {"rules": [{"field": "totalAmount", "operator": "gt", "value": "0"}]}, "position": {"x": 250, "y": 200}},
-                    {"id": "c1", "type": "condition", "data": {"field": "totalAmount", "operator": "gt", "value": "10000"}, "position": {"x": 250, "y": 350}},
-                    {"id": "h1", "type": "approval", "data": {"approver": "manager", "timeoutHours": 24, "title": {"en": "VP: Approve PR ${{record.totalAmount}} — {{record.title}}", "vi": "VP: Duyệt yêu cầu mua ${{record.totalAmount}} — {{record.title}}"}}, "position": {"x": 100, "y": 500}},
-                    {"id": "h2", "type": "approval", "data": {"approver": "manager", "timeoutHours": 48, "title": {"en": "Approve PR ${{record.totalAmount}} — {{record.title}}", "vi": "Duyệt yêu cầu mua ${{record.totalAmount}} — {{record.title}}"}}, "position": {"x": 400, "y": 500}},
-                    {"id": "a1", "type": "updateRecord", "data": {"target": "trigger_record", "objectName": "purchaseRequest", "fields": {"status": "Approved"}}, "position": {"x": 250, "y": 650}},
-                    {"id": "a2", "type": "createRecord", "data": {"objectName": "purchaseOrder", "fields": {"purchaseRequestId": "{{record.id}}", "status": "DRAFT", "lineItems": "{{record.lineItems}}"}}, "position": {"x": 250, "y": 800}},
-                    {"id": "a3", "type": "sendNotification", "data": {"target": "creator", "message": {"en": "PR approved — PO created for {{record.title}}", "vi": "Yêu cầu mua đã duyệt — đơn hàng đã tạo cho {{record.title}}"}}, "position": {"x": 250, "y": 950}},
+                    {"id": "c1", "type": "condition", "data": {"field": "total", "operator": "gt", "value": "100000000"}, "position": {"x": 250, "y": 200}},
+                    {"id": "h1", "type": "approval", "data": {"approver": "manager", "timeoutHours": 24, "title": {"en": "VP: PR {{record.total}} VND — {{record.title}}", "vi": "VP: Yeu cau mua {{record.total}} VND — {{record.title}}"}}, "position": {"x": 100, "y": 350}},
+                    {"id": "h2", "type": "approval", "data": {"approver": "manager", "timeoutHours": 48, "title": {"en": "PR {{record.total}} VND — {{record.title}}", "vi": "Yeu cau mua {{record.total}} VND — {{record.title}}"}}, "position": {"x": 400, "y": 350}},
+                    {"id": "a1", "type": "updateRecord", "data": {"target": "trigger_record", "objectName": "purchaseRequest", "fields": {"status": "Approved"}}, "position": {"x": 250, "y": 500}},
+                    {"id": "a2", "type": "sendNotification", "data": {"target": "creator", "message": {"en": "PR approved — {{record.title}}", "vi": "Yeu cau mua da duyet — {{record.title}}"}}, "position": {"x": 250, "y": 650}},
                 ],
                 "edges": [
-                    {"id": "e1", "source": "t1", "target": "v1"},
-                    {"id": "e2", "source": "v1", "target": "c1"},
-                    {"id": "e3", "source": "c1", "target": "h1", "sourceHandle": "true"},
-                    {"id": "e4", "source": "c1", "target": "h2", "sourceHandle": "false"},
-                    {"id": "e5", "source": "h1", "target": "a1"},
-                    {"id": "e6", "source": "h2", "target": "a1"},
-                    {"id": "e7", "source": "a1", "target": "a2"},
-                    {"id": "e8", "source": "a2", "target": "a3"},
+                    {"id": "e1", "source": "t1", "target": "c1"},
+                    {"id": "e2", "source": "c1", "target": "h1", "sourceHandle": "true"},
+                    {"id": "e3", "source": "c1", "target": "h2", "sourceHandle": "false"},
+                    {"id": "e4", "source": "h1", "target": "a1"},
+                    {"id": "e5", "source": "h2", "target": "a1"},
+                    {"id": "e6", "source": "a1", "target": "a2"},
                 ]
             },
         },
         {
-            "name": "Contract Expiry Alert & Renewal",
-            "description": "Contract updated → check if near expiry → create renewal task → notify procurement",
+            "name": "Contract Expiry Alert",
+            "description": "Contract updated → create renewal review task → notify procurement",
             "moduleName": "procurement",
             "triggerType": "recordUpdated",
             "triggerConfig": {"objectName": "contract"},
             "definition": {
                 "nodes": [
                     {"id": "t1", "type": "recordUpdated", "data": {"objectName": "contract"}, "position": {"x": 250, "y": 50}},
-                    {"id": "a1", "type": "createTask", "data": {"title": {"en": "Review contract: {{record.title}}", "vi": "Xem xét hợp đồng: {{record.title}}"}, "assignTo": "record_owner", "dueInDays": 14, "priority": "normal"}, "position": {"x": 250, "y": 200}},
-                    {"id": "a2", "type": "sendNotification", "data": {"target": "record_owner", "message": {"en": "Contract {{record.title}} updated — review renewal terms", "vi": "Hợp đồng {{record.title}} cập nhật — kiểm tra gia hạn"}}, "position": {"x": 250, "y": 350}},
+                    {"id": "a1", "type": "createTask", "data": {"title": {"en": "Review: {{record.title}}", "vi": "Xem xet: {{record.title}}"}, "assignTo": "record_owner", "dueInDays": 14, "priority": "normal"}, "position": {"x": 250, "y": 200}},
+                    {"id": "a2", "type": "sendNotification", "data": {"target": "record_owner", "message": {"en": "Contract updated: {{record.title}}", "vi": "Hop dong cap nhat: {{record.title}}"}}, "position": {"x": 250, "y": 350}},
                 ],
                 "edges": [
                     {"id": "e1", "source": "t1", "target": "a1"},
@@ -1465,7 +1708,7 @@ def seed_workflows(token):
         # ── Marketing (2) ────────────────────────────────
         {
             "name": "Campaign Launch → Approval → Activate",
-            "description": "New campaign → parallel prep tasks → manager approval → activate campaign → track",
+            "description": "New campaign → parallel prep → approval → activate",
             "moduleName": "marketing",
             "triggerType": "recordCreated",
             "triggerConfig": {"objectName": "campaign"},
@@ -1473,11 +1716,11 @@ def seed_workflows(token):
                 "nodes": [
                     {"id": "t1", "type": "recordCreated", "data": {"objectName": "campaign"}, "position": {"x": 250, "y": 50}},
                     {"id": "p1", "type": "parallel", "data": {}, "position": {"x": 250, "y": 200}},
-                    {"id": "a1", "type": "createTask", "data": {"title": {"en": "Review content for {{record.name}}", "vi": "Xem xét nội dung cho {{record.name}}"}, "assignTo": "creator", "dueInDays": 2, "priority": "high"}, "position": {"x": 100, "y": 350}},
-                    {"id": "a2", "type": "createTask", "data": {"title": {"en": "Setup tracking for {{record.name}}", "vi": "Cài đặt theo dõi cho {{record.name}}"}, "assignTo": "creator", "dueInDays": 3, "priority": "normal"}, "position": {"x": 400, "y": 350}},
-                    {"id": "h1", "type": "approval", "data": {"approver": "manager", "timeoutHours": 24, "title": {"en": "Approve campaign: {{record.name}}", "vi": "Duyệt chiến dịch: {{record.name}}"}}, "position": {"x": 250, "y": 500}},
+                    {"id": "a1", "type": "createTask", "data": {"title": {"en": "Review content: {{record.name}}", "vi": "Xem xet noi dung: {{record.name}}"}, "assignTo": "creator", "dueInDays": 2, "priority": "high"}, "position": {"x": 100, "y": 350}},
+                    {"id": "a2", "type": "createTask", "data": {"title": {"en": "Setup tracking: {{record.name}}", "vi": "Cai dat theo doi: {{record.name}}"}, "assignTo": "creator", "dueInDays": 3, "priority": "normal"}, "position": {"x": 400, "y": 350}},
+                    {"id": "h1", "type": "approval", "data": {"approver": "manager", "timeoutHours": 24, "title": {"en": "Approve campaign: {{record.name}}", "vi": "Duyet chien dich: {{record.name}}"}}, "position": {"x": 250, "y": 500}},
                     {"id": "a3", "type": "updateRecord", "data": {"target": "trigger_record", "objectName": "campaign", "fields": {"status": "Active"}}, "position": {"x": 250, "y": 650}},
-                    {"id": "a4", "type": "sendNotification", "data": {"target": "creator", "message": {"en": "Campaign {{record.name}} is now live!", "vi": "Chiến dịch {{record.name}} đã bắt đầu!"}}, "position": {"x": 250, "y": 800}},
+                    {"id": "a4", "type": "sendNotification", "data": {"target": "creator", "message": {"en": "Campaign live: {{record.name}}", "vi": "Chien dich bat dau: {{record.name}}"}}, "position": {"x": 250, "y": 800}},
                 ],
                 "edges": [
                     {"id": "e1", "source": "t1", "target": "p1"},
@@ -1490,8 +1733,8 @@ def seed_workflows(token):
             },
         },
         {
-            "name": "Lead Score → Qualify → Convert to Opportunity",
-            "description": "Lead updated → if score ≥ 80 auto-qualify → create opportunity → notify sales",
+            "name": "Lead Score → Qualify → Convert",
+            "description": "Lead updated → if score >= 80 → qualify → create opportunity → notify sales",
             "moduleName": "marketing",
             "triggerType": "recordUpdated",
             "triggerConfig": {"objectName": "lead"},
@@ -1501,15 +1744,13 @@ def seed_workflows(token):
                     {"id": "c1", "type": "condition", "data": {"field": "score", "operator": "gte", "value": "80"}, "position": {"x": 250, "y": 200}},
                     {"id": "a1", "type": "updateRecord", "data": {"target": "trigger_record", "objectName": "lead", "fields": {"status": "QUALIFIED"}}, "position": {"x": 100, "y": 350}},
                     {"id": "a2", "type": "createRecord", "data": {"objectName": "opportunity", "fields": {"name": "Lead: {{record.name}}", "stage": "INCOMING"}}, "position": {"x": 100, "y": 500}},
-                    {"id": "a3", "type": "updateRecord", "data": {"target": "trigger_record", "objectName": "lead", "fields": {"convertedOpportunityId": "{{var.a2.id}}"}}, "position": {"x": 100, "y": 650}},
-                    {"id": "a4", "type": "sendNotification", "data": {"target": "record_owner", "message": {"en": "Lead {{record.name}} qualified (score {{record.score}}) — opportunity created", "vi": "Khách hàng tiềm năng {{record.name}} đạt chuẩn (điểm {{record.score}}) — cơ hội đã tạo"}}, "position": {"x": 100, "y": 800}},
+                    {"id": "a3", "type": "sendNotification", "data": {"target": "record_owner", "message": {"en": "Lead qualified: {{record.name}} (score {{record.score}})", "vi": "Lead dat chuan: {{record.name}} (diem {{record.score}})"}}, "position": {"x": 100, "y": 650}},
                 ],
                 "edges": [
                     {"id": "e1", "source": "t1", "target": "c1"},
                     {"id": "e2", "source": "c1", "target": "a1", "sourceHandle": "true"},
                     {"id": "e3", "source": "a1", "target": "a2"},
                     {"id": "e4", "source": "a2", "target": "a3"},
-                    {"id": "e5", "source": "a3", "target": "a4"},
                 ]
             },
         },
@@ -1526,7 +1767,7 @@ def seed_workflows(token):
             if wf_id:
                 meta_gql(activate_mutation, {"id": wf_id, "input": {"status": "active"}})
                 count += 1
-                print(f"    Created: {wf['name']} (active)")
+                print(f"    + {wf['name']} (active)")
     print(f"    Total: {count} workflows")
 
 
