@@ -519,7 +519,16 @@ func buildFilterConditions(filter map[string]interface{}, config ObjectConfig, s
 					idx++
 				case "in":
 					conditions = append(conditions, fmt.Sprintf("%s = ANY($%d)", col, idx))
-					args = append(args, opVal)
+					// Convert []interface{} to []string for pgx array binding
+					if arr, ok := opVal.([]interface{}); ok {
+						strs := make([]string, len(arr))
+						for i, v := range arr {
+							strs[i] = fmt.Sprint(v)
+						}
+						args = append(args, strs)
+					} else {
+						args = append(args, opVal)
+					}
 					idx++
 				case "is":
 					if opVal == "NULL" {

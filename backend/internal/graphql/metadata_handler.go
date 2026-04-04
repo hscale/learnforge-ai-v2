@@ -9,6 +9,7 @@ import (
 
 	"bpms/internal/ai"
 	"bpms/internal/auth"
+	"bpms/internal/core/models"
 	"bpms/internal/engine/view"
 	"bpms/internal/graphql/middleware"
 	i18nsvc "bpms/internal/i18n"
@@ -607,54 +608,135 @@ func (h *MetadataHandler) resolveListObjects(ctx context.Context, wsID uuid.UUID
 		return nil, err
 	}
 
+	// Build object lookup maps for relation resolution
+	objectByID := make(map[uuid.UUID]*models.ObjectMetadata, len(objects))
+	for i := range objects {
+		objectByID[objects[i].ID] = &objects[i]
+	}
+
+	// Load all relations in this workspace for enriching RELATION fields
+	type relationInfo struct {
+		SourceObjectID uuid.UUID
+		SourceFieldID  uuid.UUID
+		TargetObjectID uuid.UUID
+	}
+	relationsByFieldID := map[uuid.UUID]relationInfo{}
+	relRows, relErr := h.meta.Pool().Query(ctx, `
+		SELECT rm.source_field_metadata_id, rm.source_object_metadata_id, rm.target_object_metadata_id
+		FROM metadata.relation_metadata rm
+		JOIN metadata.object_metadata om ON om.id = rm.source_object_metadata_id
+		WHERE om.workspace_id = $1
+	`, wsID)
+	if relErr == nil {
+		defer relRows.Close()
+		for relRows.Next() {
+			var ri relationInfo
+			var fieldID uuid.UUID
+			if relRows.Scan(&fieldID, &ri.SourceObjectID, &ri.TargetObjectID) == nil {
+				relationsByFieldID[fieldID] = ri
+			}
+		}
+	}
+
+	// First pass: load all fields for all objects to build field name lookup
+	fieldNameByID := map[uuid.UUID]string{}
+	allFields := make(map[uuid.UUID][]models.FieldMetadata, len(objects))
+	for _, o := range objects {
+		fields, _ := h.meta.ListFields(ctx, o.ID)
+		allFields[o.ID] = fields
+		for _, f := range fields {
+			fieldNameByID[f.ID] = f.Name
+		}
+	}
+
+	// Second pass: build response edges with enriched relation info
 	edges := make([]map[string]interface{}, len(objects))
 	for i, o := range objects {
-		fields, _ := h.meta.ListFields(ctx, o.ID)
+		fields := allFields[o.ID]
+
 		fieldEdges := make([]map[string]interface{}, len(fields))
 		for j, f := range fields {
+			fieldNode := map[string]interface{}{
+				"id":               f.ID,
+				"objectMetadataId": f.ObjectMetadataID,
+				"name":             f.Name,
+				"label":            f.Label,
+				"type":             f.Type,
+				"description":      f.Description,
+				"icon":             f.Icon,
+				"isCustom":         f.IsCustom,
+				"isActive":         f.IsActive,
+				"isSystem":         f.IsSystem,
+				"isNullable":       f.IsNullable,
+				"isUnique":         f.IsUnique,
+				"defaultValue":     f.DefaultValue,
+				"options":          f.Options,
+				"settings":         f.Settings,
+				"moduleName":       f.ModuleName,
+				"createdAt":        f.CreatedAt,
+				"updatedAt":        f.UpdatedAt,
+			}
+
+			// Enrich RELATION fields with target object info
+			if f.Type == "RELATION" {
+				if ri, ok := relationsByFieldID[f.ID]; ok {
+					if targetObj, ok := objectByID[ri.TargetObjectID]; ok {
+						// Resolve target object's label field name
+						targetLabelField := "name" // default fallback
+						if targetObj.LabelIdentifierFieldMetadataID != nil {
+							if name, ok := fieldNameByID[*targetObj.LabelIdentifierFieldMetadataID]; ok {
+								targetLabelField = name
+							}
+						}
+						fieldNode["relationDefinition"] = map[string]interface{}{
+							"targetObject": map[string]interface{}{
+								"id":           targetObj.ID,
+								"nameSingular": targetObj.NameSingular,
+								"namePlural":   targetObj.NamePlural,
+								"labelSingular": targetObj.LabelSingular,
+								"labelPlural":  targetObj.LabelPlural,
+								"labelField":   targetLabelField,
+							},
+							"sourceFieldId": f.ID,
+						}
+					}
+				}
+			}
+
 			fieldEdges[j] = map[string]interface{}{
-				"node": map[string]interface{}{
-					"id":               f.ID,
-					"objectMetadataId": f.ObjectMetadataID,
-					"name":             f.Name,
-					"label":            f.Label,
-					"type":             f.Type,
-					"description":      f.Description,
-					"icon":             f.Icon,
-					"isCustom":         f.IsCustom,
-					"isActive":         f.IsActive,
-					"isSystem":         f.IsSystem,
-					"isNullable":       f.IsNullable,
-					"isUnique":         f.IsUnique,
-					"defaultValue":     f.DefaultValue,
-					"options":          f.Options,
-					"settings":         f.Settings,
-					"moduleName":       f.ModuleName,
-					"createdAt":        f.CreatedAt,
-					"updatedAt":        f.UpdatedAt,
-				},
+				"node":   fieldNode,
 				"cursor": f.ID.String(),
+			}
+		}
+
+		// Resolve this object's label field name
+		labelField := "name"
+		if o.LabelIdentifierFieldMetadataID != nil {
+			if name, ok := fieldNameByID[*o.LabelIdentifierFieldMetadataID]; ok {
+				labelField = name
 			}
 		}
 
 		edges[i] = map[string]interface{}{
 			"node": map[string]interface{}{
-				"id":                    o.ID,
-				"nameSingular":          o.NameSingular,
-				"namePlural":            o.NamePlural,
-				"labelSingular":         o.LabelSingular,
-				"labelPlural":           o.LabelPlural,
-				"description":           o.Description,
-				"icon":                  o.Icon,
-				"isCustom":              o.IsCustom,
-				"isActive":              o.IsActive,
-				"isSystem":              o.IsSystem,
-				"isRemote":              o.IsRemote,
-				"isSearchable":          o.IsSearchable,
-				"isLabelSyncedWithName": o.IsLabelSyncedWithName,
-				"moduleName":            o.ModuleName,
-				"createdAt":             o.CreatedAt,
-				"updatedAt":             o.UpdatedAt,
+				"id":                             o.ID,
+				"nameSingular":                   o.NameSingular,
+				"namePlural":                     o.NamePlural,
+				"labelSingular":                  o.LabelSingular,
+				"labelPlural":                    o.LabelPlural,
+				"description":                    o.Description,
+				"icon":                            o.Icon,
+				"isCustom":                        o.IsCustom,
+				"isActive":                        o.IsActive,
+				"isSystem":                        o.IsSystem,
+				"isRemote":                        o.IsRemote,
+				"isSearchable":                    o.IsSearchable,
+				"isLabelSyncedWithName":           o.IsLabelSyncedWithName,
+				"labelIdentifierFieldMetadataId":  o.LabelIdentifierFieldMetadataID,
+				"labelField":                      labelField,
+				"moduleName":                      o.ModuleName,
+				"createdAt":                        o.CreatedAt,
+				"updatedAt":                        o.UpdatedAt,
 				"fields": map[string]interface{}{
 					"edges":    fieldEdges,
 					"pageInfo": emptyPageInfo(),

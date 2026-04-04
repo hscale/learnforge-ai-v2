@@ -33,6 +33,21 @@ export function snakeToLabel(s: string): string {
  * Naive plural → singular conversion for common CRM entities.
  * Falls back to stripping trailing 's'.
  */
+/**
+ * Convert camelCase to snake_case.
+ * "companyId" → "company_id"
+ */
+export function camelToSnake(s: string): string {
+  return s.replace(/[A-Z]/g, c => '_' + c.toLowerCase())
+}
+
+/**
+ * Capitalize the first letter.
+ */
+export function capitalize(s: string): string {
+  return s.charAt(0).toUpperCase() + s.slice(1)
+}
+
 export function pluralToSingular(plural: string): string {
   const map: Record<string, string> = {
     people: 'person',

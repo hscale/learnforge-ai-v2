@@ -8,10 +8,11 @@ import FilterBar, { type FilterCondition, type SortCondition } from '../componen
 import KanbanBoard from '../components/KanbanBoard'
 import SidePanel from '../components/SidePanel'
 import EditableCell from '../components/EditableCell'
-import { snakeToLabel, pluralToSingular } from '../utils/strings'
+import { snakeToLabel, pluralToSingular, camelToSnake, capitalize } from '../utils/strings'
 import { useLocale } from '../hooks/useLocale'
 import { useAuth } from '../hooks/useAuth'
 import ProcessBadge from '../components/ProcessBadge'
+import { useToast } from '../components/Toast'
 
 // Convert camelCase field name to snake_case i18n key
 function fieldToKey(s: string): string {
@@ -31,7 +32,9 @@ function translateObject(namePlural: string, labelPlural: string, t: (k: string)
   const translated = t(key)
   return translated !== key ? translated : labelPlural
 }
-import { IconLayoutList, IconLayoutKanban } from '@tabler/icons-react'
+import { IconLayoutList, IconLayoutKanban, IconTable, IconPlus } from '@tabler/icons-react'
+
+import type { RelationTarget } from '../components/EditableCell'
 
 const OBJECTS_QUERY = gql`
   query {
@@ -40,10 +43,12 @@ const OBJECTS_QUERY = gql`
         node {
           nameSingular
           namePlural
+          labelSingular
           labelPlural
+          labelField
           fields {
             edges {
-              node { id name label type options }
+              node { id name label type options relationDefinition }
             }
           }
         }
@@ -59,6 +64,7 @@ export default function RecordListPage() {
   const { plural } = useParams<{ plural: string }>()
   const navigate = useNavigate()
   const { t } = useLocale()
+  const toast = useToast()
   const { user } = useAuth()
   const userRole = user?.role || 'admin'
   const canCreate = userRole !== 'viewer'
@@ -181,6 +187,7 @@ export default function RecordListPage() {
       refetch()
     } catch (err) {
       console.error('Failed to update:', err)
+      toast.error(t('update_failed') || 'Failed to save')
     }
   }
 
@@ -226,6 +233,7 @@ export default function RecordListPage() {
     await createRecord({ variables: { data } })
     setShowCreate(false)
     refetch()
+    toast.success(t('create_success') || 'Created successfully')
   }
 
   // Inline add row
@@ -243,8 +251,10 @@ export default function RecordListPage() {
       setInlineAddRow(false)
       setInlineValues({})
       refetch()
+      toast.success(t('create_success') || 'Created successfully')
     } catch (err) {
       console.error('Inline create failed:', err)
+      toast.error(t('create_failed') || 'Failed to create')
     }
   }
 
@@ -253,31 +263,50 @@ export default function RecordListPage() {
     (e: { node: { name: string; label: string; type: string; options?: Record<string, unknown> } }) => e.node,
   ) || [] as { name: string; label: string; type: string; options?: Record<string, unknown> }[]
 
-  // Build field type map and options from metadata
-  const fieldTypeMap: Record<string, string> = {}
-  const fieldOptionsMap: Record<string, string[]> = {}
-  for (const f of fieldDefs) {
-    const snakeKey = f.name.replace(/[A-Z]/g, (c: string) => '_' + c.toLowerCase())
-    fieldTypeMap[snakeKey] = f.type
-    fieldTypeMap[f.name] = f.type
-    if (f.type === 'SELECT' && f.options && Array.isArray((f.options as Record<string, unknown>).values)) {
-      fieldOptionsMap[snakeKey] = (f.options as Record<string, string[]>).values
-      fieldOptionsMap[f.name] = (f.options as Record<string, string[]>).values
+  // Build field type map, options, and relation targets from metadata (memoized)
+  const { fieldTypeMap, fieldOptionsMap, relationTargetMap } = useMemo(() => {
+    const ftMap: Record<string, string> = {}
+    const foMap: Record<string, string[]> = {}
+    const rtMap: Record<string, RelationTarget> = {}
+    for (const f of fieldDefs) {
+      const snakeKey = camelToSnake(f.name)
+      ftMap[snakeKey] = f.type
+      ftMap[f.name] = f.type
+      if (f.type === 'SELECT' && f.options && Array.isArray((f.options as Record<string, unknown>).values)) {
+        foMap[snakeKey] = (f.options as Record<string, string[]>).values
+        foMap[f.name] = (f.options as Record<string, string[]>).values
+      }
+      if (f.type === 'RELATION' && f.relationDefinition?.targetObject) {
+        const tgt = f.relationDefinition.targetObject
+        const rt: RelationTarget = {
+          singular: tgt.nameSingular,
+          plural: tgt.namePlural,
+          labelField: tgt.labelField || 'name',
+        }
+        rtMap[snakeKey] = rt
+        rtMap[f.name] = rt
+      }
     }
-  }
+    return { fieldTypeMap: ftMap, fieldOptionsMap: foMap, relationTargetMap: rtMap }
+  }, [fieldDefs])
 
   const createFields = fieldDefs
     .filter((f: { name: string; type: string }) =>
       f.name !== 'id' &&
       f.name !== 'createdAt' &&
       f.name !== 'updatedAt' &&
-      f.name !== 'deletedAt' &&
-      f.type !== 'RELATION',
+      f.name !== 'deletedAt',
     )
-    .map((f: { name: string; label: string }) => ({
-      name: f.name,
-      label: f.label,
-    }))
+    .map((f: { name: string; label: string; type: string; options?: Record<string, unknown>; relationDefinition?: Record<string, unknown> }) => {
+      const snakeKey = camelToSnake(f.name)
+      return {
+        name: f.name,
+        label: f.label,
+        type: f.type,
+        options: fieldOptionsMap[snakeKey] || fieldOptionsMap[f.name],
+        relationTarget: relationTargetMap[snakeKey] || relationTargetMap[f.name],
+      }
+    })
 
   // Column resize handlers
   const handleResizeStart = useCallback((col: string, e: React.MouseEvent) => {
@@ -390,7 +419,21 @@ export default function RecordListPage() {
       {error && <div className="error-msg">{error.message}</div>}
 
       {!loading && records.length === 0 && !inlineAddRow && (
-        <div className="empty-state">{t('no_records')}</div>
+        <div className="empty-state">
+          <IconTable size={48} stroke={1} style={{ color: 'var(--text-light)', marginBottom: 12 }} />
+          <div className="empty-state-title">
+            {t('no_records_title') || `No ${objectMeta?.labelPlural || capitalize(plural || '')} yet`}
+          </div>
+          <div className="empty-state-subtitle">
+            {t('no_records_subtitle') || `Create your first ${objectMeta?.labelSingular || singular} to get started`}
+          </div>
+          {canCreate && (
+            <button className="btn btn-primary" style={{ marginTop: 16 }} onClick={() => setShowCreate(true)}>
+              <IconPlus size={16} stroke={2} style={{ marginRight: 4 }} />
+              {t('new')} {objectMeta?.labelSingular || capitalize(singular)}
+            </button>
+          )}
+        </div>
       )}
 
       {records.length > 0 && viewMode === 'kanban' && stageField && (
@@ -468,6 +511,7 @@ export default function RecordListPage() {
                           fieldType={fieldTypeMap[col] || 'TEXT'}
                           fieldName={col}
                           options={fieldOptionsMap[col]}
+                          relationTarget={relationTargetMap[col]}
                           onSave={canEdit ? (val) => handleCellSave(rec.id as string, col, String(val ?? '')) : () => {}}
                         />
                       </td>
@@ -486,6 +530,7 @@ export default function RecordListPage() {
                           fieldType={fieldTypeMap[col] || 'TEXT'}
                           fieldName={col}
                           options={fieldOptionsMap[col]}
+                          relationTarget={relationTargetMap[col]}
                           forceEdit={idx === 0}
                           onSave={(val) => {
                             setInlineValues(prev => ({ ...prev, [col]: String(val ?? '') }))
@@ -535,12 +580,3 @@ export default function RecordListPage() {
   )
 }
 
-function capitalize(s: string): string {
-  return s.charAt(0).toUpperCase() + s.slice(1)
-}
-
-function formatCell(val: unknown): string {
-  if (val === null || val === undefined) return ''
-  if (typeof val === 'object') return JSON.stringify(val)
-  return String(val)
-}

@@ -1,5 +1,36 @@
 # Changelog
 
+## 2026-04-05 — UX Improvements for Non-Technical Users
+
+### Added
+- **RelationPicker**: Searchable autocomplete for relation fields — shows "KMS Technology" instead of `a3f2c1`
+- **Toast notifications**: Success/error feedback on save/create operations via `useToast()` hook
+- **Type-aware RecordForm**: SELECT dropdown, DATE picker, BOOLEAN toggle, NUMBER input, EMAIL/LINK typed inputs
+- **MULTI_SELECT**: Chip-based multi-select input with search and colored tags
+- **RATING stars**: Clickable 1-5 star display and editor (replaces plain number input)
+- **Rich empty states**: Icon + title + subtitle + CTA button when no records exist
+- **Shared utilities**: `camelToSnake()`, `capitalize()` in `utils/strings.ts`
+
+### Fixed
+- Backend `in` filter for UUID arrays — `[]interface{}` → `[]string` conversion for pgx
+- Relation name resolution race condition — simplified from batch to individual lookups with cache
+- useEffect dependency bug in RelationDisplayName
+- Fragile `:hover` querySelector blur in RelationPicker → ref-based `relatedTarget` check
+- Removed dead `formatCell` function
+- Hoisted `Intl.NumberFormat` to module level (was created per render)
+- Memoized field metadata maps in RecordListPage
+
+### Changed
+- `metadata_handler.go`: resolveListObjects now enriches RELATION fields with `relationDefinition` and exposes `labelField` on objects
+- `RecordForm.tsx`: Rewritten from all-text-inputs to field-type-aware rendering
+- `EditableCell.tsx`: Relation display shows resolved names, RATING shows stars, MULTI_SELECT shows chips
+- `SidePanel.tsx`: Shows relation names, toast on save success/failure
+- `RecordListPage.tsx`: Relation target map, toast feedback, rich empty states
+- i18n: 12 new EN/VI translation keys each
+- CSS: 315 new lines for Toast, RelationPicker, MultiSelect, Rating, empty states, form toggle
+
+---
+
 ## [2026-04-04] Sidebar UX + Navigation Editor + Module Permissions
 
 ### Added

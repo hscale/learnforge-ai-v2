@@ -825,5 +825,16 @@
   "review_and_confirm": "Xem xét và xác nhận...",
   "instructions": "Hướng dẫn",
   "instructions_placeholder": "Vui lòng xem xét bản ghi và xác nhận thông tin chính xác.",
-  "trigger_deal_stage_changed": "Giai đoạn giao dịch thay đổi"
+  "trigger_deal_stage_changed": "Giai đoạn giao dịch thay đổi",
+  "update_saved": "Đã lưu",
+  "update_failed": "Lưu thất bại",
+  "create_success": "Tạo thành công",
+  "create_failed": "Tạo thất bại",
+  "search_records": "Tìm kiếm...",
+  "select_option": "Chọn...",
+  "required_field": "Bắt buộc",
+  "no_records_title": "Chưa có bản ghi nào",
+  "no_records_subtitle": "Tạo bản ghi đầu tiên để bắt đầu",
+  "cancel": "Hủy",
+  "save": "Lưu"
 }

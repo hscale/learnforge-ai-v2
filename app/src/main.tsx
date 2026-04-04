@@ -5,6 +5,7 @@ import { client } from './graphql/client'
 import { AuthProvider } from './hooks/useAuth'
 import { ThemeProvider } from './hooks/useTheme'
 import { LocaleProvider } from './hooks/useLocale'
+import { ToastProvider } from './components/Toast'
 import App from './App'
 import './index.css'
 
@@ -42,7 +43,9 @@ createRoot(document.getElementById('root')!).render(
       <LocaleProvider>
         <BrowserRouter>
           <AuthProvider>
-            <App />
+            <ToastProvider>
+              <App />
+            </ToastProvider>
           </AuthProvider>
         </BrowserRouter>
       </LocaleProvider>
