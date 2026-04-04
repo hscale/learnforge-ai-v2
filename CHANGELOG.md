@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.12.0] - 2026-04-04 — AI Chat Persistence
+
+### Added
+- Conversation persistence — hybrid in-memory cache + PostgreSQL storage
+- Migration 019: `core.conversation` and `core.conversation_message` tables with indexes
+- Every message (user, assistant, tool_call, tool_result) persisted after SSE streaming
+- GET /ai/conversations — list 20 most recent conversations per user
+- GET /ai/conversations/recent — auto-load most recent conversation within 24 hours
+- GET /ai/conversations/{id} — load specific conversation with all messages
+- Conversation history dropdown (☰ button) in chat panel header
+- Auto-resume last conversation when chat panel opens
+- Conversation titles auto-generated from first user message
+- Cache-miss recovery: LoadFromDB() rebuilds in-memory session after server restart
+- Tool execution audit trail stored per message (tool name, input, output, success, duration)
+
+---
+
 ## [rbac-field-perms-i18n] - 2026-04-04
 
 ### Added
