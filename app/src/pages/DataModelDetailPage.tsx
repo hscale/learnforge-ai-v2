@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { gql } from '@apollo/client'
 import { useQuery, useMutation } from '@apollo/client/react'
@@ -7,6 +7,98 @@ import { IconArrowLeft, IconTable, IconSearch, IconPencil, IconTrash, IconPlus }
 import FieldTypePicker from '../components/FieldTypePicker'
 import RelationEditor from '../components/RelationEditor'
 import { useLocale } from '../hooks/useLocale'
+
+function FieldPermissions({ objectName, fieldName }: { objectName: string; fieldName: string }) {
+  const [perms, setPerms] = useState<{ field: string; role: string; canRead: boolean; canUpdate: boolean }[]>([])
+  const [saving, setSaving] = useState<string | null>(null)
+  const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:9090'
+  const roles = ['editor', 'member', 'viewer']
+
+  const getToken = (): string => {
+    const tokens = localStorage.getItem('bpms_tokens')
+    if (!tokens) return ''
+    try { return JSON.parse(tokens).accessToken?.token || '' } catch { return '' }
+  }
+
+  const metaFetch = useCallback(async (query: string, variables?: Record<string, unknown>) => {
+    const res = await fetch(`${API_URL}/metadata`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` },
+      body: JSON.stringify({ query, variables }),
+    })
+    return res.json()
+  }, [API_URL])
+
+  useEffect(() => {
+    metaFetch('{ fieldPermissions }', { object: objectName }).then(res => {
+      const all = (res?.data?.fieldPermissions || []).filter((p: any) => p.field === fieldName)
+      setPerms(all)
+    })
+  }, [objectName, fieldName, metaFetch])
+
+  const getPermValue = (role: string, type: 'canRead' | 'canUpdate'): boolean => {
+    const p = perms.find(x => x.role === role)
+    if (!p) return true // Default: allowed
+    return p[type]
+  }
+
+  const handleToggle = async (role: string, type: 'canRead' | 'canUpdate') => {
+    const current = getPermValue(role, type)
+    const key = `${role}:${type}`
+    setSaving(key)
+    const vars: Record<string, unknown> = { object: objectName, field: fieldName, role }
+    vars[type] = !current
+    // Preserve the other value
+    if (type === 'canRead') vars.canUpdate = getPermValue(role, 'canUpdate')
+    else vars.canRead = getPermValue(role, 'canRead')
+    await metaFetch('mutation { updateFieldPermission }', vars)
+    setPerms(prev => {
+      const existing = prev.find(p => p.role === role)
+      if (existing) {
+        return prev.map(p => p.role === role ? { ...p, [type]: !current } : p)
+      }
+      return [...prev, { field: fieldName, role, canRead: type === 'canRead' ? !current : true, canUpdate: type === 'canUpdate' ? !current : true }]
+    })
+    setSaving(null)
+  }
+
+  return (
+    <div style={{ borderTop: '1px solid var(--border)', paddingTop: 16 }}>
+      <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 8 }}>Field Permissions</div>
+      <div style={{ fontSize: 12, color: 'var(--text-light)', marginBottom: 8 }}>
+        Admin and Owner always have full access. Configure visibility and editability for other roles.
+      </div>
+      <table style={{ width: '100%', fontSize: 12, borderCollapse: 'collapse' }}>
+        <thead>
+          <tr style={{ borderBottom: '1px solid var(--border)' }}>
+            <th style={{ padding: '4px 8px', textAlign: 'left', color: 'var(--text-light)' }}>Role</th>
+            <th style={{ padding: '4px 8px', textAlign: 'center', color: 'var(--text-light)' }}>Can View</th>
+            <th style={{ padding: '4px 8px', textAlign: 'center', color: 'var(--text-light)' }}>Can Edit</th>
+          </tr>
+        </thead>
+        <tbody>
+          {roles.map(role => (
+            <tr key={role} style={{ borderBottom: '1px solid var(--border)' }}>
+              <td style={{ padding: '4px 8px', textTransform: 'capitalize' }}>{role}</td>
+              <td style={{ padding: '4px 8px', textAlign: 'center' }}>
+                <input type="checkbox" checked={getPermValue(role, 'canRead')}
+                  onChange={() => handleToggle(role, 'canRead')}
+                  disabled={saving === `${role}:canRead`}
+                  style={{ accentColor: 'var(--primary)', cursor: 'pointer' }} />
+              </td>
+              <td style={{ padding: '4px 8px', textAlign: 'center' }}>
+                <input type="checkbox" checked={getPermValue(role, 'canUpdate')}
+                  onChange={() => handleToggle(role, 'canUpdate')}
+                  disabled={saving === `${role}:canUpdate`}
+                  style={{ accentColor: 'var(--primary)', cursor: 'pointer' }} />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
 
 const OBJECTS_QUERY = gql`
   query {
@@ -296,6 +388,7 @@ export default function DataModelDetailPage() {
               <input type="checkbox" checked={editingField.isSystem} disabled /> {t('system_label')}
             </label>
           </div>
+          <FieldPermissions objectName={obj.nameSingular} fieldName={editingField.name} />
           <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
             <button className="btn btn-ghost" onClick={goBackToList}>{t('back_to_fields')}</button>
           </div>

@@ -76,6 +76,26 @@ func (e *Engine) FindMany(
 	return e.repo.FindMany(ctx, schema, *config, filter, orderBy, first, after)
 }
 
+// FindManyWithRole queries records filtered by field-level role permissions.
+func (e *Engine) FindManyWithRole(
+	ctx context.Context,
+	schema string,
+	workspaceID uuid.UUID,
+	objectName string,
+	role string,
+	filter map[string]interface{},
+	orderBy []map[string]string,
+	first *int,
+	after *string,
+) (*models.Connection[map[string]interface{}], error) {
+	config, err := e.getConfig(ctx, workspaceID, objectName)
+	if err != nil {
+		return nil, err
+	}
+	filtered := e.applyFieldPerms(config, role)
+	return e.repo.FindMany(ctx, schema, *filtered, filter, orderBy, first, after)
+}
+
 // FindOne returns a single record by filter.
 func (e *Engine) FindOne(
 	ctx context.Context,
@@ -89,6 +109,47 @@ func (e *Engine) FindOne(
 		return nil, err
 	}
 	return e.repo.FindOne(ctx, schema, *config, filter)
+}
+
+// FindOneWithRole returns a single record filtered by field-level role permissions.
+func (e *Engine) FindOneWithRole(
+	ctx context.Context,
+	schema string,
+	workspaceID uuid.UUID,
+	objectName string,
+	role string,
+	filter map[string]interface{},
+) (map[string]interface{}, error) {
+	config, err := e.getConfig(ctx, workspaceID, objectName)
+	if err != nil {
+		return nil, err
+	}
+	filtered := e.applyFieldPerms(config, role)
+	return e.repo.FindOne(ctx, schema, *filtered, filter)
+}
+
+// applyFieldPerms creates a new config with columns filtered by role permissions.
+func (e *Engine) applyFieldPerms(config *repository.ObjectConfig, role string) *repository.ObjectConfig {
+	filteredCols := config.ColumnsForRole(role)
+	if len(filteredCols) == len(config.AllColumns) {
+		return config // No filtering needed
+	}
+	colSet := make(map[string]bool, len(filteredCols))
+	for _, c := range filteredCols {
+		colSet[c] = true
+	}
+	var filteredFields []repository.FieldMapping
+	for _, f := range config.Fields {
+		if colSet[f.Column] {
+			filteredFields = append(filteredFields, f)
+		}
+	}
+	return &repository.ObjectConfig{
+		TableName:  config.TableName,
+		Fields:     filteredFields,
+		AllColumns: filteredCols,
+		FieldPerms: config.FieldPerms,
+	}
 }
 
 // Create inserts a new record and emits an EntityCreated event.

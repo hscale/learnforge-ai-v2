@@ -21,12 +21,61 @@ type FieldMapping struct {
 	Column  string
 }
 
+// FieldPermission describes read/write access for a field per role.
+type FieldPermission struct {
+	CanRead   bool
+	CanUpdate bool
+}
+
 // ObjectConfig defines how a CRM object maps to the database.
 type ObjectConfig struct {
 	TableName string
 	Fields    []FieldMapping
 	// AllColumns returns all column names for SELECT queries.
 	AllColumns []string
+	// FieldPerms maps role → graphql_field_name → permission. Empty means all allowed.
+	FieldPerms map[string]map[string]FieldPermission
+}
+
+// ColumnsForRole returns columns the role can read. If no permissions configured, returns all.
+func (c *ObjectConfig) ColumnsForRole(role string) []string {
+	if len(c.FieldPerms) == 0 || role == "owner" || role == "admin" || role == "" {
+		return c.AllColumns
+	}
+	rolePerms, ok := c.FieldPerms[role]
+	if !ok {
+		return c.AllColumns
+	}
+	// Always include system columns
+	systemCols := map[string]bool{"id": true, "position": true, "created_at": true, "updated_at": true, "deleted_at": true}
+	var cols []string
+	for _, f := range c.Fields {
+		if systemCols[f.Column] {
+			cols = append(cols, f.Column)
+			continue
+		}
+		perm, exists := rolePerms[f.GraphQL]
+		if !exists || perm.CanRead {
+			cols = append(cols, f.Column)
+		}
+	}
+	return cols
+}
+
+// CanUpdateField checks if a role can update a specific field.
+func (c *ObjectConfig) CanUpdateField(role, graphqlField string) bool {
+	if len(c.FieldPerms) == 0 || role == "owner" || role == "admin" || role == "" {
+		return true
+	}
+	rolePerms, ok := c.FieldPerms[role]
+	if !ok {
+		return true
+	}
+	perm, exists := rolePerms[graphqlField]
+	if !exists {
+		return true
+	}
+	return perm.CanUpdate
 }
 
 // GenericRepo provides CRUD operations for any CRM object.
