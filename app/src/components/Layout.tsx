@@ -348,8 +348,8 @@ export default function Layout({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('bpms-nav-updated', handler)
   }, [])
 
-  // Build navigation tree from items (filter out system/pinned items)
-  const HIDDEN_ROUTES = new Set(['/workflows', '/settings', '/settings/data-model', '/dashboard', '/tasks'])
+  // Build navigation tree from items (filter out items already in hardcoded top section)
+  const HIDDEN_ROUTES = new Set(['/dashboard', '/tasks'])
   const navTree = useMemo(() => buildNavTree(navItems.filter(i => !i.route || !HIDDEN_ROUTES.has(i.route))), [navItems])
 
   // Build module groups from objects (fallback for modules without nav items)
@@ -563,17 +563,7 @@ export default function Layout({ children }: { children: ReactNode }) {
         })}
       </nav>
 
-      {/* Pinned bottom section — always visible */}
-      <div className="sidebar-bottom">
-        <NavLink to="/workflows" className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}>
-          <IconBolt size={16} stroke={1.5} style={{ flexShrink: 0 }} />
-          <span className="nav-label">{t('workflows')}</span>
-        </NavLink>
-        <NavLink to="/settings" className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}>
-          <IconSettings size={16} stroke={1.5} style={{ flexShrink: 0 }} />
-          <span className="nav-label">{t('settings')}</span>
-        </NavLink>
-      </div>
+      <div style={{ flexShrink: 0, height: 8 }} />
     </>
   )
 
