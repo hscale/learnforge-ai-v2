@@ -58,7 +58,8 @@ func (r *EntityResolver) ResolveFindMany(ctx context.Context, objectName string,
 	after := strPtrVar(vars, "after")
 	orderBy := extractOrderBy(vars)
 
-	conn, err := r.engine.FindMany(ctx, schema, wsID, objectName, filter, orderBy, first, after)
+	role := auth.RoleFromCtx(ctx)
+	conn, err := r.engine.FindManyWithRole(ctx, schema, wsID, objectName, role, filter, orderBy, first, after)
 	if err != nil {
 		return nil, err
 	}
@@ -73,7 +74,8 @@ func (r *EntityResolver) ResolveFindOne(ctx context.Context, objectName string, 
 	}
 
 	filter, _ := vars["filter"].(map[string]interface{})
-	rec, err := r.engine.FindOne(ctx, schema, wsID, objectName, filter)
+	role := auth.RoleFromCtx(ctx)
+	rec, err := r.engine.FindOneWithRole(ctx, schema, wsID, objectName, role, filter)
 	if err != nil {
 		return nil, err
 	}

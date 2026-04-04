@@ -316,6 +316,13 @@ func (h *MetadataHandler) execute(ctx context.Context, req *Request) (interface{
 			return nil, err
 		}
 		return h.resolveUpdateRolePermission(ctx, wsID, req.Variables)
+	case "fieldPermissions":
+		return h.resolveFieldPermissions(ctx, wsID, req.Variables)
+	case "updateFieldPermission":
+		if err := h.requirePermission(ctx, wsID, "schema.modify_object"); err != nil {
+			return nil, err
+		}
+		return h.resolveUpdateFieldPermission(ctx, wsID, req.Variables)
 
 	default:
 		return nil, nil
@@ -372,6 +379,81 @@ func (h *MetadataHandler) resolveUpdateRolePermission(ctx context.Context, wsID 
 		return nil, err
 	}
 	return map[string]interface{}{"updateRolePermission": map[string]interface{}{"success": true}}, nil
+}
+
+func (h *MetadataHandler) resolveFieldPermissions(ctx context.Context, wsID uuid.UUID, vars map[string]interface{}) (interface{}, error) {
+	objectName, _ := vars["object"].(string)
+	if objectName == "" {
+		return nil, fmt.Errorf("object name is required")
+	}
+	rows, err := h.meta.Pool().Query(ctx, `
+		SELECT fm.name, fp.role, fp.can_read, fp.can_update
+		FROM metadata.field_permission fp
+		JOIN metadata.field_metadata fm ON fp.field_metadata_id = fm.id
+		JOIN metadata.object_metadata om ON fm.object_metadata_id = om.id
+		WHERE fp.workspace_id = $1 AND om.name_singular = $2 AND fm.is_active = true
+		ORDER BY fm.name, fp.role
+	`, wsID, objectName)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var result []map[string]interface{}
+	for rows.Next() {
+		var fieldName, role string
+		var canRead, canUpdate bool
+		if rows.Scan(&fieldName, &role, &canRead, &canUpdate) == nil {
+			result = append(result, map[string]interface{}{
+				"field": fieldName, "role": role, "canRead": canRead, "canUpdate": canUpdate,
+			})
+		}
+	}
+	return map[string]interface{}{"fieldPermissions": result}, nil
+}
+
+func (h *MetadataHandler) resolveUpdateFieldPermission(ctx context.Context, wsID uuid.UUID, vars map[string]interface{}) (interface{}, error) {
+	objectName, _ := vars["object"].(string)
+	fieldName, _ := vars["field"].(string)
+	role, _ := vars["role"].(string)
+	canRead, hasRead := vars["canRead"].(bool)
+	canUpdate, hasUpdate := vars["canUpdate"].(bool)
+	if objectName == "" || fieldName == "" || role == "" {
+		return nil, fmt.Errorf("object, field, and role are required")
+	}
+
+	// Look up field_metadata_id
+	var fieldID uuid.UUID
+	err := h.meta.Pool().QueryRow(ctx, `
+		SELECT fm.id FROM metadata.field_metadata fm
+		JOIN metadata.object_metadata om ON fm.object_metadata_id = om.id
+		WHERE om.workspace_id = $1 AND om.name_singular = $2 AND fm.name = $3
+	`, wsID, objectName, fieldName).Scan(&fieldID)
+	if err != nil {
+		return nil, fmt.Errorf("field %s.%s not found", objectName, fieldName)
+	}
+
+	if !hasRead {
+		canRead = true
+	}
+	if !hasUpdate {
+		canUpdate = true
+	}
+
+	_, err = h.meta.Pool().Exec(ctx, `
+		INSERT INTO metadata.field_permission (workspace_id, field_metadata_id, role, can_read, can_update, updated_at)
+		VALUES ($1, $2, $3, $4, $5, now())
+		ON CONFLICT (workspace_id, field_metadata_id, role)
+		DO UPDATE SET can_read = $4, can_update = $5, updated_at = now()`,
+		wsID, fieldID, role, canRead, canUpdate)
+	if err != nil {
+		return nil, fmt.Errorf("update field permission: %w", err)
+	}
+
+	// Invalidate config cache
+	h.meta.Pool().Exec(ctx, "UPDATE core.workspace SET metadata_version = metadata_version + 1, updated_at = now() WHERE id = $1", wsID)
+
+	return map[string]interface{}{"updateFieldPermission": map[string]interface{}{"success": true}}, nil
 }
 
 func (h *MetadataHandler) resolveDeactivateModule(ctx context.Context, wsID uuid.UUID, vars map[string]interface{}) (interface{}, error) {
