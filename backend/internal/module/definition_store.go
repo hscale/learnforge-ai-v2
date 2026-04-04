@@ -179,16 +179,10 @@ func (s *DefinitionStore) SyncModuleExtras(ctx context.Context, registry *Regist
 			}
 		}
 
-		// Check if this module has translations registered
+		// Always sync translations — RegisterTranslations uses ON CONFLICT DO NOTHING
+		// so new keys from updated manifests are added without overwriting existing ones
 		if len(manifest.Translations) > 0 {
-			var transCount int
-			s.pool.QueryRow(ctx,
-				`SELECT COUNT(*) FROM metadata.translation WHERE workspace_id = $1 AND namespace = $2`,
-				inst.wsID, inst.moduleName).Scan(&transCount)
-			if transCount == 0 {
-				registry.RegisterTranslations(ctx, inst.wsID, manifest)
-				log.Printf("Synced translations for module %s", inst.moduleName)
-			}
+			registry.RegisterTranslations(ctx, inst.wsID, manifest)
 		}
 	}
 	return nil

@@ -113,14 +113,24 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
 
   // Translation lookup: DB translations → static fallback → English fallback → key
   const t = useCallback((key: string): string => {
-    // Check DB translations (namespaced: "core.key" format)
+    // Check DB translations (namespaced: "namespace.key" format)
     // Try with "core." prefix first (most common namespace)
     if (dbTranslations[`core.${key}`]) return dbTranslations[`core.${key}`]
     // Try exact key (already namespaced)
     if (dbTranslations[key]) return dbTranslations[key]
-    // Fallback to static JSON translations
+    // Strip "core." prefix and search across all namespaces (module translations use module namespace)
+    const bareKey = key.startsWith('core.') ? key.slice(5) : key
+    if (bareKey !== key) {
+      // Search all DB translations for any namespace matching this bare key
+      for (const [dbKey, dbVal] of Object.entries(dbTranslations)) {
+        if (dbKey.endsWith(`.${bareKey}`)) return dbVal
+      }
+    }
+    // Fallback to static JSON translations (try bare key too)
     if (staticTranslations[locale]?.[key]) return staticTranslations[locale][key]
+    if (staticTranslations[locale]?.[bareKey]) return staticTranslations[locale][bareKey]
     if (staticTranslations.en?.[key]) return staticTranslations.en[key]
+    if (staticTranslations.en?.[bareKey]) return staticTranslations.en[bareKey]
     return key
   }, [locale, dbTranslations])
 
