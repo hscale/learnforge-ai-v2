@@ -136,6 +136,8 @@ func (h *MetadataHandler) execute(ctx context.Context, req *Request) (interface{
 		switch op {
 		case "navigationItems":
 			return h.resolveNavigationItems(ctx, wsID)
+		case "navigationItemsAll":
+			return h.resolveNavigationItemsAll(ctx, wsID)
 		case "createNavigationItem", "updateNavigationItem", "deleteNavigationItem", "reorderNavigationItems":
 			if err := h.requirePermission(ctx, wsID, "navigation.manage"); err != nil {
 				return nil, err
@@ -1035,6 +1037,29 @@ func (h *MetadataHandler) resolveNavigationItems(ctx context.Context, wsID uuid.
 		}
 	}
 	return map[string]interface{}{"navigationItems": result}, nil
+}
+
+func (h *MetadataHandler) resolveNavigationItemsAll(ctx context.Context, wsID uuid.UUID) (interface{}, error) {
+	items, err := h.navService.ListAll(ctx, wsID)
+	if err != nil {
+		return nil, err
+	}
+	result := make([]map[string]interface{}, len(items))
+	for i, item := range items {
+		result[i] = map[string]interface{}{
+			"id":           item.ID,
+			"key":          item.Key,
+			"labelKey":     item.LabelKey,
+			"icon":         item.Icon,
+			"route":        item.Route,
+			"parentId":     item.ParentID,
+			"displayOrder": item.DisplayOrder,
+			"roleFilter":   item.RoleFilter,
+			"sourceModule": item.SourceModule,
+			"isActive":     item.IsActive,
+		}
+	}
+	return map[string]interface{}{"navigationItemsAll": result}, nil
 }
 
 func (h *MetadataHandler) resolveCreateNavigationItem(ctx context.Context, wsID uuid.UUID, vars map[string]interface{}) (interface{}, error) {

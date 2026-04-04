@@ -42,8 +42,8 @@ export default function SettingsNavigationPage() {
   const [dragItem, setDragItem] = useState<string | null>(null)
 
   const fetchItems = useCallback(async () => {
-    const res = await metaFetch('{ navigationItems { id key labelKey icon route parentId displayOrder roleFilter sourceModule isActive } }')
-    const navItems = res?.data?.navigationItems || []
+    const res = await metaFetch('{ navigationItemsAll { id key labelKey icon route parentId displayOrder roleFilter sourceModule isActive } }')
+    const navItems = res?.data?.navigationItemsAll || []
     setItems(navItems)
     // Expand all groups by default
     const parentIds = new Set(navItems.filter((i: NavItemData) => !i.parentId && !i.route).map((i: NavItemData) => i.id))

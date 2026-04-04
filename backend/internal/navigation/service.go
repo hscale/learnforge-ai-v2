@@ -73,6 +73,36 @@ func (s *Service) List(ctx context.Context, workspaceID uuid.UUID, role string) 
 	return items, nil
 }
 
+// ListAll returns all navigation items including hidden ones (for admin editor).
+func (s *Service) ListAll(ctx context.Context, workspaceID uuid.UUID) ([]NavigationItem, error) {
+	query := `
+		SELECT id, workspace_id, key, label_key, icon, route, parent_id,
+		       display_order, role_filter, source_module, is_active
+		FROM metadata.navigation_item
+		WHERE workspace_id = $1
+		ORDER BY display_order, created_at`
+
+	rows, err := s.pool.Query(ctx, query, workspaceID)
+	if err != nil {
+		return nil, fmt.Errorf("list all navigation items: %w", err)
+	}
+	defer rows.Close()
+
+	var items []NavigationItem
+	for rows.Next() {
+		var item NavigationItem
+		if err := rows.Scan(
+			&item.ID, &item.WorkspaceID, &item.Key, &item.LabelKey,
+			&item.Icon, &item.Route, &item.ParentID,
+			&item.DisplayOrder, &item.RoleFilter, &item.SourceModule, &item.IsActive,
+		); err != nil {
+			return nil, fmt.Errorf("scan navigation item: %w", err)
+		}
+		items = append(items, item)
+	}
+	return items, nil
+}
+
 // Create inserts a new navigation item.
 func (s *Service) Create(ctx context.Context, item NavigationItem) (*NavigationItem, error) {
 	item.ID = uuid.New()
