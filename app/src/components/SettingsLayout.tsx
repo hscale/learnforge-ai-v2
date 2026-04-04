@@ -1,5 +1,5 @@
 import { NavLink, Outlet } from 'react-router-dom'
-import { IconShieldLock, IconPalette, IconSettings, IconUsers, IconPackages, IconDatabase, IconWebhook, IconBuildingSkyscraper, IconFileText, IconLanguage, IconAbc } from '@tabler/icons-react'
+import { IconShieldLock, IconPalette, IconSettings, IconUsers, IconPackages, IconDatabase, IconWebhook, IconBuildingSkyscraper, IconFileText, IconLanguage, IconAbc, IconLock } from '@tabler/icons-react'
 import { useLocale } from '../hooks/useLocale'
 
 const SETTINGS_SECTIONS = [
@@ -15,6 +15,7 @@ const SETTINGS_SECTIONS = [
     items: [
       { labelKey: 'general', path: '/settings/general', icon: IconSettings },
       { labelKey: 'members', path: '/settings/members', icon: IconUsers },
+      { labelKey: 'roles_permissions', path: '/settings/roles', icon: IconLock },
       { labelKey: 'modules_title', path: '/settings/modules', icon: IconPackages },
       { labelKey: 'workspaces_title', path: '/settings/workspaces', icon: IconBuildingSkyscraper },
       { labelKey: 'language_title', path: '/settings/languages', icon: IconLanguage },

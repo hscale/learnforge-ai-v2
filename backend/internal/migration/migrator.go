@@ -56,6 +56,7 @@ func (m *Migrator) RunCoreMigrations(ctx context.Context) error {
 		"migrations/017_seed_translations.sql",
 		"migrations/018_dynamic_modules.sql",
 		"migrations/019_conversation_tables.sql",
+		"migrations/020_role_permissions.sql",
 	}
 
 	for _, file := range files {
