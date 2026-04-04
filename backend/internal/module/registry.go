@@ -128,7 +128,8 @@ func (r *Registry) Install(ctx context.Context, workspaceID uuid.UUID, schema st
 	for _, rel := range manifest.Relations {
 		sourceObjID, ok := objectIDs[rel.SourceObject]
 		if !ok {
-			return fmt.Errorf("relation source object %s not found", rel.SourceObject)
+			log.Printf("  Skipping relation: source object %s not found", rel.SourceObject)
+			continue
 		}
 
 		// Check if target object exists in this module's objects
@@ -152,7 +153,8 @@ func (r *Registry) Install(ctx context.Context, workspaceID uuid.UUID, schema st
 		sourceFieldKey := rel.SourceObject + ":" + rel.SourceField
 		sourceFieldID, ok := fieldIDs[sourceFieldKey]
 		if !ok {
-			return fmt.Errorf("relation source field %s not found", sourceFieldKey)
+			log.Printf("  Skipping relation: source field %s not found", sourceFieldKey)
+			continue
 		}
 
 		// For the target, use the "id" field of the target object
@@ -189,7 +191,7 @@ func (r *Registry) Install(ctx context.Context, workspaceID uuid.UUID, schema st
 		// Add FK constraint on the actual table (snake_case table names)
 		if err := r.tableManager.AddForeignKey(ctx, schema,
 			camelToSnake(rel.SourceObject), camelToSnake(rel.SourceField), camelToSnake(rel.TargetObject)); err != nil {
-			return fmt.Errorf("add FK %s.%s → %s: %w",
+			log.Printf("  Warning: failed to add FK %s.%s → %s: %v (continuing)",
 				rel.SourceObject, rel.SourceField, rel.TargetObject, err)
 		}
 	}
@@ -219,6 +221,76 @@ func (r *Registry) Install(ctx context.Context, workspaceID uuid.UUID, schema st
 	// Phase 4: Create workspace base tables (attachment, favorite, note_target, task_target)
 	if err := r.createBaseTables(ctx, schema); err != nil {
 		return fmt.Errorf("create base tables: %w", err)
+	}
+
+	// Phase 4b: Register navigation items from manifest
+	if len(manifest.Navigation) > 0 {
+		// First find or create the module group nav item
+		var parentID *uuid.UUID
+		for _, nav := range manifest.Navigation {
+			navID := uuid.New()
+			var navParentID *uuid.UUID
+			if nav.Parent != "" {
+				// Look up parent by key
+				var pid uuid.UUID
+				err := r.pool.QueryRow(ctx,
+					`SELECT id FROM metadata.navigation_item WHERE workspace_id = $1 AND key = $2`,
+					workspaceID, nav.Parent).Scan(&pid)
+				if err == nil {
+					navParentID = &pid
+				} else if parentID != nil {
+					navParentID = parentID
+				}
+			}
+			role := nav.Role
+			if role == "" {
+				role = "member"
+			}
+			_, err := r.pool.Exec(ctx, `
+				INSERT INTO metadata.navigation_item
+					(id, workspace_id, key, label_key, icon, route, parent_id,
+					 display_order, role_filter, source_module, is_active)
+				VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, true)
+				ON CONFLICT (workspace_id, key) DO NOTHING`,
+				navID, workspaceID, nav.Key, nav.Label, nilStr(nav.Icon),
+				nilStr(nav.Route), navParentID, nav.Order, role, &manifest.Name)
+			if err != nil {
+				log.Printf("  Warning: failed to register nav item %s: %v", nav.Key, err)
+			}
+			// If this is the module group (no parent), save its ID for children
+			if nav.Parent == "" && nav.Route == "" {
+				parentID = &navID
+			}
+		}
+		log.Printf("  Registered %d navigation items", len(manifest.Navigation))
+	}
+
+	// Phase 4c: Register translations from manifest
+	if len(manifest.Translations) > 0 {
+		for langCode, translations := range manifest.Translations {
+			for key, value := range translations {
+				r.pool.Exec(ctx, `
+					INSERT INTO metadata.translation
+						(id, workspace_id, namespace, key, lang_code, value, source, is_verified, updated_at)
+					VALUES ($1, $2, $3, $4, $5, $6, 'seed', true, now())
+					ON CONFLICT (workspace_id, namespace, key, lang_code) DO NOTHING`,
+					uuid.New(), workspaceID, manifest.Name, key, langCode, value)
+			}
+		}
+		log.Printf("  Registered translations for %d languages", len(manifest.Translations))
+	}
+
+	// Phase 4d: Register settings from manifest
+	for _, s := range manifest.Settings {
+		r.pool.Exec(ctx, `
+			INSERT INTO metadata.setting_definition
+				(id, workspace_id, category, key, label_key, input_type, options,
+				 default_value, display_order, source_module)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+			ON CONFLICT (workspace_id, key) DO NOTHING`,
+			uuid.New(), workspaceID, s.Category, s.Key, s.Label,
+			s.InputType, jsonbOrNil(s.Options), nilStr(s.DefaultValue),
+			s.Order, &manifest.Name)
 	}
 
 	// Phase 5: Record module installation

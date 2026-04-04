@@ -23,6 +23,9 @@ import SettingsWorkspacePage from './pages/SettingsWorkspacePage'
 import SettingsAccountPage from './pages/SettingsAccountPage'
 import SettingsAppearancePage from './pages/SettingsAppearancePage'
 import SettingsWorkspacesPage from './pages/SettingsWorkspacesPage'
+import LanguageSettingsPage from './pages/LanguageSettingsPage'
+import TranslationManager from './components/TranslationManager'
+import OnboardingPage from './pages/OnboardingPage'
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated } = useAuth()
@@ -85,6 +88,14 @@ export default function App() {
       <Route path="/auth" element={<GuestRoute><LoginPage /></GuestRoute>} />
       <Route path="/" element={<Navigate to="/dashboard" replace />} />
       <Route
+        path="/onboarding"
+        element={
+          <ProtectedRoute>
+            <OnboardingPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
         path="/dashboard"
         element={
           <ProtectedRoute>
@@ -135,6 +146,8 @@ export default function App() {
         <Route path="data-model/:objectName" element={<DataModelDetailPage />} />
         <Route path="members" element={<SettingsMembersPageNew />} />
         <Route path="modules" element={<SettingsModulesPage />} />
+        <Route path="languages" element={<LanguageSettingsPage />} />
+        <Route path="translations" element={<TranslationManager />} />
         <Route path="apis" element={<SettingsApisPage />} />
         <Route path="audit-log" element={<AuditLogPage />} />
       </Route>

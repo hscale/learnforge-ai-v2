@@ -1,0 +1,144 @@
+package module
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"log"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+// DefinitionStore manages module definitions in the database.
+type DefinitionStore struct {
+	pool *pgxpool.Pool
+}
+
+// ModuleDefinitionRecord represents a stored module definition.
+type ModuleDefinitionRecord struct {
+	ID          uuid.UUID       `json:"id"`
+	Name        string          `json:"name"`
+	Version     string          `json:"version"`
+	Description string          `json:"description"`
+	Icon        string          `json:"icon"`
+	Definition  json.RawMessage `json:"definition"`
+	Source      string          `json:"source"` // builtin, ai, template, user
+	IsActive    bool            `json:"isActive"`
+}
+
+// NewDefinitionStore creates a new definition store.
+func NewDefinitionStore(pool *pgxpool.Pool) *DefinitionStore {
+	return &DefinitionStore{pool: pool}
+}
+
+// Pool returns the database pool.
+func (s *DefinitionStore) Pool() *pgxpool.Pool { return s.pool }
+
+// LoadModule loads a module manifest from DB first, falling back to embedded files.
+func (s *DefinitionStore) LoadModule(ctx context.Context, name string) (*ModuleManifest, string, error) {
+	// Try DB first
+	var defJSON json.RawMessage
+	var source string
+	err := s.pool.QueryRow(ctx,
+		`SELECT definition, source FROM metadata.module_definition WHERE name = $1 AND is_active = true`,
+		name).Scan(&defJSON, &source)
+	if err == nil {
+		var manifest ModuleManifest
+		if err := json.Unmarshal(defJSON, &manifest); err != nil {
+			return nil, "", fmt.Errorf("parse module %s from DB: %w", name, err)
+		}
+		return &manifest, source, nil
+	}
+
+	// Fall back to embedded filesystem
+	manifest, err := LoadBuiltinModule(name)
+	if err != nil {
+		return nil, "", err
+	}
+	return manifest, "builtin", nil
+}
+
+// SaveDefinition stores a module definition in the database.
+func (s *DefinitionStore) SaveDefinition(ctx context.Context, name, version, description, icon string, manifest *ModuleManifest, source string) error {
+	defJSON, err := json.Marshal(manifest)
+	if err != nil {
+		return fmt.Errorf("marshal manifest: %w", err)
+	}
+	_, err = s.pool.Exec(ctx, `
+		INSERT INTO metadata.module_definition (id, name, version, description, icon, definition, source, is_active)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, true)
+		ON CONFLICT (name) DO UPDATE SET
+			version = $3, description = $4, icon = $5, definition = $6, updated_at = now()`,
+		uuid.New(), name, version, description, icon, defJSON, source)
+	if err != nil {
+		return fmt.Errorf("save module definition %s: %w", name, err)
+	}
+	return nil
+}
+
+// ListDefinitions returns all module definitions.
+func (s *DefinitionStore) ListDefinitions(ctx context.Context) ([]ModuleDefinitionRecord, error) {
+	rows, err := s.pool.Query(ctx, `
+		SELECT id, name, version, COALESCE(description, ''), COALESCE(icon, ''),
+		       definition, source, is_active
+		FROM metadata.module_definition
+		ORDER BY source, name`)
+	if err != nil {
+		return nil, fmt.Errorf("list module definitions: %w", err)
+	}
+	defer rows.Close()
+
+	var records []ModuleDefinitionRecord
+	for rows.Next() {
+		var r ModuleDefinitionRecord
+		if err := rows.Scan(&r.ID, &r.Name, &r.Version, &r.Description, &r.Icon,
+			&r.Definition, &r.Source, &r.IsActive); err != nil {
+			return nil, fmt.Errorf("scan module definition: %w", err)
+		}
+		records = append(records, r)
+	}
+	return records, nil
+}
+
+// DeleteDefinition removes an AI-created module definition.
+func (s *DefinitionStore) DeleteDefinition(ctx context.Context, name string) error {
+	// Prevent deletion of builtin modules
+	var source string
+	err := s.pool.QueryRow(ctx,
+		`SELECT source FROM metadata.module_definition WHERE name = $1`, name).Scan(&source)
+	if err != nil {
+		return fmt.Errorf("module %s not found", name)
+	}
+	if source == "builtin" {
+		return fmt.Errorf("builtin modules cannot be deleted, only deactivated")
+	}
+	_, err = s.pool.Exec(ctx, `DELETE FROM metadata.module_definition WHERE name = $1`, name)
+	return err
+}
+
+// SeedBuiltins ensures all 9 builtin modules are in the DB.
+func (s *DefinitionStore) SeedBuiltins(ctx context.Context) error {
+	builtins := []string{"crm", "hrm", "project", "finance", "inventory", "document", "helpdesk", "procurement", "marketing"}
+	for _, name := range builtins {
+		// Check if already in DB
+		var exists bool
+		s.pool.QueryRow(ctx,
+			`SELECT EXISTS(SELECT 1 FROM metadata.module_definition WHERE name = $1)`, name).Scan(&exists)
+		if exists {
+			continue
+		}
+		// Load from embedded FS and save to DB
+		manifest, err := LoadBuiltinModule(name)
+		if err != nil {
+			log.Printf("Warning: could not seed builtin module %s: %v", name, err)
+			continue
+		}
+		if err := s.SaveDefinition(ctx, name, manifest.Version, manifest.Description, manifest.Icon, manifest, "builtin"); err != nil {
+			log.Printf("Warning: could not save builtin module %s to DB: %v", name, err)
+			continue
+		}
+		log.Printf("Seeded builtin module: %s", name)
+	}
+	return nil
+}

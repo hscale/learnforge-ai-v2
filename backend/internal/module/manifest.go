@@ -2,14 +2,39 @@ package module
 
 // ModuleManifest defines a BPMS module (e.g., CRM, HRM, Project).
 type ModuleManifest struct {
-	Name        string               `json:"name"`
-	Version     string               `json:"version"`
-	Description string               `json:"description"`
-	Icon        string               `json:"icon"`
-	Objects     []ObjectDef          `json:"objects"`
-	Relations   []RelationDef        `json:"relations"`
-	Triggers    []WorkflowNodeDef    `json:"triggers,omitempty"`
-	Actions     []WorkflowNodeDef    `json:"actions,omitempty"`
+	Name         string                       `json:"name"`
+	Version      string                       `json:"version"`
+	Description  string                       `json:"description"`
+	Icon         string                       `json:"icon"`
+	Objects      []ObjectDef                  `json:"objects"`
+	Relations    []RelationDef                `json:"relations"`
+	Triggers     []WorkflowNodeDef            `json:"triggers,omitempty"`
+	Actions      []WorkflowNodeDef            `json:"actions,omitempty"`
+	Navigation   []NavigationDef              `json:"navigation,omitempty"`
+	Translations map[string]map[string]string `json:"translations,omitempty"` // lang → key → value
+	Settings     []SettingDef                 `json:"settings,omitempty"`
+}
+
+// NavigationDef defines a sidebar menu item contributed by a module.
+type NavigationDef struct {
+	Key       string `json:"key"`
+	Label     string `json:"label"`
+	Icon      string `json:"icon"`
+	Route     string `json:"route"`
+	Parent    string `json:"parent,omitempty"`
+	Order     int    `json:"order"`
+	Role      string `json:"role,omitempty"`
+}
+
+// SettingDef defines a workspace setting contributed by a module.
+type SettingDef struct {
+	Key          string                 `json:"key"`
+	Label        string                 `json:"label"`
+	Category     string                 `json:"category"`
+	InputType    string                 `json:"inputType"`
+	Options      map[string]interface{} `json:"options,omitempty"`
+	DefaultValue string                 `json:"defaultValue,omitempty"`
+	Order        int                    `json:"order"`
 }
 
 // WorkflowNodeDef defines a workflow trigger or action contributed by a module.

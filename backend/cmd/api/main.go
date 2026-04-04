@@ -19,11 +19,14 @@ import (
 	wfengine "bpms/internal/engine/workflow"
 	viewpkg "bpms/internal/engine/view"
 	gql "bpms/internal/graphql"
+	i18npkg "bpms/internal/i18n"
 	"bpms/internal/metadata"
 	"bpms/internal/migration"
 	"bpms/internal/module"
+	navpkg "bpms/internal/navigation"
 	"bpms/internal/notification"
 	"bpms/internal/realtime"
+	settingpkg "bpms/internal/setting"
 	"bpms/internal/workflow"
 
 	"github.com/go-chi/chi/v5"
@@ -68,8 +71,10 @@ func main() {
 	repo := repository.NewGenericRepo(pool)
 	entityEngine := entity.NewEngine(pool, repo, eventBus)
 
-	// Module registry (uses table manager from entity engine)
+	// Module registry and definition store
 	registry := module.NewRegistry(pool, entityEngine.TableManager())
+	defStore := module.NewDefinitionStore(pool)
+	defStore.SeedBuiltins(ctx) // Ensure builtin modules are in DB
 
 	// Process engine
 	processEngine := process.NewEngine(pool, eventBus)
@@ -84,6 +89,12 @@ func main() {
 	// Services
 	authSvc := service.NewAuthService(pool, tokenSvc, migrator, registry)
 	metaSvc := metadata.NewService(pool, entityEngine.TableManager())
+
+	// Navigation, i18n, and setting services
+	navSvc := navpkg.NewService(pool)
+	i18nSvc := i18npkg.NewService(pool)
+	settingSvc := settingpkg.NewService(pool)
+	autoTranslateSvc := i18npkg.NewAutoTranslateService(cfg.AI, i18nSvc)
 
 	// Workflow service
 	workflowSvc := workflow.NewService(pool)
@@ -121,6 +132,17 @@ func main() {
 		toolRegistry.Register("update_record", aipkg.NewUpdateRecordExecutor(entityEngine), aipkg.UpdateRecordDefinition())
 		toolRegistry.Register("delete_record", aipkg.NewDeleteRecordExecutor(entityEngine), aipkg.DeleteRecordDefinition())
 		toolRegistry.Register("get_current_time", aipkg.NewGetCurrentTimeExecutor(), aipkg.GetCurrentTimeDefinition())
+
+		// AI-core tools: schema, settings, data, system
+		schemaChangeLog := aipkg.NewSchemaChangeLog(pool)
+		toolRegistry.Register("ai_add_field", aipkg.NewAddFieldExecutor(metaSvc, schemaChangeLog), aipkg.AddFieldDefinition())
+		toolRegistry.Register("ai_undo_schema_change", aipkg.NewUndoSchemaChangeExecutor(schemaChangeLog), aipkg.UndoSchemaChangeDefinition())
+		toolRegistry.Register("ai_configure_setting", aipkg.NewConfigureSettingExecutor(settingSvc), aipkg.ConfigureSettingDefinition())
+		toolRegistry.Register("ai_get_system_status", aipkg.NewGetSystemStatusExecutor(pool), aipkg.GetSystemStatusDefinition())
+		toolRegistry.Register("ai_bulk_update", aipkg.NewBulkUpdateExecutor(pool), aipkg.BulkUpdateDefinition())
+		toolRegistry.Register("ai_aggregate_query", aipkg.NewAggregateQueryExecutor(pool), aipkg.AggregateQueryDefinition())
+		toolRegistry.Register("ai_create_module", aipkg.NewCreateModuleExecutor(cfg.AI, defStore, registry), aipkg.CreateModuleDefinition())
+
 		aiSvc := aipkg.NewAIService(cfg.AI, sessionStore, toolRegistry)
 		aiSvc.SetMetadataLoader(func(ctx context.Context, wsID uuid.UUID) (aipkg.MetadataSnapshot, error) {
 			return aipkg.LoadMetadataSnapshot(ctx, metaSvc, wsID)
@@ -139,6 +161,11 @@ func main() {
 	graphqlHandler.SetExecutionResolver(execResolver)
 	metadataHandler := gql.NewMetadataHandler(metaSvc, viewEngine)
 	metadataHandler.SetRegistry(registry)
+	metadataHandler.SetDefinitionStore(defStore)
+	metadataHandler.SetNavService(navSvc)
+	metadataHandler.SetI18nService(i18nSvc)
+	metadataHandler.SetSettingService(settingSvc)
+	metadataHandler.SetAutoTranslateService(autoTranslateSvc)
 	workflowHandler := gql.NewWorkflowHandler(workflowSvc)
 	metadataHandler.SetWorkflowHandler(workflowHandler)
 	sseHandler := realtime.NewHandler(pool)

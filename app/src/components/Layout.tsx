@@ -62,21 +62,18 @@ import {
   IconLayoutDashboard,
 } from '@tabler/icons-react'
 
-// Module display order and labels
-const MODULE_ORDER = ['crm', 'hrm', 'project', 'finance', 'inventory', 'document', 'helpdesk', 'procurement', 'marketing']
-const MODULE_LABELS: Record<string, string> = {
-  crm: 'CRM',
-  hrm: 'HRM',
-  project: 'Projects',
-  finance: 'Finance',
-  inventory: 'Inventory',
-  document: 'Documents',
-  helpdesk: 'Helpdesk',
-  procurement: 'Procurement',
-  marketing: 'Marketing',
+// SVG icon component for navigation items (renders SVG path from DB)
+function NavIcon({ path, size = 16 }: { path?: string | null; size?: number }) {
+  if (!path) return <IconDatabase size={size} stroke={1.5} style={{ flexShrink: 0 }} />
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
+         strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
+      <path d={path} />
+    </svg>
+  )
 }
 
-// Map icon names to components (only icons used by module manifests)
+// Map Tabler icon names to components (still needed for objects without nav items)
 const ICON_MAP: Record<string, React.ComponentType<{ size?: number; stroke?: number }>> = {
   IconUser, IconBuildingSkyscraper, IconTargetArrow, IconCheckbox, IconNotes,
   IconUsers, IconBuilding, IconCalendarOff, IconClock, IconCash,
@@ -88,7 +85,6 @@ const ICON_MAP: Record<string, React.ComponentType<{ size?: number; stroke?: num
   IconTicket, IconBook, IconStar,
   IconBuildingStore, IconFileCheck, IconFileSearch,
   IconSpeakerphone, IconUserPlus, IconMail, IconTrendingUp,
-  // Aliases for manifest icon names that don't exist in this Tabler version
   IconFileSignature: IconFileCheck,
   IconFileQuestion: IconFileSearch,
 }
@@ -96,6 +92,29 @@ const ICON_MAP: Record<string, React.ComponentType<{ size?: number; stroke?: num
 function getIcon(iconName: string | null): React.ComponentType<{ size?: number; stroke?: number }> {
   if (iconName && ICON_MAP[iconName]) return ICON_MAP[iconName]
   return IconDatabase
+}
+
+// Navigation item from metadata API
+interface NavItem {
+  id: string
+  key: string
+  labelKey: string
+  icon: string | null
+  route: string | null
+  parentId: string | null
+  displayOrder: number
+  roleFilter: string
+  sourceModule: string | null
+  isActive: boolean
+}
+
+// Build tree from flat list
+function buildNavTree(items: NavItem[]): { item: NavItem; children: NavItem[] }[] {
+  const topLevel = items.filter(i => !i.parentId).sort((a, b) => a.displayOrder - b.displayOrder)
+  return topLevel.map(parent => ({
+    item: parent,
+    children: items.filter(i => i.parentId === parent.id).sort((a, b) => a.displayOrder - b.displayOrder),
+  }))
 }
 
 const BREADCRUMB_LABELS: Record<string, string> = {
@@ -127,10 +146,6 @@ interface MetaObject {
   moduleName: string | null
   isActive: boolean
 }
-
-const OTHER_NAV = [
-  { labelKey: 'settings', path: '/settings/data-model', icon: IconSettings },
-]
 
 export default function Layout({ children }: { children: ReactNode }) {
   const { logout, user } = useAuth()
@@ -252,7 +267,8 @@ export default function Layout({ children }: { children: ReactNode }) {
 
   const closeMobileMenu = useCallback(() => setMobileMenuOpen(false), [])
 
-  // Dynamic sidebar: fetch objects from metadata
+  // Dynamic sidebar: fetch navigation items from metadata
+  const [navItems, setNavItems] = useState<NavItem[]>([])
   const [objects, setObjects] = useState<MetaObject[]>([])
   const [collapsedModules, setCollapsedModules] = useState<Set<string>>(new Set())
 
@@ -264,6 +280,17 @@ export default function Layout({ children }: { children: ReactNode }) {
     try { token = JSON.parse(tokens).accessToken?.token || '' } catch { return }
     if (!token) return
 
+    // Fetch navigation items
+    fetch(`${API_URL}/metadata`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ query: '{ navigationItems { id key labelKey icon route parentId displayOrder roleFilter sourceModule isActive } }' }),
+    })
+      .then(r => r.json())
+      .then(d => setNavItems(d?.data?.navigationItems || []))
+      .catch(() => {})
+
+    // Still fetch objects for module groups that don't have explicit nav items
     fetch(`${API_URL}/metadata`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
@@ -277,21 +304,29 @@ export default function Layout({ children }: { children: ReactNode }) {
         setObjects(objs)
       })
       .catch(() => {})
-  }, [location.pathname]) // refetch when navigating (catches post-install)
+  }, [location.pathname])
 
-  // Group objects by module
+  // Build navigation tree from items
+  const navTree = useMemo(() => buildNavTree(navItems), [navItems])
+
+  // Build module groups from objects (fallback for modules without nav items)
   const moduleGroups = useMemo(() => {
+    // Get modules that already have navigation items
+    const modulesWithNav = new Set(navItems.filter(i => i.sourceModule).map(i => i.sourceModule!))
+    const MODULE_ORDER = ['crm', 'hrm', 'project', 'finance', 'inventory', 'document', 'helpdesk', 'procurement', 'marketing']
+
     const groups: Record<string, MetaObject[]> = {}
     for (const obj of objects) {
       const mod = obj.moduleName || '_custom'
+      // Skip modules that have explicit nav items
+      if (modulesWithNav.has(mod)) continue
       if (!groups[mod]) groups[mod] = []
       groups[mod].push(obj)
     }
-    // Sort modules by predefined order, unknowns at end
     const sorted = MODULE_ORDER.filter(m => groups[m])
     const custom = Object.keys(groups).filter(m => !MODULE_ORDER.includes(m))
-    return [...sorted, ...custom].map(m => ({ module: m, label: MODULE_LABELS[m] || m, objects: groups[m] }))
-  }, [objects])
+    return [...sorted, ...custom].map(m => ({ module: m, label: m === '_custom' ? 'Custom' : m, objects: groups[m] }))
+  }, [objects, navItems])
 
   const toggleModule = (mod: string) => {
     setCollapsedModules(prev => {
@@ -381,13 +416,7 @@ export default function Layout({ children }: { children: ReactNode }) {
       </div>
 
       <nav className="sidebar-nav">
-        {/* Dashboard */}
-        <NavLink to="/dashboard" className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}>
-          <IconLayoutDashboard size={16} stroke={1.5} style={{ flexShrink: 0 }} />
-          <span className="nav-label">{t('dashboard')}</span>
-        </NavLink>
-
-        {/* Inbox — always visible */}
+        {/* Inbox — always visible with dynamic counts */}
         <div className="sidebar-section">
           <NavLink to="/tasks" className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}>
             <IconInbox size={16} stroke={1.5} style={{ flexShrink: 0 }} />
@@ -412,7 +441,52 @@ export default function Layout({ children }: { children: ReactNode }) {
           )}
         </div>
 
-        {/* Dynamic module sections from metadata */}
+        {/* Navigation items from metadata */}
+        {navTree.map(({ item, children }) => {
+          // Items with children are collapsible groups (modules)
+          if (children.length > 0) {
+            const isCollapsed = collapsedModules.has(item.key)
+            return (
+              <div key={item.key}>
+                <div
+                  className="sidebar-section"
+                  onClick={() => toggleModule(item.key)}
+                  style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px', userSelect: 'none' }}
+                >
+                  {isCollapsed ? <IconChevronRight size={10} stroke={2} style={{ flexShrink: 0 }} /> : <IconChevronDown size={10} stroke={2} style={{ flexShrink: 0 }} />}
+                  <span style={{ opacity: 0.5, fontSize: '8px', lineHeight: 1 }}>&bull;</span>
+                  {t(item.labelKey) !== item.labelKey ? t(item.labelKey) : item.labelKey}
+                </div>
+                {!isCollapsed && children.map(child => (
+                  <NavLink
+                    key={child.key}
+                    to={child.route || '#'}
+                    className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}
+                    title={t(child.labelKey) !== child.labelKey ? t(child.labelKey) : child.labelKey}
+                  >
+                    <NavIcon path={child.icon} />
+                    <span className="nav-label">{t(child.labelKey) !== child.labelKey ? t(child.labelKey) : child.labelKey}</span>
+                  </NavLink>
+                ))}
+              </div>
+            )
+          }
+          // Leaf items (Dashboard, Workflows, Settings)
+          if (!item.route) return null
+          return (
+            <NavLink
+              key={item.key}
+              to={item.route}
+              className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}
+              title={t(item.labelKey) !== item.labelKey ? t(item.labelKey) : item.labelKey}
+            >
+              <NavIcon path={item.icon} />
+              <span className="nav-label">{t(item.labelKey) !== item.labelKey ? t(item.labelKey) : item.labelKey}</span>
+            </NavLink>
+          )
+        })}
+
+        {/* Fallback: module groups from objects (for modules without explicit nav items) */}
         {moduleGroups.map(group => {
           const isCollapsed = collapsedModules.has(group.module)
           return (
@@ -424,63 +498,28 @@ export default function Layout({ children }: { children: ReactNode }) {
               >
                 {isCollapsed ? <IconChevronRight size={10} stroke={2} style={{ flexShrink: 0 }} /> : <IconChevronDown size={10} stroke={2} style={{ flexShrink: 0 }} />}
                 <span style={{ opacity: 0.5, fontSize: '8px', lineHeight: 1 }}>&bull;</span>
-                {t(`module_${group.module}`) || group.label}
+                {(() => { const k = `module_${group.module}`; const v = t(k); return v !== k ? v : group.label })()}
               </div>
-              {!isCollapsed && (
-                <>
-                  {group.objects.map(obj => {
-                    const ObjIcon = getIcon(obj.icon)
-                    const snakeKey = camelToSnakeKey(obj.namePlural)
-                    const translated = t(snakeKey)
-                    const label = (translated !== snakeKey) ? translated : obj.labelPlural
-                    return (
-                      <NavLink
-                        key={obj.namePlural}
-                        to={`/objects/${obj.namePlural}`}
-                        className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}
-                        title={label}
-                      >
-                        <ObjIcon size={16} stroke={1.5} style={{ flexShrink: 0 }} />
-                        <span className="nav-label">{label}</span>
-                      </NavLink>
-                    )
-                  })}
+              {!isCollapsed && group.objects.map(obj => {
+                const ObjIcon = getIcon(obj.icon)
+                const snakeKey = camelToSnakeKey(obj.namePlural)
+                const translated = t(snakeKey)
+                const label = (translated !== snakeKey) ? translated : obj.labelPlural
+                return (
                   <NavLink
-                    to={`/workflows?module=${group.module}`}
-                    className={({ isActive }) => `nav-item${isActive && new URLSearchParams(location.search).get('module') === group.module ? ' active' : ''}`}
-                    title={t('workflows')}
+                    key={obj.namePlural}
+                    to={`/objects/${obj.namePlural}`}
+                    className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}
+                    title={label}
                   >
-                    <IconBolt size={16} stroke={1.5} style={{ flexShrink: 0 }} />
-                    <span className="nav-label">{t('workflows')}</span>
+                    <ObjIcon size={16} stroke={1.5} style={{ flexShrink: 0 }} />
+                    <span className="nav-label">{label}</span>
                   </NavLink>
-                </>
-              )}
+                )
+              })}
             </div>
           )
         })}
-
-        {/* Workflows (always visible) */}
-        <NavLink
-          to="/workflows"
-          className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}
-          title={t('workflows')}
-        >
-          <IconBolt size={16} stroke={1.5} style={{ flexShrink: 0 }} />
-          <span className="nav-label">{t('workflows')}</span>
-        </NavLink>
-
-        <div className="sidebar-section">{t('other')}</div>
-        {OTHER_NAV.map(item => (
-          <NavLink
-            key={item.path}
-            to={item.path}
-            className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}
-            title={t(item.labelKey)}
-          >
-            <item.icon size={16} stroke={1.5} style={{ flexShrink: 0 }} />
-            <span className="nav-label">{t(item.labelKey)}</span>
-          </NavLink>
-        ))}
       </nav>
 
       <div className="sidebar-footer" />

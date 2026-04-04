@@ -1,28 +1,39 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useLocale } from '../hooks/useLocale'
 
-const MODULE_INFO: Record<string, { description: string; objects: number; icon: string }> = {
-  crm: { description: 'Customer Relationship Management', objects: 5, icon: '\u{1F465}' },
-  hrm: { description: 'Human Resource Management', objects: 5, icon: '\u{1F3E2}' },
-  project: { description: 'Project Management (PMBOK 8)', objects: 9, icon: '\u{1F4CB}' },
-  finance: { description: 'Financial Management', objects: 5, icon: '\u{1F4B0}' },
-  inventory: { description: 'Inventory & Warehouse', objects: 5, icon: '\u{1F4E6}' },
-  document: { description: 'Document Management', objects: 4, icon: '\u{1F4C4}' },
-  helpdesk: { description: 'Helpdesk & Support', objects: 4, icon: '\u{1F3AB}' },
-  procurement: { description: 'Procurement & Vendors', objects: 4, icon: '\u{1F6D2}' },
-  marketing: { description: 'Marketing & Campaigns', objects: 5, icon: '\u{1F4E2}' },
-}
-
 interface ModuleData {
   name: string
-  status: string
+  status: string // from availableModules
+}
+
+interface ModuleDef {
+  id: string
+  name: string
+  version: string
+  description: string
+  icon: string
+  source: string // builtin, ai, template
+  isActive: boolean
+  objectCount: number
+}
+
+const SOURCE_BADGE: Record<string, { bg: string; text: string; label: string }> = {
+  builtin: { bg: 'var(--info-bg)', text: 'var(--info-text)', label: 'Builtin' },
+  ai: { bg: 'var(--purple-bg)', text: 'var(--purple-text)', label: 'AI Created' },
+  template: { bg: 'var(--success-bg)', text: 'var(--success-text)', label: 'Template' },
+  user: { bg: 'var(--neutral-bg)', text: 'var(--neutral-text)', label: 'Custom' },
 }
 
 export default function SettingsModulesPage() {
   const { t } = useLocale()
   const [modules, setModules] = useState<ModuleData[]>([])
+  const [definitions, setDefinitions] = useState<ModuleDef[]>([])
   const [loading, setLoading] = useState(true)
   const [actionLoading, setActionLoading] = useState<string | null>(null)
+  const [showCreate, setShowCreate] = useState(false)
+  const [createDesc, setCreateDesc] = useState('')
+  const [creating, setCreating] = useState(false)
+  const [createResult, setCreateResult] = useState<string | null>(null)
 
   const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:9090'
 
@@ -44,18 +55,13 @@ export default function SettingsModulesPage() {
 
   const fetchModules = useCallback(async () => {
     try {
-      const data = await metaFetch('{ availableModules { name status } }')
-      const mods = data?.data?.availableModules || []
-      // Build full list from MODULE_INFO, merging with API response
-      const allModules: ModuleData[] = Object.keys(MODULE_INFO).map(name => {
-        const found = mods.find((m: ModuleData) => m.name === name)
-        return { name, status: found?.status || 'available' }
-      })
-      setModules(allModules)
-    } catch {
-      // Fallback: show all as available
-      setModules(Object.keys(MODULE_INFO).map(name => ({ name, status: 'available' })))
-    }
+      const [modsRes, defsRes] = await Promise.all([
+        metaFetch('{ availableModules { name status } }'),
+        metaFetch('{ moduleDefinitions { id name version description icon source isActive objectCount } }'),
+      ])
+      setModules(modsRes?.data?.availableModules || [])
+      setDefinitions(defsRes?.data?.moduleDefinitions || [])
+    } catch { /* ignore */ }
     setLoading(false)
   }, [metaFetch])
 
@@ -63,48 +69,87 @@ export default function SettingsModulesPage() {
 
   const handleInstall = async (moduleName: string) => {
     setActionLoading(moduleName)
-    try {
-      await metaFetch(
-        'mutation($name: String!) { installModule(name: $name) { success } }',
-        { name: moduleName }
-      )
-      await fetchModules()
-    } catch { /* ignore */ }
+    await metaFetch('mutation { installModule }', { module: moduleName })
+    await fetchModules()
     setActionLoading(null)
   }
 
   const handleDeactivate = async (moduleName: string) => {
     setActionLoading(moduleName)
-    try {
-      await metaFetch(
-        'mutation($name: String!) { deactivateModule(name: $name) { success } }',
-        { name: moduleName }
-      )
-      await fetchModules()
-    } catch { /* ignore */ }
+    await metaFetch('mutation { deactivateModule }', { module: moduleName })
+    await fetchModules()
     setActionLoading(null)
   }
 
   const handleReactivate = async (moduleName: string) => {
     setActionLoading(moduleName)
-    try {
-      await metaFetch(
-        'mutation($name: String!) { reactivateModule(name: $name) { success } }',
-        { name: moduleName }
-      )
-      await fetchModules()
-    } catch { /* ignore */ }
+    await metaFetch('mutation { reactivateModule }', { module: moduleName })
+    await fetchModules()
     setActionLoading(null)
+  }
+
+  const handleUninstall = async (moduleName: string) => {
+    if (!confirm(`Uninstall module "${moduleName}"? This will delete all objects, data, and settings for this module. This cannot be undone.`)) return
+    setActionLoading(moduleName)
+    await metaFetch('mutation { uninstallModule }', { module: moduleName })
+    await fetchModules()
+    setActionLoading(null)
+  }
+
+  const handleCreateModule = async () => {
+    if (!createDesc.trim()) return
+    setCreating(true)
+    setCreateResult(null)
+    try {
+      const token = getToken()
+      const res = await fetch(`${API_URL}/ai/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ message: `Create a module: ${createDesc}` }),
+      })
+      // Read SSE stream for result
+      const reader = res.body?.getReader()
+      const decoder = new TextDecoder()
+      let resultText = ''
+      if (reader) {
+        while (true) {
+          const { done, value } = await reader.read()
+          if (done) break
+          const chunk = decoder.decode(value, { stream: true })
+          const lines = chunk.split('\n')
+          for (const line of lines) {
+            if (line.startsWith('data: ')) {
+              try {
+                const data = JSON.parse(line.slice(6))
+                if (data.event === 'text_delta') resultText += data.data?.text || ''
+                if (data.event === 'tool_result' && data.data?.success) {
+                  setCreateResult('Module created successfully! Refreshing...')
+                  setTimeout(() => {
+                    fetchModules()
+                    setShowCreate(false)
+                    setCreateDesc('')
+                    setCreateResult(null)
+                  }, 1500)
+                }
+              } catch { /* ignore parse errors in stream */ }
+            }
+          }
+        }
+      }
+      if (!createResult) {
+        setCreateResult(resultText || 'Module creation completed. Refreshing...')
+        setTimeout(() => { fetchModules(); setShowCreate(false); setCreateDesc(''); setCreateResult(null) }, 2000)
+      }
+    } catch (e) {
+      setCreateResult(`Error: ${e}`)
+    }
+    setCreating(false)
   }
 
   const statusBadge = (status: string) => {
     const s = status.toLowerCase()
-    if (s === 'installed' || s === 'active') {
-      return { background: 'var(--success-bg)', color: 'var(--success-text)' }
-    }
-    if (s === 'deactivated' || s === 'inactive') {
-      return { background: 'var(--warning-bg)', color: 'var(--warning-text)' }
-    }
+    if (s === 'installed' || s === 'active') return { background: 'var(--success-bg)', color: 'var(--success-text)' }
+    if (s === 'deactivated' || s === 'inactive') return { background: 'var(--warning-bg)', color: 'var(--warning-text)' }
     return { background: 'var(--neutral-bg)', color: 'var(--neutral-text)' }
   }
 
@@ -115,22 +160,71 @@ export default function SettingsModulesPage() {
     return t('module_status_available')
   }
 
-  if (loading) {
-    return <div style={{ color: 'var(--text-light)', fontSize: 13 }}>{t('loading')}</div>
+  // Merge definitions with install status
+  const mergedModules = definitions.map(def => {
+    const installed = modules.find(m => m.name === def.name)
+    return { ...def, status: installed?.status || 'available' }
+  })
+  // Add any installed modules not in definitions (legacy)
+  for (const mod of modules) {
+    if (!definitions.find(d => d.name === mod.name)) {
+      mergedModules.push({
+        id: '', name: mod.name, version: '1.0.0', description: '',
+        icon: '', source: 'builtin', isActive: true, objectCount: 0,
+        status: mod.status,
+      })
+    }
   }
+
+  if (loading) return <div style={{ color: 'var(--text-light)', fontSize: 13 }}>{t('loading')}</div>
 
   return (
     <div>
-      <h2 style={{ fontSize: 20, fontWeight: 600, marginBottom: 16 }}>{t('modules_title')}</h2>
-      <p style={{ color: 'var(--text-light)', fontSize: 13, marginBottom: 20 }}>{t('modules_desc')}</p>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+        <div>
+          <h2 style={{ fontSize: 20, fontWeight: 600, margin: 0 }}>{t('modules_title')}</h2>
+          <p style={{ color: 'var(--text-light)', fontSize: 13, margin: '4px 0 0' }}>{t('modules_desc')}</p>
+        </div>
+        <button className="btn btn-primary" onClick={() => setShowCreate(true)}>+ Create Module</button>
+      </div>
+
+      {/* Create Module Dialog */}
+      {showCreate && (
+        <div className="card" style={{ padding: 16, marginBottom: 16, border: '2px solid var(--primary)' }}>
+          <h3 style={{ marginBottom: 8 }}>Create Module with AI</h3>
+          <p style={{ fontSize: 13, color: 'var(--text-light)', marginBottom: 12 }}>
+            Describe the business domain you need. AI will generate objects, fields, relations, and install the module instantly.
+          </p>
+          <textarea
+            className="field-input"
+            value={createDesc}
+            onChange={e => setCreateDesc(e.target.value)}
+            placeholder="e.g., Fleet management with vehicles (plate, make, model, VIN, mileage), drivers (license, phone, status), trips (start/end, distance, fuel), and maintenance logs (type, cost, date)"
+            rows={3}
+            style={{ width: '100%', marginBottom: 12 }}
+          />
+          {createResult && (
+            <div style={{ padding: 8, marginBottom: 12, background: 'var(--success-bg)', color: 'var(--success-text)', borderRadius: 4, fontSize: 13 }}>
+              {createResult}
+            </div>
+          )}
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button className="btn btn-primary" onClick={handleCreateModule} disabled={creating || !createDesc.trim()}>
+              {creating ? 'AI is generating module...' : 'Create Module'}
+            </button>
+            <button className="btn btn-ghost" onClick={() => { setShowCreate(false); setCreateDesc(''); setCreateResult(null) }}>Cancel</button>
+          </div>
+        </div>
+      )}
+
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 16 }}>
-        {modules.map(mod => {
-          const info = MODULE_INFO[mod.name]
-          if (!info) return null
+        {mergedModules.map(mod => {
           const s = mod.status.toLowerCase()
           const isInstalled = s === 'installed' || s === 'active'
           const isDeactivated = s === 'deactivated' || s === 'inactive'
           const isLoading = actionLoading === mod.name
+          const sb = SOURCE_BADGE[mod.source] || SOURCE_BADGE.user
+          const moduleLabel = t(`module_${mod.name}`)
 
           return (
             <div
@@ -147,60 +241,46 @@ export default function SettingsModulesPage() {
             >
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <span style={{ fontSize: 24 }}>{info.icon}</span>
                   <div>
                     <div style={{ fontWeight: 600, fontSize: 14 }}>
-                      {t(`module_${mod.name}`) || mod.name}
+                      {moduleLabel !== `module_${mod.name}` ? moduleLabel : mod.name.charAt(0).toUpperCase() + mod.name.slice(1)}
                     </div>
                     <div style={{ fontSize: 12, color: 'var(--text-light)' }}>
-                      {info.objects} {t('module_objects')}
+                      {mod.objectCount} {t('module_objects')} &middot; v{mod.version}
                     </div>
                   </div>
                 </div>
-                <span
-                  style={{
-                    ...statusBadge(mod.status),
-                    padding: '2px 8px',
-                    borderRadius: 4,
-                    fontSize: 11,
-                    fontWeight: 500,
-                  }}
-                >
-                  {statusLabel(mod.status)}
-                </span>
+                <div style={{ display: 'flex', gap: 4 }}>
+                  <span style={{ ...sb, padding: '2px 6px', borderRadius: 4, fontSize: 10, fontWeight: 500 }}>
+                    {sb.label}
+                  </span>
+                  <span style={{ ...statusBadge(mod.status), padding: '2px 6px', borderRadius: 4, fontSize: 10, fontWeight: 500 }}>
+                    {statusLabel(mod.status)}
+                  </span>
+                </div>
               </div>
               <div style={{ fontSize: 12, color: 'var(--text-light)', flex: 1 }}>
-                {info.description}
+                {mod.description || 'No description'}
               </div>
-              <div>
+              <div style={{ display: 'flex', gap: 6 }}>
                 {!isInstalled && !isDeactivated && (
-                  <button
-                    className="btn btn-primary"
-                    style={{ fontSize: 12, padding: '6px 16px' }}
-                    disabled={isLoading}
-                    onClick={() => handleInstall(mod.name)}
-                  >
+                  <button className="btn btn-primary" style={{ fontSize: 12, padding: '6px 16px' }} disabled={isLoading} onClick={() => handleInstall(mod.name)}>
                     {isLoading ? t('installing') : t('install_module')}
                   </button>
                 )}
                 {isInstalled && (
-                  <button
-                    className="btn btn-ghost"
-                    style={{ fontSize: 12, padding: '6px 16px', color: 'var(--danger)' }}
-                    disabled={isLoading}
-                    onClick={() => handleDeactivate(mod.name)}
-                  >
+                  <button className="btn btn-ghost" style={{ fontSize: 12, padding: '6px 16px', color: 'var(--danger)' }} disabled={isLoading} onClick={() => handleDeactivate(mod.name)}>
                     {t('deactivate_module')}
                   </button>
                 )}
                 {isDeactivated && (
-                  <button
-                    className="btn btn-primary"
-                    style={{ fontSize: 12, padding: '6px 16px' }}
-                    disabled={isLoading}
-                    onClick={() => handleReactivate(mod.name)}
-                  >
+                  <button className="btn btn-primary" style={{ fontSize: 12, padding: '6px 16px' }} disabled={isLoading} onClick={() => handleReactivate(mod.name)}>
                     {t('reactivate_module')}
+                  </button>
+                )}
+                {mod.source !== 'builtin' && isInstalled && (
+                  <button className="btn btn-ghost" style={{ fontSize: 12, padding: '6px 16px', color: 'var(--danger)' }} disabled={isLoading} onClick={() => handleUninstall(mod.name)}>
+                    Uninstall
                   </button>
                 )}
               </div>

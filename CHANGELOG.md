@@ -1,5 +1,38 @@
 # Changelog
 
+## [0.10.0] - 2026-04-04
+
+### Added
+- Dynamic navigation from metadata — sidebar renders from DB, not hardcoded arrays
+- Dynamic i18n — translations stored in DB with AI auto-translate for new languages
+- Language settings page — add/remove languages, set default
+- Translation manager — browse/edit/verify translations with source badges
+- AI auto-translate service — batch translates UI strings via LLM
+- 6 new AI tools: ai_add_field, ai_undo_schema_change, ai_configure_setting, ai_get_system_status, ai_bulk_update, ai_aggregate_query
+- Dynamic module definitions — modules stored in DB, not compiled into binary
+- ai_create_module tool — AI generates complete business modules from natural language
+- Enhanced Modules page with source badges (Builtin/AI), Create Module button, uninstall
+- AI onboarding wizard — describe business or pick industry template
+- 8 industry templates: Consulting, SaaS, E-commerce, Agency, Manufacturing, Healthcare, Education, NGO
+- Auto-redirect to onboarding for new workspaces with no modules
+- Schema change log with rollback capability for AI operations
+- Setting definitions and values as metadata (workspace-scoped)
+
+### Changed
+- Module installer now processes navigation, translations, and settings from manifests
+- Module relation errors are non-fatal (graceful skip instead of abort)
+- System prompt updated with 17 AI tools listed by domain
+- CRM manifest extended with navigation items and en/vi translations
+- useLocale hook fetches from metadata API with localStorage cache
+- 9 builtin modules auto-seeded to DB on startup
+
+### Fixed
+- Navigation label keys showing raw "core.nav.*" format
+- SettingsLayout double-wrapping on Language/Translation pages
+- Custom module group showing "module__custom" instead of "Custom"
+
+---
+
 ## [0.9.0] - 2026-04-04 — Real Business Data Models
 
 ### Added

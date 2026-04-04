@@ -50,6 +50,11 @@ func (m *Migrator) RunCoreMigrations(ctx context.Context) error {
 		"migrations/011_production_ready.sql",
 		"migrations/012_notification_table.sql",
 		"migrations/013_audit_table.sql",
+		"migrations/014_workspace_settings.sql",
+		"migrations/015_workflow_module_name.sql",
+		"migrations/016_ai_core_metadata.sql",
+		"migrations/017_seed_translations.sql",
+		"migrations/018_dynamic_modules.sql",
 	}
 
 	for _, file := range files {
