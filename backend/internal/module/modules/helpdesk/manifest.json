@@ -248,6 +248,11 @@
       }
     }
   ],
+  "permissions": [
+    {"key": "helpdesk.manage_tickets", "label": "Manage All Tickets", "description": "Can view, assign, and manage all support tickets", "category": "Helpdesk"},
+    {"key": "helpdesk.manage_sla", "label": "Configure SLA Rules", "description": "Can create and edit SLA definitions", "category": "Helpdesk"},
+    {"key": "helpdesk.manage_kb", "label": "Manage Knowledge Base", "description": "Can create, edit, and publish knowledge base articles", "category": "Helpdesk"}
+  ],
   "navigation": [
     {"key": "helpdesk", "label": "core.module_helpdesk", "icon": "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10z", "route": "", "parent": "", "order": 700, "role": "member"},
     {"key": "helpdesk.tickets", "label": "core.tickets", "icon": "M15 5h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-2M9 5H7a2 2 0 0 1-2 2v10a2 2 0 0 1 2 2h2M12 1v22", "route": "/objects/tickets", "parent": "helpdesk", "order": 1, "role": "member"},

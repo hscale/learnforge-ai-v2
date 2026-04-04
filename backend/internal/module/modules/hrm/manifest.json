@@ -289,6 +289,12 @@
       }
     }
   ],
+  "permissions": [
+    {"key": "hrm.view_payroll", "label": "View Payroll", "description": "Can view employee payroll information", "category": "HRM"},
+    {"key": "hrm.manage_payroll", "label": "Manage Payroll", "description": "Can create and approve payroll runs", "category": "HRM"},
+    {"key": "hrm.approve_leave", "label": "Approve Leave Requests", "description": "Can approve or reject employee leave requests", "category": "HRM"},
+    {"key": "hrm.view_attendance", "label": "View Attendance", "description": "Can view employee attendance records", "category": "HRM"}
+  ],
   "navigation": [
     {"key": "hrm", "label": "core.module_hrm", "icon": "M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 7a4 4 0 1 0 0-8 4 4 0 0 0 0 8M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75", "route": "", "order": 200},
     {"key": "hrm.employees", "label": "core.employees", "icon": "M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 7a4 4 0 1 0 0-8 4 4 0 0 0 0 8", "route": "/objects/employees", "parent": "hrm", "order": 1},

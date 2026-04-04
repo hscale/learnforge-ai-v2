@@ -593,6 +593,12 @@
       }
     }
   ],
+  "permissions": [
+    {"key": "project.manage_budget", "label": "Manage Project Budget", "description": "Can view and edit project budgets and cost tracking", "category": "Project"},
+    {"key": "project.manage_risks", "label": "Manage Risks", "description": "Can create and update project risk assessments", "category": "Project"},
+    {"key": "project.approve_changes", "label": "Approve Change Requests", "description": "Can approve or reject project change requests", "category": "Project"},
+    {"key": "project.view_timesheets", "label": "View Timesheets", "description": "Can view time entries across all project members", "category": "Project"}
+  ],
   "navigation": [
     {"key": "project", "label": "core.module_project", "icon": "M3 3h7l2 2h9v15H3V3z", "route": "", "order": 300},
     {"key": "project.projects", "label": "core.projects", "icon": "M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2M9 5h6", "route": "/objects/projects", "parent": "project", "order": 1},

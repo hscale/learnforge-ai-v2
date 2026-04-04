@@ -94,6 +94,10 @@
       "configSchema": {"properties": {"title": {"type": "string"}, "assigneeId": {"type": "string"}, "priority": {"type": "string"}, "dueDate": {"type": "string"}}}
     }
   ],
+  "permissions": [
+    {"key": "tasks.assign_tasks", "label": "Assign Tasks to Others", "description": "Can assign and reassign tasks to other team members", "category": "Tasks"},
+    {"key": "tasks.manage_lists", "label": "Manage Task Lists", "description": "Can create, edit, and delete task lists", "category": "Tasks"}
+  ],
   "navigation": [
     {"key": "tasks", "label": "core.module_tasks", "icon": "M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11", "route": "", "parent": "", "order": 50, "role": "member"},
     {"key": "tasks.tasks", "label": "core.tasks", "icon": "M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11", "route": "/objects/tasks", "parent": "tasks", "order": 1, "role": "member"},

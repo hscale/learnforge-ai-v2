@@ -262,6 +262,11 @@
       }
     }
   ],
+  "permissions": [
+    {"key": "inventory.manage_stock", "label": "Manage Stock Movements", "description": "Can create and edit stock movements", "category": "Inventory"},
+    {"key": "inventory.manage_products", "label": "Manage Products", "description": "Can create, edit, and discontinue products", "category": "Inventory"},
+    {"key": "inventory.view_reports", "label": "View Inventory Reports", "description": "Can view stock levels and inventory reports", "category": "Inventory"}
+  ],
   "navigation": [
     {"key": "inventory", "label": "core.module_inventory", "icon": "M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4M4 7l8 4M4 7v10l8 4m0-10v10", "route": "", "order": 500},
     {"key": "inventory.products", "label": "core.products", "icon": "M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z", "route": "/objects/products", "parent": "inventory", "order": 1},

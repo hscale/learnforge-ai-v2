@@ -191,6 +191,13 @@
       }
     }
   ],
+  "permissions": [
+    {"key": "crm.view_pipeline", "label": "View Pipeline", "description": "Can view the sales pipeline board", "category": "CRM"},
+    {"key": "crm.manage_pipeline", "label": "Manage Pipeline Stages", "description": "Can create, edit, and reorder pipeline stages", "category": "CRM"},
+    {"key": "crm.export_contacts", "label": "Export Contacts", "description": "Can export people and companies to CSV", "category": "CRM"},
+    {"key": "crm.bulk_email", "label": "Send Bulk Email", "description": "Can send email campaigns to contacts", "category": "CRM"},
+    {"key": "crm.manage_quotes", "label": "Manage Quotes", "description": "Can create and send quotes to customers", "category": "CRM"}
+  ],
   "navigation": [
     {"key": "crm", "label": "core.module_crm", "icon": "M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z", "route": "", "order": 100},
     {"key": "crm.people", "label": "core.people", "icon": "M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z", "route": "/objects/people", "parent": "crm", "order": 1},

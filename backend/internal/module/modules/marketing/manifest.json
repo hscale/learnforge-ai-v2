@@ -269,6 +269,11 @@
       }
     }
   ],
+  "permissions": [
+    {"key": "marketing.manage_campaigns", "label": "Manage Campaigns", "description": "Can create, edit, and launch marketing campaigns", "category": "Marketing"},
+    {"key": "marketing.send_emails", "label": "Send Marketing Emails", "description": "Can send email campaigns using templates", "category": "Marketing"},
+    {"key": "marketing.manage_audiences", "label": "Manage Audiences", "description": "Can create and edit target audience segments", "category": "Marketing"}
+  ],
   "navigation": [
     {"key": "marketing", "label": "core.module_marketing", "icon": "M22 12h-4l-3 9L9 3l-3 9H2", "route": "", "parent": "", "order": 900, "role": "member"},
     {"key": "marketing.campaigns", "label": "core.campaigns", "icon": "M22 12h-4l-3 9L9 3l-3 9H2", "route": "/objects/campaigns", "parent": "marketing", "order": 1, "role": "member"},
