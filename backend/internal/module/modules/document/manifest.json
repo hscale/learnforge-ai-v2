@@ -196,5 +196,34 @@
         }
       }
     }
-  ]
+  ],
+  "navigation": [
+    {"key": "document", "label": "core.module_document", "icon": "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6z", "route": "", "parent": "", "order": 600, "role": "member"},
+    {"key": "document.documents", "label": "core.documents", "icon": "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zM14 2v6h6M16 13H8M16 17H8M10 9H8", "route": "/objects/documents", "parent": "document", "order": 1, "role": "member"},
+    {"key": "document.folders", "label": "core.folders", "icon": "M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2v11z", "route": "/objects/folders", "parent": "document", "order": 2, "role": "member"},
+    {"key": "document.documentApprovals", "label": "core.documentApprovals", "icon": "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z", "route": "/objects/documentApprovals", "parent": "document", "order": 3, "role": "member"},
+    {"key": "document.documentTemplates", "label": "core.documentTemplates", "icon": "M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z", "route": "/objects/documentTemplates", "parent": "document", "order": 4, "role": "member"}
+  ],
+  "translations": {
+    "en": {
+      "object.document": "Document",
+      "object.documents": "Documents",
+      "object.folder": "Folder",
+      "object.folders": "Folders",
+      "object.documentApproval": "Document Approval",
+      "object.documentApprovals": "Document Approvals",
+      "object.documentTemplate": "Document Template",
+      "object.documentTemplates": "Document Templates"
+    },
+    "vi": {
+      "object.document": "Tài liệu",
+      "object.documents": "Tài liệu",
+      "object.folder": "Thư mục",
+      "object.folders": "Thư mục",
+      "object.documentApproval": "Phê duyệt tài liệu",
+      "object.documentApprovals": "Phê duyệt tài liệu",
+      "object.documentTemplate": "Mẫu tài liệu",
+      "object.documentTemplates": "Mẫu tài liệu"
+    }
+  }
 }

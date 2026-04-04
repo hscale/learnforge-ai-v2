@@ -268,5 +268,44 @@
         }
       }
     }
-  ]
+  ],
+  "navigation": [
+    {"key": "marketing", "label": "core.module_marketing", "icon": "M22 12h-4l-3 9L9 3l-3 9H2", "route": "", "parent": "", "order": 900, "role": "member"},
+    {"key": "marketing.campaigns", "label": "core.campaigns", "icon": "M22 12h-4l-3 9L9 3l-3 9H2", "route": "/objects/campaigns", "parent": "marketing", "order": 1, "role": "member"},
+    {"key": "marketing.leads", "label": "core.leads", "icon": "M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 7a4 4 0 1 0 0-8 4 4 0 0 0 0 8M12 14l9 5-9 5-9-5 9-5z", "route": "/objects/leads", "parent": "marketing", "order": 2, "role": "member"},
+    {"key": "marketing.emailTemplates", "label": "core.emailTemplates", "icon": "M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2zM22 6l-10 7L2 6", "route": "/objects/emailTemplates", "parent": "marketing", "order": 3, "role": "member"},
+    {"key": "marketing.audiences", "label": "core.audiences", "icon": "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 2v20M2 12h20", "route": "/objects/audiences", "parent": "marketing", "order": 4, "role": "member"},
+    {"key": "marketing.conversions", "label": "core.conversions", "icon": "M3 3h7l2 2h9v15H3V3zM7 16l4-4 4 4 6-6", "route": "/objects/conversions", "parent": "marketing", "order": 5, "role": "member"},
+    {"key": "marketing.leadActivities", "label": "core.leadActivities", "icon": "M22 12h-4l-3 9L9 3l-3 9H2", "route": "/objects/leadActivities", "parent": "marketing", "order": 6, "role": "member"}
+  ],
+  "translations": {
+    "en": {
+      "object.campaign": "Campaign",
+      "object.campaigns": "Campaigns",
+      "object.lead": "Lead",
+      "object.leads": "Leads",
+      "object.emailTemplate": "Email Template",
+      "object.emailTemplates": "Email Templates",
+      "object.audience": "Audience",
+      "object.audiences": "Audiences",
+      "object.conversion": "Conversion",
+      "object.conversions": "Conversions",
+      "object.leadActivity": "Lead Activity",
+      "object.leadActivities": "Lead Activities"
+    },
+    "vi": {
+      "object.campaign": "Chiến dịch",
+      "object.campaigns": "Chiến dịch",
+      "object.lead": "Khách tiềm năng",
+      "object.leads": "Khách tiềm năng",
+      "object.emailTemplate": "Mẫu email",
+      "object.emailTemplates": "Mẫu email",
+      "object.audience": "Đối tượng",
+      "object.audiences": "Đối tượng",
+      "object.conversion": "Chuyển đổi",
+      "object.conversions": "Chuyển đổi",
+      "object.leadActivity": "Hoạt động khách hàng",
+      "object.leadActivities": "Hoạt động khách hàng"
+    }
+  }
 }

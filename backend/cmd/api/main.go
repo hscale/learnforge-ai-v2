@@ -74,7 +74,8 @@ func main() {
 	// Module registry and definition store
 	registry := module.NewRegistry(pool, entityEngine.TableManager())
 	defStore := module.NewDefinitionStore(pool)
-	defStore.SeedBuiltins(ctx) // Ensure builtin modules are in DB
+	defStore.SeedBuiltins(ctx)                  // Ensure builtin modules are in DB with latest manifests
+	defStore.SyncModuleExtras(ctx, registry)     // Register nav items + translations for installed modules
 
 	// Process engine
 	processEngine := process.NewEngine(pool, eventBus)
@@ -119,6 +120,7 @@ func main() {
 
 	// AI Chatbot service
 	var aiHandler *aipkg.Handler
+	var moduleCreator *aipkg.CreateModuleExecutor
 	if cfg.AI.APIKey != "" {
 		sessionStore := aipkg.NewSessionStore(30 * time.Minute)
 		toolRegistry := aipkg.NewToolRegistry()
@@ -141,7 +143,8 @@ func main() {
 		toolRegistry.Register("ai_get_system_status", aipkg.NewGetSystemStatusExecutor(pool), aipkg.GetSystemStatusDefinition())
 		toolRegistry.Register("ai_bulk_update", aipkg.NewBulkUpdateExecutor(pool), aipkg.BulkUpdateDefinition())
 		toolRegistry.Register("ai_aggregate_query", aipkg.NewAggregateQueryExecutor(pool), aipkg.AggregateQueryDefinition())
-		toolRegistry.Register("ai_create_module", aipkg.NewCreateModuleExecutor(cfg.AI, defStore, registry), aipkg.CreateModuleDefinition())
+		moduleCreator = aipkg.NewCreateModuleExecutor(cfg.AI, defStore, registry)
+		toolRegistry.Register("ai_create_module", moduleCreator, aipkg.CreateModuleDefinition())
 
 		aiSvc := aipkg.NewAIService(cfg.AI, sessionStore, toolRegistry)
 		aiSvc.SetMetadataLoader(func(ctx context.Context, wsID uuid.UUID) (aipkg.MetadataSnapshot, error) {
@@ -166,6 +169,9 @@ func main() {
 	metadataHandler.SetI18nService(i18nSvc)
 	metadataHandler.SetSettingService(settingSvc)
 	metadataHandler.SetAutoTranslateService(autoTranslateSvc)
+	if moduleCreator != nil {
+		metadataHandler.SetModuleCreator(moduleCreator)
+	}
 	workflowHandler := gql.NewWorkflowHandler(workflowSvc)
 	metadataHandler.SetWorkflowHandler(workflowHandler)
 	sseHandler := realtime.NewHandler(pool)

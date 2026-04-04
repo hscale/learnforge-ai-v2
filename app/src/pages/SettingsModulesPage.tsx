@@ -34,6 +34,8 @@ export default function SettingsModulesPage() {
   const [createDesc, setCreateDesc] = useState('')
   const [creating, setCreating] = useState(false)
   const [createResult, setCreateResult] = useState<string | null>(null)
+  const [preview, setPreview] = useState<any>(null)
+  const [installing, setInstalling] = useState(false)
 
   const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:9090'
 
@@ -96,54 +98,47 @@ export default function SettingsModulesPage() {
     setActionLoading(null)
   }
 
-  const handleCreateModule = async () => {
+  const handleGeneratePreview = async () => {
     if (!createDesc.trim()) return
     setCreating(true)
     setCreateResult(null)
+    setPreview(null)
     try {
-      const token = getToken()
-      const res = await fetch(`${API_URL}/ai/chat`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ message: `Create a module: ${createDesc}` }),
-      })
-      // Read SSE stream for result
-      const reader = res.body?.getReader()
-      const decoder = new TextDecoder()
-      let resultText = ''
-      if (reader) {
-        while (true) {
-          const { done, value } = await reader.read()
-          if (done) break
-          const chunk = decoder.decode(value, { stream: true })
-          const lines = chunk.split('\n')
-          for (const line of lines) {
-            if (line.startsWith('data: ')) {
-              try {
-                const data = JSON.parse(line.slice(6))
-                if (data.event === 'text_delta') resultText += data.data?.text || ''
-                if (data.event === 'tool_result' && data.data?.success) {
-                  setCreateResult('Module created successfully! Refreshing...')
-                  setTimeout(() => {
-                    fetchModules()
-                    setShowCreate(false)
-                    setCreateDesc('')
-                    setCreateResult(null)
-                  }, 1500)
-                }
-              } catch { /* ignore parse errors in stream */ }
-            }
-          }
-        }
-      }
-      if (!createResult) {
-        setCreateResult(resultText || 'Module creation completed. Refreshing...')
-        setTimeout(() => { fetchModules(); setShowCreate(false); setCreateDesc(''); setCreateResult(null) }, 2000)
+      const res = await metaFetch('mutation { generateModulePreview }', { description: createDesc })
+      const data = res?.data?.generateModulePreview
+      if (data) {
+        setPreview(data)
+      } else {
+        setCreateResult(res?.errors?.[0]?.message || 'Failed to generate preview')
       }
     } catch (e) {
       setCreateResult(`Error: ${e}`)
     }
     setCreating(false)
+  }
+
+  const handleInstallFromPreview = async () => {
+    if (!preview?.manifest) return
+    setInstalling(true)
+    setCreateResult(null)
+    try {
+      const res = await metaFetch('mutation { installModuleFromManifest }', { manifest: preview.manifest })
+      if (res?.data?.installModuleFromManifest?.success) {
+        setCreateResult('Module installed successfully!')
+        setTimeout(() => {
+          fetchModules()
+          setShowCreate(false)
+          setCreateDesc('')
+          setCreateResult(null)
+          setPreview(null)
+        }, 1500)
+      } else {
+        setCreateResult(res?.errors?.[0]?.message || 'Install failed')
+      }
+    } catch (e) {
+      setCreateResult(`Error: ${e}`)
+    }
+    setInstalling(false)
   }
 
   const statusBadge = (status: string) => {
@@ -192,28 +187,76 @@ export default function SettingsModulesPage() {
       {showCreate && (
         <div className="card" style={{ padding: 16, marginBottom: 16, border: '2px solid var(--primary)' }}>
           <h3 style={{ marginBottom: 8 }}>Create Module with AI</h3>
-          <p style={{ fontSize: 13, color: 'var(--text-light)', marginBottom: 12 }}>
-            Describe the business domain you need. AI will generate objects, fields, relations, and install the module instantly.
-          </p>
-          <textarea
-            className="field-input"
-            value={createDesc}
-            onChange={e => setCreateDesc(e.target.value)}
-            placeholder="e.g., Fleet management with vehicles (plate, make, model, VIN, mileage), drivers (license, phone, status), trips (start/end, distance, fuel), and maintenance logs (type, cost, date)"
-            rows={3}
-            style={{ width: '100%', marginBottom: 12 }}
-          />
-          {createResult && (
-            <div style={{ padding: 8, marginBottom: 12, background: 'var(--success-bg)', color: 'var(--success-text)', borderRadius: 4, fontSize: 13 }}>
-              {createResult}
-            </div>
+          {!preview ? (
+            <>
+              <p style={{ fontSize: 13, color: 'var(--text-light)', marginBottom: 12 }}>
+                Describe the business domain you need. AI will generate a module structure for you to review before installing.
+              </p>
+              <textarea
+                className="field-input"
+                value={createDesc}
+                onChange={e => setCreateDesc(e.target.value)}
+                placeholder="e.g., Fleet management with vehicles (plate, make, model, VIN, mileage), drivers (license, phone, status), trips (start/end, distance, fuel), and maintenance logs (type, cost, date)"
+                rows={3}
+                style={{ width: '100%', marginBottom: 12 }}
+              />
+              {createResult && (
+                <div style={{ padding: 8, marginBottom: 12, background: 'var(--error-bg)', color: 'var(--error-text)', borderRadius: 4, fontSize: 13 }}>
+                  {createResult}
+                </div>
+              )}
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button className="btn btn-primary" onClick={handleGeneratePreview} disabled={creating || !createDesc.trim()}>
+                  {creating ? 'AI is generating...' : 'Generate Preview'}
+                </button>
+                <button className="btn btn-ghost" onClick={() => { setShowCreate(false); setCreateDesc(''); setCreateResult(null); setPreview(null) }}>Cancel</button>
+              </div>
+            </>
+          ) : (
+            <>
+              <div style={{ marginBottom: 12 }}>
+                <div style={{ fontSize: 15, fontWeight: 600, marginBottom: 4 }}>{preview.name}</div>
+                <div style={{ fontSize: 13, color: 'var(--text-light)', marginBottom: 8 }}>{preview.description}</div>
+                <div style={{ fontSize: 12, color: 'var(--text-light)' }}>{preview.objectCount} objects &middot; {preview.relations?.length || 0} relations</div>
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 12, maxHeight: 320, overflowY: 'auto' }}>
+                {(preview.objects || []).map((obj: any) => (
+                  <div key={obj.nameSingular} style={{ background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 6, padding: 10 }}>
+                    <div style={{ fontWeight: 600, fontSize: 13, marginBottom: 4 }}>
+                      {obj.labelPlural} <span style={{ fontWeight: 400, color: 'var(--text-light)', fontSize: 11 }}>({obj.fieldCount} fields)</span>
+                    </div>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+                      {(obj.fields || []).map((f: any) => (
+                        <span key={f.name} style={{ fontSize: 11, padding: '2px 6px', borderRadius: 3, background: 'var(--neutral-bg)', color: 'var(--neutral-text)' }}>
+                          {f.label} <span style={{ opacity: 0.6 }}>({f.type})</span>
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+                {(preview.relations || []).length > 0 && (
+                  <div style={{ fontSize: 12, color: 'var(--text-light)', padding: '4px 0' }}>
+                    <strong>Relations:</strong>{' '}
+                    {preview.relations.map((r: any, i: number) => (
+                      <span key={i}>{r.sourceObject}.{r.sourceField} → {r.targetObject}{i < preview.relations.length - 1 ? ', ' : ''}</span>
+                    ))}
+                  </div>
+                )}
+              </div>
+              {createResult && (
+                <div style={{ padding: 8, marginBottom: 12, background: createResult.startsWith('Error') ? 'var(--error-bg)' : 'var(--success-bg)', color: createResult.startsWith('Error') ? 'var(--error-text)' : 'var(--success-text)', borderRadius: 4, fontSize: 13 }}>
+                  {createResult}
+                </div>
+              )}
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button className="btn btn-primary" onClick={handleInstallFromPreview} disabled={installing}>
+                  {installing ? 'Installing...' : 'Install Module'}
+                </button>
+                <button className="btn btn-ghost" onClick={() => setPreview(null)}>Back</button>
+                <button className="btn btn-ghost" onClick={() => { setShowCreate(false); setCreateDesc(''); setCreateResult(null); setPreview(null) }}>Cancel</button>
+              </div>
+            </>
           )}
-          <div style={{ display: 'flex', gap: 8 }}>
-            <button className="btn btn-primary" onClick={handleCreateModule} disabled={creating || !createDesc.trim()}>
-              {creating ? 'AI is generating module...' : 'Create Module'}
-            </button>
-            <button className="btn btn-ghost" onClick={() => { setShowCreate(false); setCreateDesc(''); setCreateResult(null) }}>Cancel</button>
-          </div>
         </div>
       )}
 

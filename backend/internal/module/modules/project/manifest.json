@@ -592,5 +592,64 @@
         }
       }
     }
-  ]
+  ],
+  "navigation": [
+    {"key": "project", "label": "core.module_project", "icon": "M3 3h7l2 2h9v15H3V3z", "route": "", "order": 300},
+    {"key": "project.projects", "label": "core.projects", "icon": "M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2M9 5h6", "route": "/objects/projects", "parent": "project", "order": 1},
+    {"key": "project.phases", "label": "core.phases", "icon": "M3 3h7l2 2h9v15H3V3z", "route": "/objects/phases", "parent": "project", "order": 2},
+    {"key": "project.milestones", "label": "core.milestones", "icon": "M3 3v18h18M7 16l4-4 4 4 6-6", "route": "/objects/milestones", "parent": "project", "order": 3},
+    {"key": "project.workPackages", "label": "core.workPackages", "icon": "M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11", "route": "/objects/workPackages", "parent": "project", "order": 4},
+    {"key": "project.timeEntries", "label": "core.timeEntries", "icon": "M12 8v4l3 3m6-3a9 9 0 1 1-18 0 9 9 0 0 1 18 0z", "route": "/objects/timeEntries", "parent": "project", "order": 5},
+    {"key": "project.risks", "label": "core.risks", "icon": "M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z", "route": "/objects/risks", "parent": "project", "order": 6},
+    {"key": "project.stakeholders", "label": "core.stakeholders", "icon": "M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 7a4 4 0 1 0 0-8 4 4 0 0 0 0 8M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75", "route": "/objects/stakeholders", "parent": "project", "order": 7},
+    {"key": "project.changeRequests", "label": "core.changeRequests", "icon": "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zM14 2v6h6M16 13H8M16 17H8M10 9H8", "route": "/objects/changeRequests", "parent": "project", "order": 8},
+    {"key": "project.resourceAllocations", "label": "core.resourceAllocations", "icon": "M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 7a4 4 0 1 0 0-8 4 4 0 0 0 0 8M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75", "route": "/objects/resourceAllocations", "parent": "project", "order": 9},
+    {"key": "project.issues", "label": "core.issues", "icon": "M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z", "route": "/objects/issues", "parent": "project", "order": 10}
+  ],
+  "translations": {
+    "en": {
+      "object.project": "Project",
+      "object.projects": "Projects",
+      "object.phase": "Phase",
+      "object.phases": "Phases",
+      "object.milestone": "Milestone",
+      "object.milestones": "Milestones",
+      "object.workPackage": "Work Package",
+      "object.workPackages": "Work Packages",
+      "object.timeEntry": "Time Entry",
+      "object.timeEntries": "Time Entries",
+      "object.risk": "Risk",
+      "object.risks": "Risks",
+      "object.stakeholder": "Stakeholder",
+      "object.stakeholders": "Stakeholders",
+      "object.changeRequest": "Change Request",
+      "object.changeRequests": "Change Requests",
+      "object.resourceAllocation": "Resource Allocation",
+      "object.resourceAllocations": "Resource Allocations",
+      "object.issue": "Issue",
+      "object.issues": "Issues"
+    },
+    "vi": {
+      "object.project": "Dự án",
+      "object.projects": "Dự án",
+      "object.phase": "Giai đoạn",
+      "object.phases": "Giai đoạn",
+      "object.milestone": "Cột mốc",
+      "object.milestones": "Cột mốc",
+      "object.workPackage": "Gói công việc",
+      "object.workPackages": "Gói công việc",
+      "object.timeEntry": "Chấm công",
+      "object.timeEntries": "Chấm công",
+      "object.risk": "Rủi ro",
+      "object.risks": "Rủi ro",
+      "object.stakeholder": "Bên liên quan",
+      "object.stakeholders": "Bên liên quan",
+      "object.changeRequest": "Yêu cầu thay đổi",
+      "object.changeRequests": "Yêu cầu thay đổi",
+      "object.resourceAllocation": "Phân bổ nguồn lực",
+      "object.resourceAllocations": "Phân bổ nguồn lực",
+      "object.issue": "Vấn đề",
+      "object.issues": "Vấn đề"
+    }
+  }
 }
