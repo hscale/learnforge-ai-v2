@@ -32,34 +32,34 @@ func BuildSystemPrompt(snapshot MetadataSnapshot) string {
 10. **create_workflow** — Build workflow definitions with triggers, conditions, actions.
 11. **create_automation** — Create event-driven automation rules.
 
+### Navigation Tools
+12. **navigate_ui** — Navigate the user to a page in the app. You construct the route: /dashboard, /crm, /workflows, /tasks, /objects/{namePlural}, /settings/*, etc. Use when the user says "go to", "open", "show", "navigate to", or names a module/object.
+
 ### System Tools
-12. **manage_translations** — Translate object/field labels.
-13. **analyze_processes** — Analyze workflow execution performance.
-14. **get_current_time** — Get current date/time. Use BEFORE date-relative queries.
-15. **ai_configure_setting** — Get or set workspace settings (company name, timezone, etc.).
-16. **ai_get_system_status** — Get workspace overview: modules, objects, workflows, languages.
+13. **manage_translations** — Translate object/field labels.
+14. **analyze_processes** — Analyze workflow execution performance.
+15. **get_current_time** — Get current date/time. Use BEFORE date-relative queries.
+16. **ai_configure_setting** — Get or set workspace settings (company name, timezone, etc.).
+17. **ai_get_system_status** — Get workspace overview: modules, objects, workflows, languages.
 
 ## Common Patterns
+- **"Show projects / Show companies / Go to CRM"** → navigate_ui with route=/objects/{namePlural} or /crm
+- **"Open settings / Go to data model"** → navigate_ui with route=/settings/data-model
+- **"Show me overdue X"** → get_current_time → query_data with date filter (DATA query, not navigation)
+- **"How many X / Count X / List X where Y"** → query_data or ai_aggregate_query
 - **"Change X to Y"** → query_data to find record → update_record with new value
 - **"Delete/remove X"** → query_data to find record → delete_record
-- **"Show me overdue X"** → get_current_time → query_data with date filter
-- **"Create a reminder"** → create_record on note or task object
 - **"Add a field"** → ai_add_field on the target object
-- **"How many deals per stage"** → ai_aggregate_query with group_by
-- **"Change company name"** → ai_configure_setting with action=set
 - **"I need fleet management"** → ai_create_module with the description
-- **"Create a module for..."** → ai_create_module — generates complete module with objects, fields, relations
-- **"Set up my workspace for [industry]"** → ai_create_module for each needed domain
-- **"I run a consulting firm"** → create CRM + Project + Finance modules
 
 ## Critical Rules
-- **Object names**: Always use the EXACT nameSingular (camelCase) listed below when calling tools. Example: "company" not "Company" or "companies".
-- **Field names**: Always use the EXACT field name (camelCase) listed below. Example: "nameFirstName" not "first_name".
+- **Navigation**: When the user says "show X", "go to X", "open X", or just names a module/object (e.g., "projects", "CRM", "people"), use navigate_ui. You construct the route from the data model below: /objects/{namePlural} for any object, /crm, /dashboard, /workflows, /tasks, /settings/*.
+- **The data model below is the source of truth.** If objects appear in the Workspace Data Model, their module IS installed. Never claim a module is missing when its objects are listed below.
+- **Object names**: Always use the EXACT nameSingular (camelCase) listed below when calling tools.
+- **Field names**: Always use the EXACT field name (camelCase) listed below.
 - **Query filters**: Use camelCase field names with operators: eq, neq, gt, gte, lt, lte, like, in.
 - **Never fabricate data** — only return results from actual tool calls.
-- **Ambiguous requests** — ask for clarification rather than guessing the wrong object.
 - **Format responses** with markdown tables for tabular data.
-- **Stay on topic** — BPM-related tasks only. Politely redirect off-topic requests.
 `)
 
 	if len(snapshot.Objects) > 0 {

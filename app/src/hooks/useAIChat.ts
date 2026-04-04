@@ -19,6 +19,10 @@ export interface ConversationSummary {
   updatedAt: string
 }
 
+interface UseAIChatOptions {
+  onNavigate?: (route: string) => void
+}
+
 interface UseAIChatReturn {
   messages: ChatMessage[]
   isLoading: boolean
@@ -70,7 +74,8 @@ function getAuthHeaders(): Record<string, string> {
   } catch { return {} }
 }
 
-export function useAIChat(): UseAIChatReturn {
+export function useAIChat(options?: UseAIChatOptions): UseAIChatReturn {
+  const onNavigateRef = useRef(options?.onNavigate)
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [isLoading, setIsLoading] = useState(false)
   const [hasUnread, setHasUnread] = useState(false)
@@ -81,6 +86,11 @@ export function useAIChat(): UseAIChatReturn {
   const abortRef = useRef<AbortController | null>(null)
   const initRef = useRef(false)
   const msgIdCounter = useRef(0)
+
+  // Keep onNavigate ref in sync
+  useEffect(() => {
+    onNavigateRef.current = options?.onNavigate
+  }, [options?.onNavigate])
 
   const nextId = () => `msg-${++msgIdCounter.current}-${Date.now()}`
 
@@ -212,6 +222,12 @@ export function useAIChat(): UseAIChatReturn {
               toolSuccess: data.success ?? false,
               timestamp: Date.now(),
             }])
+
+            // Handle navigate_ui: trigger frontend navigation
+            if (data.tool === 'navigate_ui' && data.success && data.result?.route) {
+              onNavigateRef.current?.(data.result.route)
+            }
+
             // Reset assistant for next text block
             assistantId = nextId()
             assistantText = ''
