@@ -1,5 +1,24 @@
 # Changelog
 
+## [2026-04-04] Notes Module + i18n + Installer Fix
+
+### Added
+- Notes as standalone universal module (11th builtin) — note (7 fields), noteComment, cross-module linking via linkedRecordId/linkedObjectName
+- 87 new en+vi translation keys for workflow editors, onboarding, modules pages
+- crm.quotes navigation item in CRM module
+
+### Changed
+- Module installer uses UPSERT for object/field metadata — handles module migration gracefully
+- AddColumn after CreateTable for existing tables with new fields
+- Relation metadata insert is non-fatal (warning on duplicate)
+- All 8 industry templates now include notes module
+
+### Removed
+- Note object from CRM module (migrated to standalone notes module)
+- crm.notes navigation item and translations from CRM
+
+---
+
 ## [0.12.0] - 2026-04-04 — AI Chat Persistence
 
 ### Added
