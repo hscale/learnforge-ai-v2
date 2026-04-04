@@ -58,33 +58,42 @@ func (r *Registry) Install(ctx context.Context, workspaceID uuid.UUID, schema st
 		objID := uuid.New()
 		objectIDs[obj.NameSingular] = objID
 
-		// Insert object_metadata
-		_, err := r.pool.Exec(ctx, `
+		// Upsert object_metadata (object may already exist from a previous module, e.g. note was in CRM)
+		err := r.pool.QueryRow(ctx, `
 			INSERT INTO metadata.object_metadata
 				(id, workspace_id, name_singular, name_plural, label_singular, label_plural,
 				 description, icon, is_custom, is_active, is_system, is_searchable,
 				 module_name, created_at, updated_at)
 			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, false, true, true, $9, $10, now(), now())
+			ON CONFLICT (workspace_id, name_singular) DO UPDATE SET
+				label_singular = EXCLUDED.label_singular, label_plural = EXCLUDED.label_plural,
+				description = EXCLUDED.description, icon = EXCLUDED.icon,
+				is_searchable = EXCLUDED.is_searchable, module_name = EXCLUDED.module_name,
+				updated_at = now()
+			RETURNING id
 		`, objID, workspaceID, obj.NameSingular, obj.NamePlural,
 			obj.LabelSingular, obj.LabelPlural, obj.Description, obj.Icon,
-			obj.IsSearchable, manifest.Name)
+			obj.IsSearchable, manifest.Name).Scan(&objID)
 		if err != nil {
 			return fmt.Errorf("insert object metadata %s: %w", obj.NameSingular, err)
 		}
+		objectIDs[obj.NameSingular] = objID
 
-		// Insert system "id" field (needed as relation target)
+		// Upsert system "id" field (needed as relation target)
 		idFieldID := uuid.New()
-		fieldIDs[obj.NameSingular+":id"] = idFieldID
-		_, err = r.pool.Exec(ctx, `
+		err = r.pool.QueryRow(ctx, `
 			INSERT INTO metadata.field_metadata
 				(id, workspace_id, object_metadata_id, name, label, type,
 				 is_custom, is_active, is_system, is_nullable, is_unique,
 				 module_name, created_at, updated_at)
 			VALUES ($1, $2, $3, 'id', 'ID', 'UUID', false, true, true, false, true, $4, now(), now())
-		`, idFieldID, workspaceID, objID, manifest.Name)
+			ON CONFLICT (object_metadata_id, name) DO UPDATE SET module_name = EXCLUDED.module_name, updated_at = now()
+			RETURNING id
+		`, idFieldID, workspaceID, objID, manifest.Name).Scan(&idFieldID)
 		if err != nil {
 			return fmt.Errorf("insert id field for %s: %w", obj.NameSingular, err)
 		}
+		fieldIDs[obj.NameSingular+":id"] = idFieldID
 
 		// Insert field_metadata for each field
 		var tableDefs []entity.FieldDef
@@ -93,18 +102,26 @@ func (r *Registry) Install(ctx context.Context, workspaceID uuid.UUID, schema st
 			fieldKey := obj.NameSingular + ":" + f.Name
 			fieldIDs[fieldKey] = fID
 
-			_, err := r.pool.Exec(ctx, `
+			err := r.pool.QueryRow(ctx, `
 				INSERT INTO metadata.field_metadata
 					(id, workspace_id, object_metadata_id, name, label, type,
 					 description, icon, is_custom, is_active, is_system, is_nullable, is_unique,
 					 options, settings, module_name, created_at, updated_at)
 				VALUES ($1, $2, $3, $4, $5, $6, $7, $8, false, true, $9, $10, $11, $12, $13, $14, now(), now())
+				ON CONFLICT (object_metadata_id, name) DO UPDATE SET
+					label = EXCLUDED.label, type = EXCLUDED.type,
+					description = EXCLUDED.description, icon = EXCLUDED.icon,
+					is_nullable = EXCLUDED.is_nullable, is_unique = EXCLUDED.is_unique,
+					options = EXCLUDED.options, settings = EXCLUDED.settings,
+					module_name = EXCLUDED.module_name, updated_at = now()
+				RETURNING id
 			`, fID, workspaceID, objID, f.Name, f.Label, f.Type,
 				nilStr(f.Description), nilStr(f.Icon), f.IsSystem, f.IsNullable, f.IsUnique,
-				jsonbOrNil(f.Options), jsonbOrNil(f.Settings), manifest.Name)
+				jsonbOrNil(f.Options), jsonbOrNil(f.Settings), manifest.Name).Scan(&fID)
 			if err != nil {
 				return fmt.Errorf("insert field metadata %s.%s: %w", obj.NameSingular, f.Name, err)
 			}
+			fieldIDs[fieldKey] = fID
 
 			tableDefs = append(tableDefs, entity.FieldDef{
 				Name:     f.Name,
@@ -115,9 +132,15 @@ func (r *Registry) Install(ctx context.Context, workspaceID uuid.UUID, schema st
 			})
 		}
 
-		// Create the real DB table (snake_case table name)
-		if err := r.tableManager.CreateTable(ctx, schema, CamelToSnake(obj.NameSingular), tableDefs); err != nil {
+		// Create or update the real DB table (snake_case table name)
+		// CreateTable uses IF NOT EXISTS — for existing tables, add missing columns
+		tableName := CamelToSnake(obj.NameSingular)
+		if err := r.tableManager.CreateTable(ctx, schema, tableName, tableDefs); err != nil {
 			return fmt.Errorf("create table %s: %w", obj.NameSingular, err)
+		}
+		// Add any missing columns (e.g., object migrated from another module with fewer fields)
+		for _, fd := range tableDefs {
+			_ = r.tableManager.AddColumn(ctx, schema, tableName, fd) // ignore "already exists" errors
 		}
 
 		log.Printf("  Created entity: %s (%d fields)", obj.NameSingular, len(obj.Fields))
@@ -184,7 +207,8 @@ func (r *Registry) Install(ctx context.Context, workspaceID uuid.UUID, schema st
 			VALUES ($1, $2, $3, $4, $5, $6, $7, now(), now())
 		`, uuid.New(), workspaceID, rel.Type, sourceObjID, sourceFieldID, targetObjID, targetFieldID)
 		if err != nil {
-			return fmt.Errorf("insert relation %s.%s → %s: %w",
+			// Non-fatal: relation may already exist from a previous module
+			log.Printf("  Warning: relation %s.%s → %s: %v (continuing)",
 				rel.SourceObject, rel.SourceField, rel.TargetObject, err)
 		}
 

@@ -6,7 +6,7 @@ import (
 	"fmt"
 )
 
-//go:embed modules/crm/manifest.json modules/hrm/manifest.json modules/project/manifest.json modules/finance/manifest.json modules/inventory/manifest.json modules/document/manifest.json modules/helpdesk/manifest.json modules/procurement/manifest.json modules/marketing/manifest.json modules/tasks/manifest.json
+//go:embed modules/crm/manifest.json modules/hrm/manifest.json modules/project/manifest.json modules/finance/manifest.json modules/inventory/manifest.json modules/document/manifest.json modules/helpdesk/manifest.json modules/procurement/manifest.json modules/marketing/manifest.json modules/tasks/manifest.json modules/notes/manifest.json
 var modulesFS embed.FS
 
 // LoadBuiltinModule loads a built-in module manifest by name.

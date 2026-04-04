@@ -1,0 +1,85 @@
+{
+  "name": "notes",
+  "version": "1.0.0",
+  "description": "Universal notes module — attach text notes to any record across all modules",
+  "icon": "IconNotes",
+  "objects": [
+    {
+      "nameSingular": "note",
+      "namePlural": "notes",
+      "labelSingular": "Note",
+      "labelPlural": "Notes",
+      "description": "A text note that can be linked to any record in the system",
+      "icon": "IconNotes",
+      "isSearchable": true,
+      "fields": [
+        {"name": "title", "label": "Title", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "body", "label": "Body", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "linkedRecordId", "label": "Linked Record", "type": "UUID", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "linkedObjectName", "label": "Linked Object", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "authorId", "label": "Author", "type": "UUID", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "isPinned", "label": "Pinned", "type": "BOOLEAN", "isNullable": false, "isUnique": false, "isSystem": false},
+        {"name": "color", "label": "Color", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["DEFAULT", "YELLOW", "GREEN", "BLUE", "PINK", "PURPLE"]}}
+      ]
+    },
+    {
+      "nameSingular": "noteComment",
+      "namePlural": "noteComments",
+      "labelSingular": "Note Comment",
+      "labelPlural": "Note Comments",
+      "description": "A comment or reply on a note",
+      "icon": "IconMessage",
+      "isSearchable": false,
+      "fields": [
+        {"name": "body", "label": "Comment", "type": "TEXT", "isNullable": false, "isUnique": false, "isSystem": false},
+        {"name": "noteId", "label": "Note", "type": "RELATION", "isNullable": false, "isUnique": false, "isSystem": false},
+        {"name": "authorId", "label": "Author", "type": "UUID", "isNullable": true, "isUnique": false, "isSystem": false}
+      ]
+    }
+  ],
+  "relations": [
+    {"type": "MANY_TO_ONE", "sourceObject": "noteComment", "sourceField": "noteId", "targetObject": "note"}
+  ],
+  "triggers": [
+    {
+      "type": "notes.noteCreated",
+      "label": "Note Created",
+      "description": "Fires when a new note is created",
+      "icon": "M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z",
+      "category": "trigger",
+      "color": "green",
+      "colorHex": "#22c55e",
+      "configSchema": {"properties": {"linkedObjectName": {"type": "string"}}}
+    }
+  ],
+  "actions": [
+    {
+      "type": "notes.createNote",
+      "label": "Create Note",
+      "description": "Creates a new note, optionally linked to a record",
+      "icon": "M12 5v14M5 12h14",
+      "category": "action",
+      "color": "blue",
+      "colorHex": "#3b82f6",
+      "configSchema": {"properties": {"title": {"type": "string"}, "body": {"type": "string"}, "linkedRecordId": {"type": "string"}, "linkedObjectName": {"type": "string"}}}
+    }
+  ],
+  "navigation": [
+    {"key": "notes", "label": "core.module_notes", "icon": "M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z", "route": "", "parent": "", "order": 55, "role": "member"},
+    {"key": "notes.notes", "label": "core.notes", "icon": "M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z", "route": "/objects/notes", "parent": "notes", "order": 1, "role": "member"}
+  ],
+  "translations": {
+    "en": {
+      "object.note": "Note",
+      "object.notes": "Notes",
+      "object.noteComment": "Note Comment",
+      "object.noteComments": "Note Comments"
+    },
+    "vi": {
+      "object.note": "Ghi chú",
+      "object.notes": "Ghi chú",
+      "object.noteComment": "Bình luận ghi chú",
+      "object.noteComments": "Bình luận ghi chú"
+    }
+  }
+}

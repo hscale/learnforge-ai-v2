@@ -497,7 +497,7 @@ func (h *MetadataHandler) resolveReactivateModule(ctx context.Context, wsID uuid
 }
 
 func (h *MetadataHandler) resolveAvailableModules(ctx context.Context, wsID uuid.UUID) (interface{}, error) {
-	allModules := []string{"crm", "hrm", "project", "finance", "inventory", "document", "helpdesk", "procurement", "marketing", "tasks"}
+	allModules := []string{"crm", "hrm", "project", "finance", "inventory", "document", "helpdesk", "procurement", "marketing", "tasks", "notes"}
 
 	// Get installed modules with their is_active status from module_installation
 	type moduleStatus struct {
