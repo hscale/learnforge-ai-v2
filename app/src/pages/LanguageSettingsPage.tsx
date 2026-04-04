@@ -96,44 +96,44 @@ export default function LanguageSettingsPage() {
     <>
       <div className="settings-page-header">
         <div>
-          <h2>{t('language_title') !== 'language_title' ? t('language_title') : 'Languages'}</h2>
-          <p style={{ color: 'var(--text-light)', margin: '4px 0 0' }}>Manage workspace languages and translations.</p>
+          <h2>{t('languages_title')}</h2>
+          <p style={{ color: 'var(--text-light)', margin: '4px 0 0' }}>{t('languages_desc')}</p>
         </div>
-        <button className="btn btn-primary" onClick={() => setShowAddForm(true)}>+ Add Language</button>
+        <button className="btn btn-primary" onClick={() => setShowAddForm(true)}>{t('add_language')}</button>
       </div>
 
       {showAddForm && (
         <div className="card" style={{ padding: '16px', marginBottom: '16px' }}>
-          <h3 style={{ marginBottom: '12px' }}>Add New Language</h3>
+          <h3 style={{ marginBottom: '12px' }}>{t('add_language_title')}</h3>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '12px', marginBottom: '12px' }}>
             <div>
-              <label className="field-label">Code (ISO 639-1)</label>
+              <label className="field-label">{t('language_code')}</label>
               <input className="field-input" value={newLang.code} onChange={e => setNewLang({ ...newLang, code: e.target.value })} placeholder="ja" maxLength={10} />
             </div>
             <div>
-              <label className="field-label">Label (English)</label>
+              <label className="field-label">{t('language_label')}</label>
               <input className="field-input" value={newLang.label} onChange={e => setNewLang({ ...newLang, label: e.target.value })} placeholder="Japanese" />
             </div>
             <div>
-              <label className="field-label">Native Label</label>
+              <label className="field-label">{t('language_native')}</label>
               <input className="field-input" value={newLang.nativeLabel} onChange={e => setNewLang({ ...newLang, nativeLabel: e.target.value })} placeholder="日本語" />
             </div>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '12px' }}>
             <label style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
               <input type="checkbox" checked={newLang.autoTranslate} onChange={e => setNewLang({ ...newLang, autoTranslate: e.target.checked })} />
-              Auto-translate all existing strings with AI
+              {t('auto_translate_label')}
             </label>
             <select className="field-input" value={newLang.direction} onChange={e => setNewLang({ ...newLang, direction: e.target.value })} style={{ width: 'auto' }}>
-              <option value="ltr">LTR (Left-to-Right)</option>
-              <option value="rtl">RTL (Right-to-Left)</option>
+              <option value="ltr">{t('direction_ltr')}</option>
+              <option value="rtl">{t('direction_rtl')}</option>
             </select>
           </div>
           <div style={{ display: 'flex', gap: '8px' }}>
             <button className="btn btn-primary" onClick={handleAddLanguage} disabled={saving || !newLang.code || !newLang.label}>
-              {saving ? 'Adding...' : 'Add Language'}
+              {saving ? t('adding') : t('add_language')}
             </button>
-            <button className="btn btn-ghost" onClick={() => setShowAddForm(false)}>Cancel</button>
+            <button className="btn btn-ghost" onClick={() => setShowAddForm(false)}>{t('cancel')}</button>
           </div>
         </div>
       )}
@@ -144,13 +144,13 @@ export default function LanguageSettingsPage() {
         <table className="data-table">
           <thead>
             <tr>
-              <th>Code</th>
-              <th>Label</th>
-              <th>Native</th>
-              <th>Direction</th>
-              <th>Default</th>
-              <th>Status</th>
-              <th>Actions</th>
+              <th>{t('code')}</th>
+              <th>{t('label')}</th>
+              <th>{t('native')}</th>
+              <th>{t('direction')}</th>
+              <th>{t('default')}</th>
+              <th>{t('status')}</th>
+              <th>{t('actions')}</th>
             </tr>
           </thead>
           <tbody>
@@ -160,13 +160,13 @@ export default function LanguageSettingsPage() {
                 <td>{lang.label}</td>
                 <td>{lang.nativeLabel || '—'}</td>
                 <td>{lang.direction.toUpperCase()}</td>
-                <td>{lang.isDefault ? <span className="tag tag-success">Default</span> : '—'}</td>
-                <td>{lang.isActive ? <span className="tag tag-success">Active</span> : <span className="tag">Inactive</span>}</td>
+                <td>{lang.isDefault ? <span className="tag tag-success">{t('default')}</span> : '—'}</td>
+                <td>{lang.isActive ? <span className="tag tag-success">{t('active')}</span> : <span className="tag">{t('inactive')}</span>}</td>
                 <td>
                   {!lang.isDefault && (
                     <div style={{ display: 'flex', gap: '4px' }}>
-                      <button className="btn btn-ghost btn-sm" onClick={() => handleSetDefault(lang.id)}>Set Default</button>
-                      <button className="btn btn-ghost btn-sm btn-danger" onClick={() => handleRemove(lang.id)}>Remove</button>
+                      <button className="btn btn-ghost btn-sm" onClick={() => handleSetDefault(lang.id)}>{t('set_default')}</button>
+                      <button className="btn btn-ghost btn-sm btn-danger" onClick={() => handleRemove(lang.id)}>{t('remove')}</button>
                     </div>
                   )}
                 </td>

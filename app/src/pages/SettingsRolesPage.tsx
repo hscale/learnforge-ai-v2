@@ -75,10 +75,10 @@ export default function SettingsRolesPage() {
   const categories = [...new Set(permDefs.map(p => p.category))]
 
   const roleLabel = (role: string) => {
-    const labels: Record<string, string> = {
-      admin: 'Admin', editor: 'Editor', member: 'Member', viewer: 'Viewer',
+    const keys: Record<string, string> = {
+      admin: 'role_admin', editor: 'role_editor', member: 'role_member', viewer: 'role_viewer',
     }
-    return labels[role] || role
+    return keys[role] ? t(keys[role]) : role
   }
 
   const roleBadgeStyle = (role: string) => {
@@ -107,7 +107,7 @@ export default function SettingsRolesPage() {
           <thead>
             <tr style={{ borderBottom: '2px solid var(--border)' }}>
               <th style={{ padding: '8px 12px', textAlign: 'left', color: 'var(--text-light)', fontWeight: 500, minWidth: 200 }}>
-                Permission
+                {t('permission')}
               </th>
               {roles.map(role => (
                 <th key={role} style={{ padding: '8px 12px', textAlign: 'center', minWidth: 80 }}>

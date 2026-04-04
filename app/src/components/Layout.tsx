@@ -117,13 +117,13 @@ function buildNavTree(items: NavItem[]): { item: NavItem; children: NavItem[] }[
   }))
 }
 
-const BREADCRUMB_LABELS: Record<string, string> = {
-  'settings': 'Settings',
-  'data-model': 'Data Model',
-  'apis': 'APIs & Webhooks',
-  'crm': 'Dashboard',
-  'objects': 'Objects',
-  'workflows': 'Workflows',
+const BREADCRUMB_KEYS: Record<string, string> = {
+  'settings': 'settings',
+  'data-model': 'data_model',
+  'apis': 'apis_webhooks',
+  'crm': 'dashboard',
+  'objects': 'objects',
+  'workflows': 'workflows',
 }
 
 // Convert camelCase to snake_case for i18n key lookup
@@ -325,7 +325,7 @@ export default function Layout({ children }: { children: ReactNode }) {
     }
     const sorted = MODULE_ORDER.filter(m => groups[m])
     const custom = Object.keys(groups).filter(m => !MODULE_ORDER.includes(m))
-    return [...sorted, ...custom].map(m => ({ module: m, label: m === '_custom' ? 'Custom' : m, objects: groups[m] }))
+    return [...sorted, ...custom].map(m => ({ module: m, labelKey: m === '_custom' ? 'custom' : m, objects: groups[m] }))
   }, [objects, navItems])
 
   const toggleModule = (mod: string) => {
@@ -350,7 +350,8 @@ export default function Layout({ children }: { children: ReactNode }) {
     } else if (part === 'new') {
       breadcrumbSegments.push({ label: t('new_item'), path: accPath })
     } else {
-      const label = BREADCRUMB_LABELS[part] || part.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
+      const bKey = BREADCRUMB_KEYS[part]
+      const label = bKey ? t(bKey) : part.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
       breadcrumbSegments.push({ label, path: accPath })
     }
   }
@@ -498,7 +499,7 @@ export default function Layout({ children }: { children: ReactNode }) {
               >
                 {isCollapsed ? <IconChevronRight size={10} stroke={2} style={{ flexShrink: 0 }} /> : <IconChevronDown size={10} stroke={2} style={{ flexShrink: 0 }} />}
                 <span style={{ opacity: 0.5, fontSize: '8px', lineHeight: 1 }}>&bull;</span>
-                {(() => { const k = `module_${group.module}`; const v = t(k); return v !== k ? v : group.label })()}
+                {(() => { const k = `module_${group.module}`; const v = t(k); return v !== k ? v : t(group.labelKey) })()}
               </div>
               {!isCollapsed && group.objects.map(obj => {
                 const ObjIcon = getIcon(obj.icon)

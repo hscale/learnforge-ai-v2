@@ -30,10 +30,10 @@ interface ModulePreview {
 interface OperationResult { success: boolean; message: string }
 
 const SOURCE_BADGE: Record<string, { bg: string; text: string; label: string }> = {
-  builtin: { bg: 'var(--info-bg)', text: 'var(--info-text)', label: 'Builtin' },
-  ai: { bg: 'var(--purple-bg)', text: 'var(--purple-text)', label: 'AI Created' },
-  template: { bg: 'var(--success-bg)', text: 'var(--success-text)', label: 'Template' },
-  user: { bg: 'var(--neutral-bg)', text: 'var(--neutral-text)', label: 'Custom' },
+  builtin: { bg: 'var(--info-bg)', text: 'var(--info-text)', label: 'module_source_builtin' },
+  ai: { bg: 'var(--purple-bg)', text: 'var(--purple-text)', label: 'module_source_ai' },
+  template: { bg: 'var(--success-bg)', text: 'var(--success-text)', label: 'module_source_template' },
+  user: { bg: 'var(--neutral-bg)', text: 'var(--neutral-text)', label: 'module_source_custom' },
 }
 
 export default function SettingsModulesPage() {
@@ -190,17 +190,17 @@ export default function SettingsModulesPage() {
           <h2 style={{ fontSize: 20, fontWeight: 600, margin: 0 }}>{t('modules_title')}</h2>
           <p style={{ color: 'var(--text-light)', fontSize: 13, margin: '4px 0 0' }}>{t('modules_desc')}</p>
         </div>
-        <button className="btn btn-primary" onClick={() => setShowCreate(true)}>+ Create Module</button>
+        <button className="btn btn-primary" onClick={() => setShowCreate(true)}>{t('create_module_btn')}</button>
       </div>
 
       {/* Create Module Dialog */}
       {showCreate && (
         <div className="card" style={{ padding: 16, marginBottom: 16, border: '2px solid var(--primary)' }}>
-          <h3 style={{ marginBottom: 8 }}>Create Module with AI</h3>
+          <h3 style={{ marginBottom: 8 }}>{t('create_module_title')}</h3>
           {!preview ? (
             <>
               <p style={{ fontSize: 13, color: 'var(--text-light)', marginBottom: 12 }}>
-                Describe the business domain you need. AI will generate a module structure for you to review before installing.
+                {t('create_module_desc')}
               </p>
               <textarea
                 className="field-input"
@@ -217,9 +217,9 @@ export default function SettingsModulesPage() {
               )}
               <div style={{ display: 'flex', gap: 8 }}>
                 <button className="btn btn-primary" onClick={handleGeneratePreview} disabled={creating || !createDesc.trim()}>
-                  {creating ? 'AI is generating...' : 'Generate Preview'}
+                  {creating ? t('ai_generating') : t('generate_preview')}
                 </button>
-                <button className="btn btn-ghost" onClick={resetCreateState}>Cancel</button>
+                <button className="btn btn-ghost" onClick={resetCreateState}>{t('cancel')}</button>
               </div>
             </>
           ) : (
@@ -246,7 +246,7 @@ export default function SettingsModulesPage() {
                 ))}
                 {preview.relations.length > 0 && (
                   <div style={{ fontSize: 12, color: 'var(--text-light)', padding: '4px 0' }}>
-                    <strong>Relations:</strong>{' '}
+                    <strong>{t('relations')}:</strong>{' '}
                     {preview.relations.map((r, i) => (
                       <span key={i}>{r.sourceObject}.{r.sourceField} → {r.targetObject}{i < preview.relations.length - 1 ? ', ' : ''}</span>
                     ))}
@@ -260,10 +260,10 @@ export default function SettingsModulesPage() {
               )}
               <div style={{ display: 'flex', gap: 8 }}>
                 <button className="btn btn-primary" onClick={handleInstallFromPreview} disabled={installing}>
-                  {installing ? 'Installing...' : 'Install Module'}
+                  {installing ? t('installing') : t('install_module')}
                 </button>
-                <button className="btn btn-ghost" onClick={() => setPreview(null)}>Back</button>
-                <button className="btn btn-ghost" onClick={resetCreateState}>Cancel</button>
+                <button className="btn btn-ghost" onClick={() => setPreview(null)}>{t('back')}</button>
+                <button className="btn btn-ghost" onClick={resetCreateState}>{t('cancel')}</button>
               </div>
             </>
           )}
@@ -305,7 +305,7 @@ export default function SettingsModulesPage() {
                 </div>
                 <div style={{ display: 'flex', gap: 4 }}>
                   <span style={{ ...sb, padding: '2px 6px', borderRadius: 4, fontSize: 10, fontWeight: 500 }}>
-                    {sb.label}
+                    {t(sb.label)}
                   </span>
                   <span style={{ ...statusBadge(mod.status), padding: '2px 6px', borderRadius: 4, fontSize: 10, fontWeight: 500 }}>
                     {statusLabel(mod.status)}
@@ -313,7 +313,7 @@ export default function SettingsModulesPage() {
                 </div>
               </div>
               <div style={{ fontSize: 12, color: 'var(--text-light)', flex: 1 }}>
-                {mod.description || 'No description'}
+                {mod.description || t('no_description')}
               </div>
               <div style={{ display: 'flex', gap: 6 }}>
                 {!isInstalled && !isDeactivated && (
