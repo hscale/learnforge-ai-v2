@@ -1,5 +1,27 @@
 # Changelog
 
+## [rbac-field-perms-i18n] - 2026-04-04
+
+### Added
+- Configurable RBAC: 21 permissions x 4 roles, Settings > Roles & Permissions page
+- Field-level permissions: per-field canView/canEdit per role with checkbox UI
+- Tasks standalone module: 10th builtin with task, taskList, taskComment objects
+- 60 new i18n keys in en.json + vi.json
+
+### Fixed
+- 94 hardcoded English strings wrapped with t()
+- Write-side field permission enforcement (UpdateWithRole)
+- Double metadata_version bump in installModuleFromManifest
+- Silent permission query errors now logged
+
+### Changed
+- requireAdmin() replaced with DB-backed requirePermission()
+- FindMany/FindOne delegate to WithRole variants
+- Tasks extracted from CRM to standalone module
+- All 8 industry templates include tasks module
+
+---
+
 ## [010-dynamic-modules] - 2026-04-04
 
 ### Added
