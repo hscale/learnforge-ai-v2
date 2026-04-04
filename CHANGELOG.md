@@ -1,5 +1,25 @@
 # Changelog
 
+## [2026-04-05] AI Navigate + UX Improvements + Vietnam Seed Data
+
+### Added
+- AI chatbot navigate_ui tool — chatbot can navigate user to any page
+- Relation picker component for record forms
+- Type-aware form inputs (date, select, currency, rating stars)
+- Toast notifications for save/create operations
+- Empty state illustrations for record lists
+- Seed data: 471 records, Vietnam 2026 (15 companies, 25 contacts, VND currency)
+
+### Changed  
+- Seed data theme from US generic to Vietnam market 2026 (VietTech Solutions)
+- Record forms use smart field type detection
+
+### Fixed
+- Stale metadata context in AI chatbot
+- Various UX issues for non-technical users
+
+---
+
 ## 2026-04-05 — UX Improvements for Non-Technical Users
 
 ### Added
