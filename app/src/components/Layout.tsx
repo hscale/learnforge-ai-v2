@@ -2,7 +2,8 @@ import { NavLink, useNavigate, useLocation, Link } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { useInboxCount } from '../hooks/useInboxCount'
 import { useLocale } from '../hooks/useLocale'
-import { useState, useEffect, useMemo, useCallback } from 'react'
+import { useTheme } from '../hooks/useTheme'
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import type { ReactNode } from 'react'
 import NotificationBell from './NotificationBell'
 import AIChatButton from './AIChatButton'
@@ -16,6 +17,11 @@ import {
   IconX,
   IconDatabase,
   IconUser,
+  IconSun,
+  IconMoon,
+  IconLanguage,
+  IconLogout,
+  IconUserCircle,
   IconBuildingSkyscraper,
   IconTargetArrow,
   IconCheckbox,
@@ -149,10 +155,22 @@ interface MetaObject {
 
 export default function Layout({ children }: { children: ReactNode }) {
   const { logout, user } = useAuth()
-  const { t } = useLocale()
+  const { locale, setLocale, t, languages } = useLocale()
+  const { theme, setTheme } = useTheme()
   const inboxCounts = useInboxCount()
   const navigate = useNavigate()
   const location = useLocation()
+
+  // User menu dropdown
+  const [userMenuOpen, setUserMenuOpen] = useState(false)
+  const userMenuRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (userMenuRef.current && !userMenuRef.current.contains(e.target as Node)) setUserMenuOpen(false)
+    }
+    document.addEventListener('mousedown', handler)
+    return () => document.removeEventListener('mousedown', handler)
+  }, [])
 
   // Workspace switcher state
   const [workspaces, setWorkspaces] = useState<UserWorkspace[]>([])
@@ -306,8 +324,9 @@ export default function Layout({ children }: { children: ReactNode }) {
       .catch(() => {})
   }, [location.pathname])
 
-  // Build navigation tree from items
-  const navTree = useMemo(() => buildNavTree(navItems), [navItems])
+  // Build navigation tree from items (filter out system items pinned to sidebar bottom)
+  const PINNED_ROUTES = new Set(['/workflows', '/settings'])
+  const navTree = useMemo(() => buildNavTree(navItems.filter(i => !i.route || !PINNED_ROUTES.has(i.route))), [navItems])
 
   // Build module groups from objects (fallback for modules without nav items)
   const moduleGroups = useMemo(() => {
@@ -532,7 +551,17 @@ export default function Layout({ children }: { children: ReactNode }) {
         })}
       </nav>
 
-      <div className="sidebar-footer" />
+      {/* Pinned bottom section — always visible */}
+      <div className="sidebar-bottom">
+        <NavLink to="/workflows" className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}>
+          <IconBolt size={16} stroke={1.5} style={{ flexShrink: 0 }} />
+          <span className="nav-label">{t('workflows')}</span>
+        </NavLink>
+        <NavLink to="/settings" className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}>
+          <IconSettings size={16} stroke={1.5} style={{ flexShrink: 0 }} />
+          <span className="nav-label">{t('settings')}</span>
+        </NavLink>
+      </div>
     </>
   )
 
@@ -580,8 +609,56 @@ export default function Layout({ children }: { children: ReactNode }) {
           </div>
           <div className="topbar-right">
             <NotificationBell />
-            {user && <span className="topbar-username">{user.firstName}</span>}
-            <button className="btn btn-ghost btn-sm" onClick={handleLogout}>{t('logout')}</button>
+            <div className="user-menu-wrapper" ref={userMenuRef}>
+              <button
+                className="user-avatar-btn"
+                onClick={() => setUserMenuOpen(!userMenuOpen)}
+                title={user?.email || ''}
+              >
+                <div className="user-avatar">
+                  {user?.firstName?.[0]?.toUpperCase() || 'U'}
+                </div>
+              </button>
+              {userMenuOpen && (
+                <div className="user-menu-dropdown">
+                  <div className="user-menu-header">
+                    <div className="user-menu-name">{user?.firstName} {user?.lastName}</div>
+                    <div className="user-menu-email">{user?.email}</div>
+                  </div>
+                  <div className="user-menu-divider" />
+                  <button className="user-menu-item" onClick={() => { setUserMenuOpen(false); navigate('/settings/profile') }}>
+                    <IconUserCircle size={16} stroke={1.5} />
+                    <span>{t('profile')}</span>
+                  </button>
+                  <button className="user-menu-item" onClick={() => { setUserMenuOpen(false); navigate('/settings') }}>
+                    <IconSettings size={16} stroke={1.5} />
+                    <span>{t('settings')}</span>
+                  </button>
+                  <div className="user-menu-divider" />
+                  <button className="user-menu-item" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
+                    {theme === 'dark' ? <IconSun size={16} stroke={1.5} /> : <IconMoon size={16} stroke={1.5} />}
+                    <span>{theme === 'dark' ? t('theme_light') : t('theme_dark')}</span>
+                  </button>
+                  <button className="user-menu-item" onClick={() => {
+                    const langs = languages.length > 0 ? languages.map((l: any) => l.code) : ['en', 'vi']
+                    const idx = langs.indexOf(locale)
+                    setLocale(langs[(idx + 1) % langs.length])
+                  }}>
+                    <IconLanguage size={16} stroke={1.5} />
+                    <span>{locale.toUpperCase()} → {(() => {
+                      const langs = languages.length > 0 ? languages.map((l: any) => l.code) : ['en', 'vi']
+                      const idx = langs.indexOf(locale)
+                      return langs[(idx + 1) % langs.length].toUpperCase()
+                    })()}</span>
+                  </button>
+                  <div className="user-menu-divider" />
+                  <button className="user-menu-item user-menu-item--danger" onClick={() => { setUserMenuOpen(false); handleLogout() }}>
+                    <IconLogout size={16} stroke={1.5} />
+                    <span>{t('logout')}</span>
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         </header>
         <main className={`content${location.pathname.match(/^\/workflows\/.+/) ? ' content-fullscreen' : ''}`}>{children}</main>
