@@ -119,7 +119,7 @@ func (s *DefinitionStore) DeleteDefinition(ctx context.Context, name string) err
 
 // SeedBuiltins ensures all 9 builtin modules are in the DB with latest manifests.
 func (s *DefinitionStore) SeedBuiltins(ctx context.Context) error {
-	builtins := []string{"crm", "hrm", "project", "finance", "inventory", "document", "helpdesk", "procurement", "marketing", "tasks"}
+	builtins := []string{"crm", "hrm", "project", "finance", "inventory", "document", "helpdesk", "procurement", "marketing", "tasks", "notes"}
 	for _, name := range builtins {
 		manifest, err := LoadBuiltinModule(name)
 		if err != nil {
