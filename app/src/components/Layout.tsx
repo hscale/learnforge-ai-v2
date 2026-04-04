@@ -449,13 +449,13 @@ export default function Layout({ children }: { children: ReactNode }) {
               <span className="sidebar-badge">{inboxCounts.total}</span>
             )}
           </NavLink>
-          {inboxCounts.approvals > 0 && (
-            <NavLink to="/tasks?type=workflow_approval" className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}>
-              <IconCheck size={16} stroke={1.5} style={{ flexShrink: 0 }} />
-              <span className="nav-label">{t('pending_approvals')}</span>
+          <NavLink to="/tasks?type=workflow_approval" className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}>
+            <IconCheck size={16} stroke={1.5} style={{ flexShrink: 0 }} />
+            <span className="nav-label">{t('pending_approvals')}</span>
+            {inboxCounts.approvals > 0 && (
               <span className="sidebar-badge">{inboxCounts.approvals}</span>
-            </NavLink>
-          )}
+            )}
+          </NavLink>
           {inboxCounts.overdue > 0 && (
             <NavLink to="/tasks?filter=overdue" className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}>
               <IconAlertTriangle size={16} stroke={1.5} style={{ flexShrink: 0 }} />
