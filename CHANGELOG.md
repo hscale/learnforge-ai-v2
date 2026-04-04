@@ -15,6 +15,10 @@
 - Cache-miss recovery: LoadFromDB() rebuilds in-memory session after server restart
 - Tool execution audit trail stored per message (tool name, input, output, success, duration)
 
+### Fixed
+- Conversation history click not loading — JSONB content types (objects vs strings) caused silent JSON.parse failure
+- Added parseDBMessages() helper with proper type handling for all message roles
+
 ---
 
 ## [rbac-field-perms-i18n] - 2026-04-04
