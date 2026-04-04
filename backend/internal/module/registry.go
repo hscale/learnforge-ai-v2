@@ -69,7 +69,7 @@ func (r *Registry) Install(ctx context.Context, workspaceID uuid.UUID, schema st
 				label_singular = EXCLUDED.label_singular, label_plural = EXCLUDED.label_plural,
 				description = EXCLUDED.description, icon = EXCLUDED.icon,
 				is_searchable = EXCLUDED.is_searchable, module_name = EXCLUDED.module_name,
-				updated_at = now()
+				is_active = true, updated_at = now()
 			RETURNING id
 		`, objID, workspaceID, obj.NameSingular, obj.NamePlural,
 			obj.LabelSingular, obj.LabelPlural, obj.Description, obj.Icon,
