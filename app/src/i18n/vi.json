@@ -484,6 +484,13 @@
   "module_marketing": "Tiếp thị",
   "module_tasks": "Công việc",
   "module_notes": "Ghi chú",
+  "navigation": "Điều hướng",
+  "navigation_description": "Tùy chỉnh menu — sắp xếp, ẩn hiện",
+  "nav_visible": "Hiển thị",
+  "nav_hidden": "Đã ẩn",
+  "nav_order_saved": "Đã lưu thứ tự",
+  "nav_group": "Nhóm",
+  "nav_item": "Mục",
   "theme_dark": "Tối",
   "theme_light": "Sáng",
 

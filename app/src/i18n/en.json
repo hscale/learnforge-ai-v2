@@ -477,6 +477,13 @@
   "module_marketing": "Marketing",
   "module_tasks": "Tasks",
   "module_notes": "Notes",
+  "navigation": "Navigation",
+  "navigation_description": "Customize sidebar menu items — reorder, show or hide",
+  "nav_visible": "Visible",
+  "nav_hidden": "Hidden",
+  "nav_order_saved": "Navigation order saved",
+  "nav_group": "Group",
+  "nav_item": "Item",
   "theme_dark": "Dark",
   "theme_light": "Light",
 
