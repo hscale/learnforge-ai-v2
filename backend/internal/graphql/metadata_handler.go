@@ -310,7 +310,7 @@ func (h *MetadataHandler) execute(ctx context.Context, req *Request) (interface{
 
 	// Permission operations
 	case "permissionDefinitions":
-		return h.resolvePermissionDefinitions(ctx)
+		return h.resolvePermissionDefinitions(ctx, wsID)
 	case "rolePermissions":
 		return h.resolveRolePermissions(ctx, wsID)
 	case "updateRolePermission":
@@ -331,19 +331,43 @@ func (h *MetadataHandler) execute(ctx context.Context, req *Request) (interface{
 	}
 }
 
-func (h *MetadataHandler) resolvePermissionDefinitions(_ context.Context) (interface{}, error) {
-	categories := make(map[string][]map[string]interface{})
-	for _, p := range permsvc.AllPermissions {
-		categories[p.Category] = append(categories[p.Category], map[string]interface{}{
-			"key": p.Key, "label": p.Label, "category": p.Category,
-		})
-	}
-	result := make([]map[string]interface{}, 0)
+func (h *MetadataHandler) resolvePermissionDefinitions(ctx context.Context, wsID uuid.UUID) (interface{}, error) {
+	// Start with hardcoded core permissions
+	seen := make(map[string]bool)
+	result := make([]map[string]interface{}, 0, len(permsvc.AllPermissions)+10)
 	for _, p := range permsvc.AllPermissions {
 		result = append(result, map[string]interface{}{
 			"key": p.Key, "label": p.Label, "category": p.Category,
 		})
+		seen[p.Key] = true
 	}
+
+	// Append module-contributed permissions from DB
+	rows, err := h.meta.Pool().Query(ctx,
+		`SELECT key, label, description, category FROM metadata.permission_definition
+		 WHERE workspace_id = $1 AND is_active = true ORDER BY category, key`, wsID)
+	if err == nil {
+		defer rows.Close()
+		for rows.Next() {
+			var key, label, category string
+			var desc *string
+			if err := rows.Scan(&key, &label, &desc, &category); err != nil {
+				continue
+			}
+			if seen[key] {
+				continue
+			}
+			entry := map[string]interface{}{
+				"key": key, "label": label, "category": category,
+			}
+			if desc != nil {
+				entry["description"] = *desc
+			}
+			result = append(result, entry)
+			seen[key] = true
+		}
+	}
+
 	return map[string]interface{}{
 		"permissionDefinitions": result,
 		"roles":                 permsvc.AllRoles,

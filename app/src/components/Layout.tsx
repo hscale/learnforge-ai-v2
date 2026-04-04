@@ -326,6 +326,28 @@ export default function Layout({ children }: { children: ReactNode }) {
       .catch(() => {})
   }, [location.pathname])
 
+  // Re-fetch nav items when navigation is updated (e.g. from SettingsNavigationPage)
+  useEffect(() => {
+    const handler = () => {
+      const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:9090'
+      const tokens = localStorage.getItem('bpms_tokens')
+      if (!tokens) return
+      let token = ''
+      try { token = JSON.parse(tokens).accessToken?.token || '' } catch { return }
+      if (!token) return
+      fetch(`${API_URL}/metadata`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ query: '{ navigationItems { id key labelKey icon route parentId displayOrder roleFilter sourceModule isActive } }' }),
+      })
+        .then(r => r.json())
+        .then(d => setNavItems(d?.data?.navigationItems || []))
+        .catch(() => {})
+    }
+    window.addEventListener('bpms-nav-updated', handler)
+    return () => window.removeEventListener('bpms-nav-updated', handler)
+  }, [])
+
   // Build navigation tree from items (filter out system/pinned items)
   const HIDDEN_ROUTES = new Set(['/workflows', '/settings', '/settings/data-model', '/dashboard', '/tasks'])
   const navTree = useMemo(() => buildNavTree(navItems.filter(i => !i.route || !HIDDEN_ROUTES.has(i.route))), [navItems])
