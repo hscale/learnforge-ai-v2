@@ -436,7 +436,11 @@ export default function Layout({ children }: { children: ReactNode }) {
       </div>
 
       <nav className="sidebar-nav">
-        {/* Inbox — always visible with dynamic counts */}
+        {/* Dashboard + Inbox — always visible */}
+        <NavLink to="/dashboard" className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}>
+          <IconLayoutDashboard size={16} stroke={1.5} style={{ flexShrink: 0 }} />
+          <span className="nav-label">{t('dashboard')}</span>
+        </NavLink>
         <div className="sidebar-section">
           <NavLink to="/tasks" className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}>
             <IconInbox size={16} stroke={1.5} style={{ flexShrink: 0 }} />
