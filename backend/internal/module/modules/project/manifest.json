@@ -627,7 +627,18 @@
       "object.resourceAllocation": "Resource Allocation",
       "object.resourceAllocations": "Resource Allocations",
       "object.issue": "Issue",
-      "object.issues": "Issues"
+      "object.issues": "Issues",
+      "module_project": "Projects",
+      "projects": "Projects",
+      "phases": "Phases",
+      "milestones": "Milestones",
+      "workPackages": "Work Packages",
+      "timeEntries": "Time Entries",
+      "risks": "Risks",
+      "stakeholders": "Stakeholders",
+      "changeRequests": "Change Requests",
+      "issues": "Issues",
+      "resourceAllocations": "Resource Allocations"
     },
     "vi": {
       "object.project": "Dự án",
@@ -649,7 +660,18 @@
       "object.resourceAllocation": "Phân bổ nguồn lực",
       "object.resourceAllocations": "Phân bổ nguồn lực",
       "object.issue": "Vấn đề",
-      "object.issues": "Vấn đề"
+      "object.issues": "Vấn đề",
+      "module_project": "Dự án",
+      "projects": "Dự án",
+      "phases": "Giai đoạn",
+      "milestones": "Mốc tiến độ",
+      "workPackages": "Gói công việc",
+      "timeEntries": "Chấm công",
+      "risks": "Rủi ro",
+      "stakeholders": "Bên liên quan",
+      "changeRequests": "Yêu cầu thay đổi",
+      "issues": "Vấn đề",
+      "resourceAllocations": "Phân bổ nguồn lực"
     }
   }
 }

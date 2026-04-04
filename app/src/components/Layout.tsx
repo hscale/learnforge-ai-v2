@@ -458,31 +458,40 @@ export default function Layout({ children }: { children: ReactNode }) {
                   <span style={{ opacity: 0.5, fontSize: '8px', lineHeight: 1 }}>&bull;</span>
                   {t(item.labelKey) !== item.labelKey ? t(item.labelKey) : item.labelKey}
                 </div>
-                {!isCollapsed && children.map(child => (
+                {!isCollapsed && children.map(child => {
+                  // For object nav items, prefer label from metadata (labelPlural)
+                  const objectPlural = child.route?.replace('/objects/', '')
+                  const objectMeta = objectPlural ? objects?.find(o => o.namePlural === objectPlural) : null
+                  const childLabel = objectMeta?.labelPlural || (t(child.labelKey) !== child.labelKey ? t(child.labelKey) : child.labelKey)
+                  return (
                   <NavLink
                     key={child.key}
                     to={child.route || '#'}
                     className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}
-                    title={t(child.labelKey) !== child.labelKey ? t(child.labelKey) : child.labelKey}
+                    title={childLabel}
                   >
                     <NavIcon path={child.icon} />
-                    <span className="nav-label">{t(child.labelKey) !== child.labelKey ? t(child.labelKey) : child.labelKey}</span>
+                    <span className="nav-label">{childLabel}</span>
                   </NavLink>
-                ))}
+                  )
+                })}
               </div>
             )
           }
           // Leaf items (Dashboard, Workflows, Settings)
           if (!item.route) return null
+          const leafPlural = item.route?.replace('/objects/', '')
+          const leafMeta = item.route?.startsWith('/objects/') ? objects?.find(o => o.namePlural === leafPlural) : null
+          const leafLabel = leafMeta?.labelPlural || (t(item.labelKey) !== item.labelKey ? t(item.labelKey) : item.labelKey)
           return (
             <NavLink
               key={item.key}
               to={item.route}
               className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}
-              title={t(item.labelKey) !== item.labelKey ? t(item.labelKey) : item.labelKey}
+              title={leafLabel}
             >
               <NavIcon path={item.icon} />
-              <span className="nav-label">{t(item.labelKey) !== item.labelKey ? t(item.labelKey) : item.labelKey}</span>
+              <span className="nav-label">{leafLabel}</span>
             </NavLink>
           )
         })}

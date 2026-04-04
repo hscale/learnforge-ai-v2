@@ -70,12 +70,16 @@
   ],
   "translations": {
     "en": {
+      "module_notes": "Notes",
+      "notes": "Notes",
       "object.note": "Note",
       "object.notes": "Notes",
       "object.noteComment": "Note Comment",
       "object.noteComments": "Note Comments"
     },
     "vi": {
+      "module_notes": "Ghi chú",
+      "notes": "Ghi chú",
       "object.note": "Ghi chú",
       "object.notes": "Ghi chú",
       "object.noteComment": "Bình luận ghi chú",

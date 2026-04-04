@@ -200,6 +200,11 @@
   ],
   "translations": {
     "en": {
+      "module_crm": "CRM",
+      "people": "People",
+      "companies": "Companies",
+      "opportunities": "Opportunities",
+      "quotes": "Quotes",
       "object.person": "Person",
       "object.people": "People",
       "object.company": "Company",
@@ -210,6 +215,11 @@
       "object.quotes": "Quotes"
     },
     "vi": {
+      "module_crm": "CRM",
+      "people": "Người liên hệ",
+      "companies": "Công ty",
+      "opportunities": "Cơ hội",
+      "quotes": "Báo giá",
       "object.person": "Người liên hệ",
       "object.people": "Người liên hệ",
       "object.company": "Công ty",

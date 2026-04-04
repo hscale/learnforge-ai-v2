@@ -244,7 +244,12 @@
       "object.contract": "Contract",
       "object.contracts": "Contracts",
       "object.rfq": "RFQ",
-      "object.rfqs": "RFQs"
+      "object.rfqs": "RFQs",
+      "module_procurement": "Procurement",
+      "vendors": "Vendors",
+      "purchaseRequests": "Purchase Requests",
+      "contracts": "Contracts",
+      "rfqs": "RFQs"
     },
     "vi": {
       "object.purchaseRequest": "Yêu cầu mua hàng",
@@ -254,7 +259,12 @@
       "object.contract": "Hợp đồng",
       "object.contracts": "Hợp đồng",
       "object.rfq": "Yêu cầu báo giá",
-      "object.rfqs": "Yêu cầu báo giá"
+      "object.rfqs": "Yêu cầu báo giá",
+      "module_procurement": "Mua sắm",
+      "vendors": "Nhà cung cấp",
+      "purchaseRequests": "Yêu cầu mua hàng",
+      "contracts": "Hợp đồng",
+      "rfqs": "Báo giá"
     }
   }
 }

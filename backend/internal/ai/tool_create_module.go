@@ -118,8 +118,8 @@ func (e *CreateModuleExecutor) GenerateManifest(ctx context.Context, description
     {"key": "module_name.objects", "label": "module_name.label", "icon": "M..svg path..", "route": "/objects/plural", "parent": "module_name", "order": 1}
   ],
   "translations": {
-    "en": {"object.singular": "Label", "object.plural": "Labels"},
-    "vi": {"object.singular": "Vietnamese Label", "object.plural": "Vietnamese Labels"}
+    "en": {"module_name": "Module Name", "nav_label_key": "Nav Label", "object.singular": "Label", "object.plural": "Labels"},
+    "vi": {"module_name": "Tên Module", "nav_label_key": "Nhãn Nav", "object.singular": "Vietnamese Label", "object.plural": "Vietnamese Labels"}
   }
 }
 
@@ -133,6 +133,7 @@ Rules:
 - Navigation items: first one is the module group (no route), children have routes to /objects/{plural}
 - Navigation icons should be simple SVG path strings (d attribute only)
 - Include translations for both English and Vietnamese
+- Translations MUST include nav keys: "module_{name}" for the group header, plus one key per nav item matching its labelKey (e.g., if labelKey is "core.vehicles", add key "vehicles")
 - Maximum 10 objects per module
 - Module name should be lowercase, no spaces (use underscore if needed)`, description,
 		func() string {

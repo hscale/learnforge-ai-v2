@@ -213,7 +213,12 @@
       "object.documentApproval": "Document Approval",
       "object.documentApprovals": "Document Approvals",
       "object.documentTemplate": "Document Template",
-      "object.documentTemplates": "Document Templates"
+      "object.documentTemplates": "Document Templates",
+      "module_document": "Documents",
+      "documents": "Documents",
+      "folders": "Folders",
+      "documentApprovals": "Document Approvals",
+      "documentTemplates": "Document Templates"
     },
     "vi": {
       "object.document": "Tài liệu",
@@ -223,7 +228,12 @@
       "object.documentApproval": "Phê duyệt tài liệu",
       "object.documentApprovals": "Phê duyệt tài liệu",
       "object.documentTemplate": "Mẫu tài liệu",
-      "object.documentTemplates": "Mẫu tài liệu"
+      "object.documentTemplates": "Mẫu tài liệu",
+      "module_document": "Tài liệu",
+      "documents": "Tài liệu",
+      "folders": "Thư mục",
+      "documentApprovals": "Phê duyệt tài liệu",
+      "documentTemplates": "Mẫu tài liệu"
     }
   }
 }

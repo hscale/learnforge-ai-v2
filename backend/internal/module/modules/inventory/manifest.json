@@ -281,7 +281,13 @@
       "object.purchaseOrder": "Purchase Order",
       "object.purchaseOrders": "Purchase Orders",
       "object.supplier": "Supplier",
-      "object.suppliers": "Suppliers"
+      "object.suppliers": "Suppliers",
+      "module_inventory": "Inventory",
+      "products": "Products",
+      "warehouses": "Warehouses",
+      "stockMovements": "Stock Movements",
+      "suppliers": "Suppliers",
+      "purchaseOrders": "Purchase Orders"
     },
     "vi": {
       "object.product": "Sản phẩm",
@@ -293,7 +299,13 @@
       "object.purchaseOrder": "Đơn đặt hàng",
       "object.purchaseOrders": "Đơn đặt hàng",
       "object.supplier": "Nhà cung cấp",
-      "object.suppliers": "Nhà cung cấp"
+      "object.suppliers": "Nhà cung cấp",
+      "module_inventory": "Kho hàng",
+      "products": "Sản phẩm",
+      "warehouses": "Kho",
+      "stockMovements": "Xuất nhập kho",
+      "suppliers": "Nhà cung cấp",
+      "purchaseOrders": "Đơn mua hàng"
     }
   }
 }

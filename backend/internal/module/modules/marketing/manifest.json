@@ -291,7 +291,14 @@
       "object.conversion": "Conversion",
       "object.conversions": "Conversions",
       "object.leadActivity": "Lead Activity",
-      "object.leadActivities": "Lead Activities"
+      "object.leadActivities": "Lead Activities",
+      "module_marketing": "Marketing",
+      "campaigns": "Campaigns",
+      "leads": "Leads",
+      "emailTemplates": "Email Templates",
+      "audiences": "Audiences",
+      "conversions": "Conversions",
+      "leadActivities": "Lead Activities"
     },
     "vi": {
       "object.campaign": "Chiến dịch",
@@ -305,7 +312,14 @@
       "object.conversion": "Chuyển đổi",
       "object.conversions": "Chuyển đổi",
       "object.leadActivity": "Hoạt động khách hàng",
-      "object.leadActivities": "Hoạt động khách hàng"
+      "object.leadActivities": "Hoạt động khách hàng",
+      "module_marketing": "Tiếp thị",
+      "campaigns": "Chiến dịch",
+      "leads": "Khách hàng tiềm năng",
+      "emailTemplates": "Mẫu email",
+      "audiences": "Đối tượng",
+      "conversions": "Chuyển đổi",
+      "leadActivities": "Hoạt động khách hàng tiềm năng"
     }
   }
 }
