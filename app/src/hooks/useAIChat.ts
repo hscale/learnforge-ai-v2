@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef } from 'react'
+import { useState, useCallback, useRef, useEffect } from 'react'
 
 export interface ChatMessage {
   id: string
@@ -11,6 +11,14 @@ export interface ChatMessage {
   timestamp: number
 }
 
+export interface ConversationSummary {
+  id: string
+  title: string
+  messageCount: number
+  toolCallCount: number
+  updatedAt: string
+}
+
 interface UseAIChatReturn {
   messages: ChatMessage[]
   isLoading: boolean
@@ -18,16 +26,30 @@ interface UseAIChatReturn {
   clearSession: () => void
   hasUnread: boolean
   markRead: () => void
+  conversations: ConversationSummary[]
+  loadConversation: (id: string) => void
+  refreshConversations: () => void
+}
+
+function getAuthHeaders(): Record<string, string> {
+  const tokens = localStorage.getItem('bpms_tokens')
+  if (!tokens) return {}
+  try {
+    const token = JSON.parse(tokens).accessToken?.token
+    return token ? { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' } : {}
+  } catch { return {} }
 }
 
 export function useAIChat(): UseAIChatReturn {
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [isLoading, setIsLoading] = useState(false)
   const [hasUnread, setHasUnread] = useState(false)
+  const [conversations, setConversations] = useState<ConversationSummary[]>([])
   const sessionIdRef = useRef<string | null>(
     sessionStorage.getItem('bpms_ai_session')
   )
   const abortRef = useRef<AbortController | null>(null)
+  const initRef = useRef(false)
   const msgIdCounter = useRef(0)
 
   const nextId = () => `msg-${++msgIdCounter.current}-${Date.now()}`
@@ -203,5 +225,84 @@ export function useAIChat(): UseAIChatReturn {
     setHasUnread(false)
   }, [])
 
-  return { messages, isLoading, sendMessage, clearSession, hasUnread, markRead }
+  // Load most recent conversation on mount
+  useEffect(() => {
+    if (initRef.current) return
+    initRef.current = true
+    const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:9090'
+    const headers = getAuthHeaders()
+    if (!headers.Authorization) return
+
+    fetch(`${API_URL}/ai/conversations/recent`, { headers })
+      .then(r => r.ok ? r.json() : null)
+      .then(data => {
+        if (!data?.conversation || !data.messages?.length) return
+        const conv = data.conversation
+        sessionIdRef.current = conv.id
+        sessionStorage.setItem('bpms_ai_session', conv.id)
+        const loaded: ChatMessage[] = data.messages.map((m: any, i: number) => ({
+          id: `db-${i}`,
+          type: m.role === 'tool_call' ? 'tool_start' as const :
+                m.role === 'tool_result' ? 'tool_result' as const :
+                m.role as any,
+          content: typeof m.content === 'string' ? m.content :
+                   (m.content ? JSON.parse(m.content) : ''),
+          tool: m.toolName || undefined,
+          toolInput: m.toolInput || undefined,
+          toolResult: m.toolOutput || undefined,
+          toolSuccess: m.toolSuccess ?? undefined,
+          timestamp: new Date(m.createdAt).getTime(),
+        }))
+        setMessages(loaded)
+      })
+      .catch(() => {})
+  }, [])
+
+  // Fetch conversation list
+  const refreshConversations = useCallback(() => {
+    const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:9090'
+    const headers = getAuthHeaders()
+    if (!headers.Authorization) return
+    fetch(`${API_URL}/ai/conversations`, { headers })
+      .then(r => r.ok ? r.json() : null)
+      .then(data => {
+        if (data?.conversations) setConversations(data.conversations)
+      })
+      .catch(() => {})
+  }, [])
+
+  // Load a specific conversation by ID
+  const loadConversation = useCallback((convId: string) => {
+    const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:9090'
+    const headers = getAuthHeaders()
+    if (!headers.Authorization) return
+    fetch(`${API_URL}/ai/conversations/${convId}`, { headers })
+      .then(r => r.ok ? r.json() : null)
+      .then(data => {
+        if (!data?.messages) return
+        sessionIdRef.current = convId
+        sessionStorage.setItem('bpms_ai_session', convId)
+        const loaded: ChatMessage[] = data.messages.map((m: any, i: number) => ({
+          id: `db-${i}`,
+          type: m.role === 'tool_call' ? 'tool_start' as const :
+                m.role === 'tool_result' ? 'tool_result' as const :
+                m.role as any,
+          content: typeof m.content === 'string' ? m.content :
+                   (m.content ? JSON.parse(m.content) : ''),
+          tool: m.toolName || undefined,
+          toolInput: m.toolInput || undefined,
+          toolResult: m.toolOutput || undefined,
+          toolSuccess: m.toolSuccess ?? undefined,
+          timestamp: new Date(m.createdAt).getTime(),
+        }))
+        setMessages(loaded)
+      })
+      .catch(() => {})
+  }, [])
+
+  return {
+    messages, isLoading, sendMessage, clearSession,
+    hasUnread, markRead,
+    conversations, loadConversation, refreshConversations,
+  }
 }

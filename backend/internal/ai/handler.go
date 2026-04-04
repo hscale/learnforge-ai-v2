@@ -180,6 +180,74 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// ServeListConversations handles GET /ai/conversations.
+func (h *Handler) ServeListConversations(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	userID, _ := uuid.Parse(auth.UserIDFromCtx(ctx))
+	wsID, _ := uuid.Parse(auth.WorkspaceIDFromCtx(ctx))
+	convDB := h.service.sessionStore.ConversationStore()
+	if convDB == nil {
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]any{"conversations": []any{}})
+		return
+	}
+	convs, err := convDB.ListConversations(ctx, wsID, userID, 20)
+	if err != nil {
+		http.Error(w, `{"error":"failed to list conversations"}`, http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]any{"conversations": convs})
+}
+
+// ServeGetConversation handles GET /ai/conversations/{id}.
+func (h *Handler) ServeGetConversation(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	userID, _ := uuid.Parse(auth.UserIDFromCtx(ctx))
+	wsID, _ := uuid.Parse(auth.WorkspaceIDFromCtx(ctx))
+	parts := strings.Split(r.URL.Path, "/")
+	convID, err := uuid.Parse(parts[len(parts)-1])
+	if err != nil {
+		http.Error(w, `{"error":"invalid conversation id"}`, http.StatusBadRequest)
+		return
+	}
+	convDB := h.service.sessionStore.ConversationStore()
+	if convDB == nil {
+		http.Error(w, `{"error":"not found"}`, http.StatusNotFound)
+		return
+	}
+	conv, err := convDB.GetConversation(ctx, convID, wsID, userID)
+	if err != nil {
+		http.Error(w, `{"error":"conversation not found"}`, http.StatusNotFound)
+		return
+	}
+	msgs, _ := convDB.LoadMessages(ctx, convID, 200)
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]any{"conversation": conv, "messages": msgs})
+}
+
+// ServeMostRecent handles GET /ai/conversations/recent.
+func (h *Handler) ServeMostRecent(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	userID, _ := uuid.Parse(auth.UserIDFromCtx(ctx))
+	wsID, _ := uuid.Parse(auth.WorkspaceIDFromCtx(ctx))
+	convDB := h.service.sessionStore.ConversationStore()
+	if convDB == nil {
+		w.Header().Set("Content-Type", "application/json")
+		w.Write([]byte(`{"conversation":null}`))
+		return
+	}
+	conv, err := convDB.GetMostRecentConversation(ctx, wsID, userID, 24*time.Hour)
+	if err != nil {
+		w.Header().Set("Content-Type", "application/json")
+		w.Write([]byte(`{"conversation":null}`))
+		return
+	}
+	msgs, _ := convDB.LoadMessages(ctx, conv.ID, 200)
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]any{"conversation": conv, "messages": msgs})
+}
+
 func writeSSE(w http.ResponseWriter, event string, data any) {
 	dataBytes, err := json.Marshal(data)
 	if err != nil {

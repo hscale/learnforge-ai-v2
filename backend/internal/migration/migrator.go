@@ -55,6 +55,7 @@ func (m *Migrator) RunCoreMigrations(ctx context.Context) error {
 		"migrations/016_ai_core_metadata.sql",
 		"migrations/017_seed_translations.sql",
 		"migrations/018_dynamic_modules.sql",
+		"migrations/019_conversation_tables.sql",
 	}
 
 	for _, file := range files {

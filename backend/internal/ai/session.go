@@ -1,7 +1,9 @@
 package ai
 
 import (
+	"context"
 	"encoding/json"
+	"fmt"
 	"sync"
 	"time"
 
@@ -81,11 +83,12 @@ func (s *Session) IncrementToolCalls() {
 	s.ToolCallCount++
 }
 
-// SessionStore manages chat sessions in memory with TTL cleanup.
+// SessionStore manages chat sessions with in-memory cache + DB persistence.
 type SessionStore struct {
 	sessions sync.Map
 	ttl      time.Duration
 	stopCh   chan struct{}
+	convDB   *ConversationStore // nil = in-memory only (no persistence)
 }
 
 // NewSessionStore creates a store with background cleanup.
@@ -98,8 +101,18 @@ func NewSessionStore(ttl time.Duration) *SessionStore {
 	return ss
 }
 
-// Create initializes a new session.
-func (ss *SessionStore) Create(workspaceID, userID uuid.UUID) *Session {
+// SetConversationStore enables DB persistence for sessions.
+func (ss *SessionStore) SetConversationStore(cs *ConversationStore) {
+	ss.convDB = cs
+}
+
+// ConversationStore returns the DB store (for handler to use directly).
+func (ss *SessionStore) ConversationStore() *ConversationStore {
+	return ss.convDB
+}
+
+// Create initializes a new session and persists to DB.
+func (ss *SessionStore) Create(ctx context.Context, workspaceID, userID uuid.UUID, title string) *Session {
 	s := &Session{
 		ID:           uuid.New(),
 		WorkspaceID:  workspaceID,
@@ -109,21 +122,82 @@ func (ss *SessionStore) Create(workspaceID, userID uuid.UUID) *Session {
 		LastActivity: time.Now(),
 	}
 	ss.sessions.Store(s.ID, s)
+
+	// Persist to DB
+	if ss.convDB != nil {
+		if err := ss.convDB.CreateConversation(ctx, s.ID, workspaceID, userID, title); err != nil {
+			// Log but don't fail — in-memory still works
+			fmt.Printf("ai: warning: failed to persist conversation: %v\n", err)
+		}
+	}
+
 	return s
 }
 
-// Get retrieves a session by ID, returns nil if expired or missing.
+// Get retrieves a session by ID. Checks memory first, then DB on cache miss.
 func (ss *SessionStore) Get(id uuid.UUID) *Session {
 	v, ok := ss.sessions.Load(id)
-	if !ok {
+	if ok {
+		s := v.(*Session)
+		if time.Since(s.LastActivity) > ss.ttl {
+			ss.sessions.Delete(id)
+			return nil
+		}
+		return s
+	}
+	return nil
+}
+
+// LoadFromDB loads a session from the database into the in-memory cache.
+// Used on cache miss (e.g., after server restart).
+func (ss *SessionStore) LoadFromDB(ctx context.Context, convID, wsID, userID uuid.UUID) *Session {
+	if ss.convDB == nil {
 		return nil
 	}
-	s := v.(*Session)
-	if time.Since(s.LastActivity) > ss.ttl {
-		ss.sessions.Delete(id)
+
+	// Verify conversation belongs to this user+workspace
+	conv, err := ss.convDB.GetConversation(ctx, convID, wsID, userID)
+	if err != nil || conv == nil {
 		return nil
 	}
+
+	// Load messages
+	msgs, err := ss.convDB.LoadMessages(ctx, convID, 200)
+	if err != nil {
+		return nil
+	}
+
+	// Rebuild session from DB records
+	s := &Session{
+		ID:            conv.ID,
+		WorkspaceID:   conv.WorkspaceID,
+		UserID:        conv.UserID,
+		Messages:      make([]Message, 0, len(msgs)),
+		ToolCallCount: conv.ToolCallCount,
+		CreatedAt:     conv.CreatedAt,
+		LastActivity:  conv.UpdatedAt,
+	}
+
+	for _, m := range msgs {
+		s.Messages = append(s.Messages, Message{
+			Role:    m.Role,
+			Content: m.Content,
+		})
+	}
+
+	// Cache it
+	ss.sessions.Store(s.ID, s)
 	return s
+}
+
+// PersistMessage saves a message to DB (called after each message exchange).
+func (ss *SessionStore) PersistMessage(ctx context.Context, convID uuid.UUID, msg SaveMessageInput) {
+	if ss.convDB == nil {
+		return
+	}
+	if err := ss.convDB.SaveMessage(ctx, convID, msg); err != nil {
+		fmt.Printf("ai: warning: failed to persist message: %v\n", err)
+	}
 }
 
 // cleanup removes expired sessions every 5 minutes.

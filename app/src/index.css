@@ -3353,6 +3353,39 @@ a.breadcrumb-segment:hover {
   40% { transform: translateY(-6px); }
 }
 
+/* Conversation history */
+.ai-history-list {
+  max-height: 200px;
+  overflow-y: auto;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg);
+}
+.ai-history-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: 8px 12px;
+  border: none;
+  border-bottom: 1px solid var(--border);
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+}
+.ai-history-item:hover { background: var(--bg-input); }
+.ai-history-title {
+  font-size: 13px;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ai-history-meta {
+  font-size: 11px;
+  color: var(--text-light);
+}
+
 /* Mobile responsive */
 @media (max-width: 768px) {
   .ai-panel {

@@ -123,6 +123,8 @@ func main() {
 	var moduleCreator *aipkg.CreateModuleExecutor
 	if cfg.AI.APIKey != "" {
 		sessionStore := aipkg.NewSessionStore(30 * time.Minute)
+		convStore := aipkg.NewConversationStore(pool)
+		sessionStore.SetConversationStore(convStore)
 		toolRegistry := aipkg.NewToolRegistry()
 		toolRegistry.Register("query_data", aipkg.NewQueryDataExecutor(entityEngine, pool), aipkg.QueryDataDefinition())
 		toolRegistry.Register("create_objects", aipkg.NewCreateObjectsExecutor(metaSvc), aipkg.CreateObjectsDefinition())
@@ -284,6 +286,9 @@ func main() {
 		// AI chat endpoint
 		if aiHandler != nil {
 			r.Post("/ai/chat", aiHandler.ServeHTTP)
+			r.Get("/ai/conversations", aiHandler.ServeListConversations)
+			r.Get("/ai/conversations/recent", aiHandler.ServeMostRecent)
+			r.Get("/ai/conversations/*", aiHandler.ServeGetConversation)
 		}
 
 		// SSE realtime events endpoint

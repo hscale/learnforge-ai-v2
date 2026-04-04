@@ -2,7 +2,7 @@ import { useState, useRef, useEffect, useCallback } from 'react'
 import { useAIChat } from '../hooks/useAIChat'
 import { useLocale } from '../hooks/useLocale'
 import AIChatMessage from './AIChatMessage'
-import type { ChatMessage } from '../hooks/useAIChat'
+import type { ChatMessage, ConversationSummary } from '../hooks/useAIChat'
 
 interface Props {
   isOpen: boolean
@@ -11,8 +11,10 @@ interface Props {
 
 export default function AIChatPanel({ isOpen, onClose }: Props) {
   const { t } = useLocale()
-  const { messages, isLoading, sendMessage, clearSession, markRead } = useAIChat()
+  const { messages, isLoading, sendMessage, clearSession, markRead,
+    conversations, loadConversation, refreshConversations } = useAIChat()
   const [input, setInput] = useState('')
+  const [showHistory, setShowHistory] = useState(false)
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
 
@@ -21,13 +23,15 @@ export default function AIChatPanel({ isOpen, onClose }: Props) {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages])
 
-  // Focus input when panel opens
+  // Focus input when panel opens, refresh history
   useEffect(() => {
     if (isOpen) {
       inputRef.current?.focus()
       markRead()
+      refreshConversations()
     }
-  }, [isOpen, markRead])
+    setShowHistory(false)
+  }, [isOpen, markRead, refreshConversations])
 
   // Keyboard shortcuts
   useEffect(() => {
@@ -68,7 +72,15 @@ export default function AIChatPanel({ isOpen, onClose }: Props) {
         <div style={{ display: 'flex', gap: '4px' }}>
           <button
             className="ai-panel-btn"
-            onClick={clearSession}
+            onClick={() => setShowHistory(!showHistory)}
+            title="History"
+            style={{ fontSize: '14px' }}
+          >
+            ☰
+          </button>
+          <button
+            className="ai-panel-btn"
+            onClick={() => { clearSession(); setShowHistory(false) }}
             title={t('ai_chat_new')}
           >
             +
@@ -83,6 +95,24 @@ export default function AIChatPanel({ isOpen, onClose }: Props) {
         </div>
       </div>
 
+      {showHistory && (
+        <div className="ai-history-list">
+          {conversations.length === 0 ? (
+            <div style={{ padding: '12px', color: 'var(--text-light)', fontSize: '12px' }}>No conversations yet</div>
+          ) : conversations.map(c => (
+            <button
+              key={c.id}
+              className="ai-history-item"
+              onClick={() => { loadConversation(c.id); setShowHistory(false) }}
+            >
+              <span className="ai-history-title">{c.title || 'Untitled'}</span>
+              <span className="ai-history-meta">
+                {c.messageCount} msgs · {new Date(c.updatedAt).toLocaleDateString()}
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
       <div className="ai-panel-messages">
         {displayMessages.map(msg => (
           <AIChatMessage key={msg.id} message={msg} />
