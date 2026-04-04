@@ -311,7 +311,14 @@
       "object.payroll": "Payroll",
       "object.payrolls": "Payrolls",
       "object.performanceReview": "Performance Review",
-      "object.performanceReviews": "Performance Reviews"
+      "object.performanceReviews": "Performance Reviews",
+      "module_hrm": "HRM",
+      "employees": "Employees",
+      "departments": "Departments",
+      "leaveRequests": "Leave Requests",
+      "attendances": "Attendances",
+      "payrolls": "Payrolls",
+      "performanceReviews": "Performance Reviews"
     },
     "vi": {
       "object.employee": "Nhân viên",
@@ -325,7 +332,14 @@
       "object.payroll": "Bảng lương",
       "object.payrolls": "Bảng lương",
       "object.performanceReview": "Đánh giá hiệu suất",
-      "object.performanceReviews": "Đánh giá hiệu suất"
+      "object.performanceReviews": "Đánh giá hiệu suất",
+      "module_hrm": "Nhân sự",
+      "employees": "Nhân viên",
+      "departments": "Phòng ban",
+      "leaveRequests": "Đơn nghỉ phép",
+      "attendances": "Chấm công",
+      "payrolls": "Bảng lương",
+      "performanceReviews": "Đánh giá hiệu suất"
     }
   }
 }

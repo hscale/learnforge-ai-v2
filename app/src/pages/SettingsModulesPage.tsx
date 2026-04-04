@@ -85,9 +85,16 @@ export default function SettingsModulesPage() {
 
   useEffect(() => { fetchModules() }, [fetchModules])
 
+  const clearTranslationCache = () => {
+    Object.keys(localStorage).forEach(k => {
+      if (k.startsWith('bpms_i18n_')) localStorage.removeItem(k)
+    })
+  }
+
   const handleInstall = async (moduleName: string) => {
     setActionLoading(moduleName)
     await metaFetch('mutation { installModule }', { module: moduleName })
+    clearTranslationCache()
     await fetchModules()
     setActionLoading(null)
   }
@@ -95,6 +102,7 @@ export default function SettingsModulesPage() {
   const handleDeactivate = async (moduleName: string) => {
     setActionLoading(moduleName)
     await metaFetch('mutation { deactivateModule }', { module: moduleName })
+    clearTranslationCache()
     await fetchModules()
     setActionLoading(null)
   }
@@ -102,6 +110,7 @@ export default function SettingsModulesPage() {
   const handleReactivate = async (moduleName: string) => {
     setActionLoading(moduleName)
     await metaFetch('mutation { reactivateModule }', { module: moduleName })
+    clearTranslationCache()
     await fetchModules()
     setActionLoading(null)
   }
@@ -110,6 +119,7 @@ export default function SettingsModulesPage() {
     if (!confirm(t('confirm_uninstall_module'))) return
     setActionLoading(moduleName)
     await metaFetch('mutation { uninstallModule }', { module: moduleName })
+    clearTranslationCache()
     await fetchModules()
     setActionLoading(null)
   }
@@ -140,6 +150,7 @@ export default function SettingsModulesPage() {
     try {
       const res = await metaFetch('mutation { installModuleFromManifest }', { manifest: preview.manifest })
       if (res?.data?.installModuleFromManifest?.success) {
+        clearTranslationCache()
         setCreateResult({ success: true, message: t('module_installed') })
         setTimeout(() => { fetchModules(); resetCreateState() }, 1500)
       } else {

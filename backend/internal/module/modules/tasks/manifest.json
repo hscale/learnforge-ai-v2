@@ -101,6 +101,9 @@
   ],
   "translations": {
     "en": {
+      "module_tasks": "Tasks",
+      "tasks": "Tasks",
+      "task_lists": "Task Lists",
       "object.task": "Task",
       "object.tasks": "Tasks",
       "object.taskList": "Task List",
@@ -109,6 +112,9 @@
       "object.taskComments": "Task Comments"
     },
     "vi": {
+      "module_tasks": "Công việc",
+      "tasks": "Công việc",
+      "task_lists": "Danh sách công việc",
       "object.task": "Công việc",
       "object.tasks": "Công việc",
       "object.taskList": "Danh sách công việc",

@@ -303,7 +303,14 @@
       "object.budget": "Budget",
       "object.budgets": "Budgets",
       "object.journalEntry": "Journal Entry",
-      "object.journalEntries": "Journal Entries"
+      "object.journalEntries": "Journal Entries",
+      "module_finance": "Finance",
+      "invoices": "Invoices",
+      "payments": "Payments",
+      "expenses": "Expenses",
+      "accounts": "Accounts",
+      "budgets": "Budgets",
+      "journalEntries": "Journal Entries"
     },
     "vi": {
       "object.invoice": "Hóa đơn",
@@ -317,7 +324,14 @@
       "object.budget": "Ngân sách",
       "object.budgets": "Ngân sách",
       "object.journalEntry": "Bút toán",
-      "object.journalEntries": "Bút toán"
+      "object.journalEntries": "Bút toán",
+      "module_finance": "Tài chính",
+      "invoices": "Hóa đơn",
+      "payments": "Thanh toán",
+      "expenses": "Chi phí",
+      "accounts": "Tài khoản",
+      "budgets": "Ngân sách",
+      "journalEntries": "Bút toán"
     }
   }
 }

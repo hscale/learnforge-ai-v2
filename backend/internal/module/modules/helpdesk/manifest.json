@@ -267,7 +267,13 @@
       "object.customerFeedback": "Customer Feedback",
       "object.customerFeedbacks": "Customer Feedbacks",
       "object.ticketComment": "Ticket Comment",
-      "object.ticketComments": "Ticket Comments"
+      "object.ticketComments": "Ticket Comments",
+      "module_helpdesk": "Helpdesk",
+      "tickets": "Tickets",
+      "ticketComments": "Ticket Comments",
+      "slas": "SLAs",
+      "knowledgeBases": "Knowledge Bases",
+      "customerFeedbacks": "Customer Feedbacks"
     },
     "vi": {
       "object.ticket": "Phiếu yêu cầu",
@@ -279,7 +285,13 @@
       "object.customerFeedback": "Phản hồi khách hàng",
       "object.customerFeedbacks": "Phản hồi khách hàng",
       "object.ticketComment": "Bình luận phiếu",
-      "object.ticketComments": "Bình luận phiếu"
+      "object.ticketComments": "Bình luận phiếu",
+      "module_helpdesk": "Hỗ trợ",
+      "tickets": "Phiếu hỗ trợ",
+      "ticketComments": "Bình luận phiếu",
+      "slas": "SLA",
+      "knowledgeBases": "Cơ sở kiến thức",
+      "customerFeedbacks": "Phản hồi khách hàng"
     }
   }
 }
