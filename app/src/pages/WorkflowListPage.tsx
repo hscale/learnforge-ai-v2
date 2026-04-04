@@ -15,16 +15,18 @@ interface WorkflowEntry {
   updatedAt: string
 }
 
-const TRIGGER_LABELS: Record<string, string> = {
-  recordCreated: 'Record Created',
-  recordUpdated: 'Record Updated',
-  recordDeleted: 'Record Deleted',
-  fieldChanged: 'Field Changed',
-  stageChanged: 'Stage Changed',
-  scheduled: 'Scheduled',
-  manual: 'Manual',
-  'crm.stageChanged': 'Deal Stage Changed',
-  'crm.newLead': 'New Lead',
+function getTriggerLabels(t: (key: string) => string): Record<string, string> {
+  return {
+    recordCreated: t('trigger_record_created'),
+    recordUpdated: t('trigger_record_updated'),
+    recordDeleted: t('trigger_record_deleted'),
+    fieldChanged: t('trigger_field_changed'),
+    stageChanged: t('trigger_stage_changed'),
+    scheduled: t('trigger_scheduled'),
+    manual: t('trigger_manual'),
+    'crm.stageChanged': t('trigger_deal_stage_changed'),
+    'crm.newLead': t('trigger_new_lead'),
+  }
 }
 
 const MODULE_ORDER = ['crm', 'hrm', 'project', 'finance', 'inventory', 'document', 'helpdesk', 'procurement', 'marketing']
@@ -33,6 +35,7 @@ export default function WorkflowListPage() {
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const { t } = useLocale()
+  const triggerLabels = useMemo(() => getTriggerLabels(t), [t])
   const [workflows, setWorkflows] = useState<WorkflowEntry[]>([])
   const [loading, setLoading] = useState(true)
 
@@ -137,7 +140,7 @@ export default function WorkflowListPage() {
           </span>
         </td>
         <td style={{ padding: '10px 12px', fontSize: 12, color: 'var(--text-light)' }}>
-          {w.triggerType ? (TRIGGER_LABELS[w.triggerType] || w.triggerType) : '\u2014'}
+          {w.triggerType ? (triggerLabels[w.triggerType] || w.triggerType) : '\u2014'}
         </td>
         <td style={{ padding: '10px 12px', fontSize: 12, color: 'var(--text-light)' }}>
           {w.updatedAt ? new Date(w.updatedAt).toLocaleDateString() : '\u2014'}

@@ -107,7 +107,7 @@ export default function SettingsModulesPage() {
   }
 
   const handleUninstall = async (moduleName: string) => {
-    if (!confirm(`Uninstall module "${moduleName}"? This will delete all objects, data, and settings for this module. This cannot be undone.`)) return
+    if (!confirm(t('confirm_uninstall_module'))) return
     setActionLoading(moduleName)
     await metaFetch('mutation { uninstallModule }', { module: moduleName })
     await fetchModules()
@@ -125,7 +125,7 @@ export default function SettingsModulesPage() {
       if (data) {
         setPreview(data)
       } else {
-        setCreateResult({ success: false, message: res?.errors?.[0]?.message || 'Failed to generate preview' })
+        setCreateResult({ success: false, message: res?.errors?.[0]?.message || t('preview_failed') })
       }
     } catch (e) {
       setCreateResult({ success: false, message: `${e}` })
@@ -140,10 +140,10 @@ export default function SettingsModulesPage() {
     try {
       const res = await metaFetch('mutation { installModuleFromManifest }', { manifest: preview.manifest })
       if (res?.data?.installModuleFromManifest?.success) {
-        setCreateResult({ success: true, message: 'Module installed successfully!' })
+        setCreateResult({ success: true, message: t('module_installed') })
         setTimeout(() => { fetchModules(); resetCreateState() }, 1500)
       } else {
-        setCreateResult({ success: false, message: res?.errors?.[0]?.message || 'Install failed' })
+        setCreateResult({ success: false, message: res?.errors?.[0]?.message || t('install_failed') })
       }
     } catch (e) {
       setCreateResult({ success: false, message: `${e}` })
@@ -206,7 +206,7 @@ export default function SettingsModulesPage() {
                 className="field-input"
                 value={createDesc}
                 onChange={e => setCreateDesc(e.target.value)}
-                placeholder="e.g., Fleet management with vehicles (plate, make, model, VIN, mileage), drivers (license, phone, status), trips (start/end, distance, fuel), and maintenance logs (type, cost, date)"
+                placeholder={t('create_module_placeholder')}
                 rows={3}
                 style={{ width: '100%', marginBottom: 12 }}
               />
@@ -227,13 +227,13 @@ export default function SettingsModulesPage() {
               <div style={{ marginBottom: 12 }}>
                 <div style={{ fontSize: 15, fontWeight: 600, marginBottom: 4 }}>{preview.name}</div>
                 <div style={{ fontSize: 13, color: 'var(--text-light)', marginBottom: 8 }}>{preview.description}</div>
-                <div style={{ fontSize: 12, color: 'var(--text-light)' }}>{preview.objectCount} objects &middot; {preview.relations?.length || 0} relations</div>
+                <div style={{ fontSize: 12, color: 'var(--text-light)' }}>{preview.objectCount} {t('objects')} &middot; {preview.relations?.length || 0} {t('relations')}</div>
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 12, maxHeight: 320, overflowY: 'auto' }}>
                 {preview.objects.map((obj) => (
                   <div key={obj.nameSingular} style={{ background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 6, padding: 10 }}>
                     <div style={{ fontWeight: 600, fontSize: 13, marginBottom: 4 }}>
-                      {obj.labelPlural} <span style={{ fontWeight: 400, color: 'var(--text-light)', fontSize: 11 }}>({obj.fieldCount} fields)</span>
+                      {obj.labelPlural} <span style={{ fontWeight: 400, color: 'var(--text-light)', fontSize: 11 }}>({obj.fieldCount} {t('fields')})</span>
                     </div>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
                       {obj.fields.map((f) => (
@@ -333,7 +333,7 @@ export default function SettingsModulesPage() {
                 )}
                 {mod.source !== 'builtin' && isInstalled && (
                   <button className="btn btn-ghost" style={{ fontSize: 12, padding: '6px 16px', color: 'var(--danger)' }} disabled={isLoading} onClick={() => handleUninstall(mod.name)}>
-                    Uninstall
+                    {t('uninstall')}
                   </button>
                 )}
               </div>

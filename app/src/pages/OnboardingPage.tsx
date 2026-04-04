@@ -44,7 +44,7 @@ export default function OnboardingPage() {
 
   const handleTemplateInstall = async (templateKey: string) => {
     setStep('installing')
-    setInstallProgress('Setting up your workspace...')
+    setInstallProgress(t('onboard_progress_msg'))
     const token = getToken()
     try {
       const res = await fetch(`${API_URL}/metadata`, {
@@ -59,11 +59,11 @@ export default function OnboardingPage() {
       const result = data?.data?.installTemplate
       if (result) {
         setInstalledModules(result.installed || [])
-        setInstallProgress(result.message || 'Modules installed!')
+        setInstallProgress(result.message || t('module_installed'))
       }
       setStep('done')
     } catch {
-      setInstallProgress('Something went wrong. You can try again from Settings > Modules.')
+      setInstallProgress(t('onboard_error'))
       setStep('done')
     }
   }
@@ -71,7 +71,7 @@ export default function OnboardingPage() {
   const handleAiSetup = async () => {
     if (!aiDescription.trim()) return
     setStep('installing')
-    setInstallProgress('AI is analyzing your business and setting up modules...')
+    setInstallProgress(t('onboard_ai_analyzing'))
     const token = getToken()
     try {
       const res = await fetch(`${API_URL}/ai/chat`, {
@@ -110,10 +110,10 @@ export default function OnboardingPage() {
         }
       }
       setInstalledModules(installed)
-      setInstallProgress(fullText || 'Workspace setup complete!')
+      setInstallProgress(fullText || t('onboard_setup_complete'))
       setStep('done')
     } catch {
-      setInstallProgress('Setup encountered an issue. You can continue from Settings > Modules.')
+      setInstallProgress(t('onboard_error_continue'))
       setStep('done')
     }
   }
@@ -253,7 +253,7 @@ export default function OnboardingPage() {
             {selectedTemplate && (
               <div style={{ textAlign: 'center', marginBottom: 16 }}>
                 <p style={{ fontSize: 13, color: 'var(--text-light)', marginBottom: 12 }}>
-                  {templates.find(t => t.key === selectedTemplate)?.description}
+                  {templates.find(tp => tp.key === selectedTemplate)?.description}
                 </p>
                 <button
                   onClick={() => handleTemplateInstall(selectedTemplate)}
@@ -268,7 +268,7 @@ export default function OnboardingPage() {
                     cursor: 'pointer',
                   }}
                 >
-                  Install {templates.find(t => t.key === selectedTemplate)?.label} Template
+                  {t('install')} {templates.find(tp => tp.key === selectedTemplate)?.label}
                 </button>
               </div>
             )}
