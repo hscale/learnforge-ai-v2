@@ -195,10 +195,19 @@ func (h *Handler) executeAuth(ctx context.Context, op string, vars map[string]in
 	case "currentWorkspaceMember":
 		return h.resolveCurrentWorkspaceMember(ctx)
 	case "inviteMember":
+		if err := requireAdminRole(ctx); err != nil {
+			return nil, err
+		}
 		return h.resolveInviteMember(ctx, vars)
 	case "removeMember":
+		if err := requireAdminRole(ctx); err != nil {
+			return nil, err
+		}
 		return h.resolveRemoveMember(ctx, vars)
 	case "updateMemberRole":
+		if err := requireAdminRole(ctx); err != nil {
+			return nil, err
+		}
 		return h.resolveUpdateMemberRole(ctx, vars)
 	case "listWorkspaceMembers":
 		return h.resolveListWorkspaceMembers(ctx)
@@ -207,6 +216,9 @@ func (h *Handler) executeAuth(ctx context.Context, op string, vars map[string]in
 	case "switchWorkspace":
 		return h.resolveSwitchWorkspace(ctx, vars)
 	case "updateWorkspace":
+		if err := requireAdminRole(ctx); err != nil {
+			return nil, err
+		}
 		return h.resolveUpdateWorkspace(ctx, vars)
 	case "updateProfile":
 		return h.resolveUpdateProfile(ctx, vars)
@@ -357,6 +369,14 @@ func (ol *objectCacheLookup) load(ctx context.Context, wsID uuid.UUID) (map[stri
 //	editor/member: create, read, update — delete/destroy blocked
 //	viewer: read only (findMany, findOne)
 //	unknown/"": allow (backward compat for unauthenticated auth routes)
+func requireAdminRole(ctx context.Context) error {
+	role := auth.RoleFromCtx(ctx)
+	if role != "admin" && role != "owner" && role != "" {
+		return fmt.Errorf("permission denied: this operation requires admin role")
+	}
+	return nil
+}
+
 func checkPermission(role string, action string) error {
 	switch role {
 	case "admin", "manager", "":
