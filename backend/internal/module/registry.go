@@ -108,7 +108,7 @@ func (r *Registry) Install(ctx context.Context, workspaceID uuid.UUID, schema st
 
 			tableDefs = append(tableDefs, entity.FieldDef{
 				Name:     f.Name,
-				Column:   camelToSnake(f.Name),
+				Column:   CamelToSnake(f.Name),
 				Type:     f.Type,
 				Nullable: f.IsNullable,
 				Unique:   f.IsUnique,
@@ -116,7 +116,7 @@ func (r *Registry) Install(ctx context.Context, workspaceID uuid.UUID, schema st
 		}
 
 		// Create the real DB table (snake_case table name)
-		if err := r.tableManager.CreateTable(ctx, schema, camelToSnake(obj.NameSingular), tableDefs); err != nil {
+		if err := r.tableManager.CreateTable(ctx, schema, CamelToSnake(obj.NameSingular), tableDefs); err != nil {
 			return fmt.Errorf("create table %s: %w", obj.NameSingular, err)
 		}
 
@@ -190,7 +190,7 @@ func (r *Registry) Install(ctx context.Context, workspaceID uuid.UUID, schema st
 
 		// Add FK constraint on the actual table (snake_case table names)
 		if err := r.tableManager.AddForeignKey(ctx, schema,
-			camelToSnake(rel.SourceObject), camelToSnake(rel.SourceField), camelToSnake(rel.TargetObject)); err != nil {
+			CamelToSnake(rel.SourceObject), CamelToSnake(rel.SourceField), CamelToSnake(rel.TargetObject)); err != nil {
 			log.Printf("  Warning: failed to add FK %s.%s → %s: %v (continuing)",
 				rel.SourceObject, rel.SourceField, rel.TargetObject, err)
 		}
@@ -224,59 +224,14 @@ func (r *Registry) Install(ctx context.Context, workspaceID uuid.UUID, schema st
 	}
 
 	// Phase 4b: Register navigation items from manifest
+	r.RegisterNavItems(ctx, workspaceID, manifest)
 	if len(manifest.Navigation) > 0 {
-		// First find or create the module group nav item
-		var parentID *uuid.UUID
-		for _, nav := range manifest.Navigation {
-			navID := uuid.New()
-			var navParentID *uuid.UUID
-			if nav.Parent != "" {
-				// Look up parent by key
-				var pid uuid.UUID
-				err := r.pool.QueryRow(ctx,
-					`SELECT id FROM metadata.navigation_item WHERE workspace_id = $1 AND key = $2`,
-					workspaceID, nav.Parent).Scan(&pid)
-				if err == nil {
-					navParentID = &pid
-				} else if parentID != nil {
-					navParentID = parentID
-				}
-			}
-			role := nav.Role
-			if role == "" {
-				role = "member"
-			}
-			_, err := r.pool.Exec(ctx, `
-				INSERT INTO metadata.navigation_item
-					(id, workspace_id, key, label_key, icon, route, parent_id,
-					 display_order, role_filter, source_module, is_active)
-				VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, true)
-				ON CONFLICT (workspace_id, key) DO NOTHING`,
-				navID, workspaceID, nav.Key, nav.Label, nilStr(nav.Icon),
-				nilStr(nav.Route), navParentID, nav.Order, role, &manifest.Name)
-			if err != nil {
-				log.Printf("  Warning: failed to register nav item %s: %v", nav.Key, err)
-			}
-			// If this is the module group (no parent), save its ID for children
-			if nav.Parent == "" && nav.Route == "" {
-				parentID = &navID
-			}
-		}
 		log.Printf("  Registered %d navigation items", len(manifest.Navigation))
 	}
 
 	// Phase 4c: Register translations from manifest
+	r.RegisterTranslations(ctx, workspaceID, manifest)
 	if len(manifest.Translations) > 0 {
-		for langCode, translations := range manifest.Translations {
-			for key, value := range translations {
-				r.pool.Exec(ctx, `
-					INSERT INTO metadata.translation
-						(id, workspace_id, namespace, key, lang_code, value, source, is_verified, updated_at)
-					VALUES ($1, $2, $3, $4, $5, $6, 'seed', true, now())
-					ON CONFLICT (workspace_id, namespace, key, lang_code) DO NOTHING`,
-					uuid.New(), workspaceID, manifest.Name, key, langCode, value)
-			}
-		}
 		log.Printf("  Registered translations for %d languages", len(manifest.Translations))
 	}
 
@@ -439,7 +394,8 @@ func sanitizeTable(schema, table string) string {
 	return fmt.Sprintf("%q.%q", schema, table)
 }
 
-func camelToSnake(s string) string {
+// CamelToSnake converts camelCase to snake_case.
+func CamelToSnake(s string) string {
 	var result []byte
 	for i, c := range s {
 		if c >= 'A' && c <= 'Z' {

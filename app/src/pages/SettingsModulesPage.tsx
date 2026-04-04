@@ -17,6 +17,18 @@ interface ModuleDef {
   objectCount: number
 }
 
+interface PreviewField { name: string; label: string; type: string }
+interface PreviewObject {
+  nameSingular: string; namePlural: string; labelSingular: string; labelPlural: string
+  description: string; icon: string; fields: PreviewField[]; fieldCount: number
+}
+interface PreviewRelation { type: string; sourceObject: string; sourceField: string; targetObject: string }
+interface ModulePreview {
+  name: string; description: string; objects: PreviewObject[]; relations: PreviewRelation[]
+  objectCount: number; manifest: string
+}
+interface OperationResult { success: boolean; message: string }
+
 const SOURCE_BADGE: Record<string, { bg: string; text: string; label: string }> = {
   builtin: { bg: 'var(--info-bg)', text: 'var(--info-text)', label: 'Builtin' },
   ai: { bg: 'var(--purple-bg)', text: 'var(--purple-text)', label: 'AI Created' },
@@ -33,9 +45,13 @@ export default function SettingsModulesPage() {
   const [showCreate, setShowCreate] = useState(false)
   const [createDesc, setCreateDesc] = useState('')
   const [creating, setCreating] = useState(false)
-  const [createResult, setCreateResult] = useState<string | null>(null)
-  const [preview, setPreview] = useState<any>(null)
+  const [createResult, setCreateResult] = useState<OperationResult | null>(null)
+  const [preview, setPreview] = useState<ModulePreview | null>(null)
   const [installing, setInstalling] = useState(false)
+
+  const resetCreateState = useCallback(() => {
+    setShowCreate(false); setCreateDesc(''); setCreateResult(null); setPreview(null)
+  }, [])
 
   const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:9090'
 
@@ -109,10 +125,10 @@ export default function SettingsModulesPage() {
       if (data) {
         setPreview(data)
       } else {
-        setCreateResult(res?.errors?.[0]?.message || 'Failed to generate preview')
+        setCreateResult({ success: false, message: res?.errors?.[0]?.message || 'Failed to generate preview' })
       }
     } catch (e) {
-      setCreateResult(`Error: ${e}`)
+      setCreateResult({ success: false, message: `${e}` })
     }
     setCreating(false)
   }
@@ -124,19 +140,13 @@ export default function SettingsModulesPage() {
     try {
       const res = await metaFetch('mutation { installModuleFromManifest }', { manifest: preview.manifest })
       if (res?.data?.installModuleFromManifest?.success) {
-        setCreateResult('Module installed successfully!')
-        setTimeout(() => {
-          fetchModules()
-          setShowCreate(false)
-          setCreateDesc('')
-          setCreateResult(null)
-          setPreview(null)
-        }, 1500)
+        setCreateResult({ success: true, message: 'Module installed successfully!' })
+        setTimeout(() => { fetchModules(); resetCreateState() }, 1500)
       } else {
-        setCreateResult(res?.errors?.[0]?.message || 'Install failed')
+        setCreateResult({ success: false, message: res?.errors?.[0]?.message || 'Install failed' })
       }
     } catch (e) {
-      setCreateResult(`Error: ${e}`)
+      setCreateResult({ success: false, message: `${e}` })
     }
     setInstalling(false)
   }
@@ -201,15 +211,15 @@ export default function SettingsModulesPage() {
                 style={{ width: '100%', marginBottom: 12 }}
               />
               {createResult && (
-                <div style={{ padding: 8, marginBottom: 12, background: 'var(--error-bg)', color: 'var(--error-text)', borderRadius: 4, fontSize: 13 }}>
-                  {createResult}
+                <div style={{ padding: 8, marginBottom: 12, background: createResult.success ? 'var(--success-bg)' : 'var(--error-bg)', color: createResult.success ? 'var(--success-text)' : 'var(--error-text)', borderRadius: 4, fontSize: 13 }}>
+                  {createResult.message}
                 </div>
               )}
               <div style={{ display: 'flex', gap: 8 }}>
                 <button className="btn btn-primary" onClick={handleGeneratePreview} disabled={creating || !createDesc.trim()}>
                   {creating ? 'AI is generating...' : 'Generate Preview'}
                 </button>
-                <button className="btn btn-ghost" onClick={() => { setShowCreate(false); setCreateDesc(''); setCreateResult(null); setPreview(null) }}>Cancel</button>
+                <button className="btn btn-ghost" onClick={resetCreateState}>Cancel</button>
               </div>
             </>
           ) : (
@@ -220,13 +230,13 @@ export default function SettingsModulesPage() {
                 <div style={{ fontSize: 12, color: 'var(--text-light)' }}>{preview.objectCount} objects &middot; {preview.relations?.length || 0} relations</div>
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 12, maxHeight: 320, overflowY: 'auto' }}>
-                {(preview.objects || []).map((obj: any) => (
+                {preview.objects.map((obj) => (
                   <div key={obj.nameSingular} style={{ background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 6, padding: 10 }}>
                     <div style={{ fontWeight: 600, fontSize: 13, marginBottom: 4 }}>
                       {obj.labelPlural} <span style={{ fontWeight: 400, color: 'var(--text-light)', fontSize: 11 }}>({obj.fieldCount} fields)</span>
                     </div>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
-                      {(obj.fields || []).map((f: any) => (
+                      {obj.fields.map((f) => (
                         <span key={f.name} style={{ fontSize: 11, padding: '2px 6px', borderRadius: 3, background: 'var(--neutral-bg)', color: 'var(--neutral-text)' }}>
                           {f.label} <span style={{ opacity: 0.6 }}>({f.type})</span>
                         </span>
@@ -234,18 +244,18 @@ export default function SettingsModulesPage() {
                     </div>
                   </div>
                 ))}
-                {(preview.relations || []).length > 0 && (
+                {preview.relations.length > 0 && (
                   <div style={{ fontSize: 12, color: 'var(--text-light)', padding: '4px 0' }}>
                     <strong>Relations:</strong>{' '}
-                    {preview.relations.map((r: any, i: number) => (
+                    {preview.relations.map((r, i) => (
                       <span key={i}>{r.sourceObject}.{r.sourceField} → {r.targetObject}{i < preview.relations.length - 1 ? ', ' : ''}</span>
                     ))}
                   </div>
                 )}
               </div>
               {createResult && (
-                <div style={{ padding: 8, marginBottom: 12, background: createResult.startsWith('Error') ? 'var(--error-bg)' : 'var(--success-bg)', color: createResult.startsWith('Error') ? 'var(--error-text)' : 'var(--success-text)', borderRadius: 4, fontSize: 13 }}>
-                  {createResult}
+                <div style={{ padding: 8, marginBottom: 12, background: createResult.success ? 'var(--success-bg)' : 'var(--error-bg)', color: createResult.success ? 'var(--success-text)' : 'var(--error-text)', borderRadius: 4, fontSize: 13 }}>
+                  {createResult.message}
                 </div>
               )}
               <div style={{ display: 'flex', gap: 8 }}>
@@ -253,7 +263,7 @@ export default function SettingsModulesPage() {
                   {installing ? 'Installing...' : 'Install Module'}
                 </button>
                 <button className="btn btn-ghost" onClick={() => setPreview(null)}>Back</button>
-                <button className="btn btn-ghost" onClick={() => { setShowCreate(false); setCreateDesc(''); setCreateResult(null); setPreview(null) }}>Cancel</button>
+                <button className="btn btn-ghost" onClick={resetCreateState}>Cancel</button>
               </div>
             </>
           )}

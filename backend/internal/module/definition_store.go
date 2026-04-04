@@ -138,10 +138,8 @@ func (s *DefinitionStore) SeedBuiltins(ctx context.Context) error {
 // SyncModuleExtras registers navigation items and translations for installed modules
 // that are missing them (e.g., modules installed before nav/translations were added to manifests).
 func (s *DefinitionStore) SyncModuleExtras(ctx context.Context, registry *Registry) error {
-	// Get all installed module names per workspace
 	rows, err := s.pool.Query(ctx, `
-		SELECT DISTINCT mi.workspace_id, mi.module_name,
-			(SELECT ws.database_schema FROM core.workspace ws WHERE ws.id = mi.workspace_id)
+		SELECT DISTINCT mi.workspace_id, mi.module_name
 		FROM metadata.module_installation mi
 		WHERE mi.is_active = true`)
 	if err != nil {
@@ -152,17 +150,12 @@ func (s *DefinitionStore) SyncModuleExtras(ctx context.Context, registry *Regist
 	type installation struct {
 		wsID       uuid.UUID
 		moduleName string
-		schema     string
 	}
 	var installs []installation
 	for rows.Next() {
 		var inst installation
-		var schema *string
-		if err := rows.Scan(&inst.wsID, &inst.moduleName, &schema); err != nil {
+		if err := rows.Scan(&inst.wsID, &inst.moduleName); err != nil {
 			continue
-		}
-		if schema != nil {
-			inst.schema = *schema
 		}
 		installs = append(installs, inst)
 	}

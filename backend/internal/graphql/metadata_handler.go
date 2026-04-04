@@ -1312,7 +1312,7 @@ func (h *MetadataHandler) resolveUninstallModule(ctx context.Context, wsID uuid.
 	}
 
 	// Check for cross-module dependencies: other modules' relations targeting this module's objects
-	depRows, _ := h.meta.Pool().Query(ctx, `
+	depRows, err := h.meta.Pool().Query(ctx, `
 		SELECT DISTINCT om_src.module_name
 		FROM metadata.relation_metadata rm
 		JOIN metadata.object_metadata om_src ON rm.source_object_metadata_id = om_src.id
@@ -1322,35 +1322,36 @@ func (h *MetadataHandler) resolveUninstallModule(ctx context.Context, wsID uuid.
 		  AND om_src.module_name != $2
 		  AND om_src.is_active = true
 	`, wsID, moduleName)
-	var depModules []string
-	if depRows != nil {
-		for depRows.Next() {
-			var dep string
-			if depRows.Scan(&dep) == nil {
-				depModules = append(depModules, dep)
-			}
-		}
-		depRows.Close()
+	if err != nil {
+		return nil, fmt.Errorf("query dependencies: %w", err)
 	}
-	// If force flag not set and deps exist, return warning
+	var depModules []string
+	for depRows.Next() {
+		var dep string
+		if depRows.Scan(&dep) == nil {
+			depModules = append(depModules, dep)
+		}
+	}
+	depRows.Close()
 	force, _ := vars["force"].(bool)
 	if len(depModules) > 0 && !force {
 		return nil, fmt.Errorf("module %s has dependencies from: %v. Use force=true to uninstall anyway", moduleName, depModules)
 	}
 
 	// Collect object table names BEFORE deleting metadata
-	objRows, _ := h.meta.Pool().Query(ctx,
+	objRows, err := h.meta.Pool().Query(ctx,
 		`SELECT name_singular FROM metadata.object_metadata WHERE workspace_id = $1 AND module_name = $2`, wsID, moduleName)
-	var tableNames []string
-	if objRows != nil {
-		for objRows.Next() {
-			var name string
-			if objRows.Scan(&name) == nil {
-				tableNames = append(tableNames, camelToSnake(name))
-			}
-		}
-		objRows.Close()
+	if err != nil {
+		return nil, fmt.Errorf("query objects: %w", err)
 	}
+	var tableNames []string
+	for objRows.Next() {
+		var name string
+		if objRows.Scan(&name) == nil {
+			tableNames = append(tableNames, module.CamelToSnake(name))
+		}
+	}
+	objRows.Close()
 
 	// Delete relations involving this module's objects
 	h.meta.Pool().Exec(ctx, `
@@ -1466,31 +1467,14 @@ func (h *MetadataHandler) resolveInstallModuleFromManifest(ctx context.Context, 
 		return nil, fmt.Errorf("save definition: %w", err)
 	}
 
-	// Install
+	// Install (registry.Install already bumps metadata_version)
 	if err := h.registry.Install(ctx, wsID, wsSchema, &manifest); err != nil {
 		h.defStore.DeleteDefinition(ctx, manifest.Name)
 		return nil, fmt.Errorf("install module: %w", err)
 	}
-
-	// Bump metadata version
-	h.meta.Pool().Exec(ctx, "UPDATE core.workspace SET metadata_version = metadata_version + 1, updated_at = now() WHERE id = $1", wsID)
 
 	return map[string]interface{}{"installModuleFromManifest": map[string]interface{}{
 		"success": true, "module": manifest.Name,
 	}}, nil
 }
 
-func camelToSnake(s string) string {
-	var result []byte
-	for i, c := range s {
-		if c >= 'A' && c <= 'Z' {
-			if i > 0 {
-				result = append(result, '_')
-			}
-			result = append(result, byte(c+32))
-		} else {
-			result = append(result, byte(c))
-		}
-	}
-	return string(result)
-}
