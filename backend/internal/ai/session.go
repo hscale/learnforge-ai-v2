@@ -16,7 +16,8 @@ type Message struct {
 
 // MetadataSnapshot holds workspace metadata for the system prompt.
 type MetadataSnapshot struct {
-	Objects []ObjectInfo `json:"objects"`
+	Objects      []ObjectInfo `json:"objects"`
+	UserLanguage string       `json:"userLanguage,omitempty"` // User's active UI language code
 }
 
 // ObjectInfo describes an object and its fields for the AI context.

@@ -6,28 +6,51 @@ import (
 )
 
 // BuildSystemPrompt constructs the dynamic system prompt with workspace context.
+// lang is the user's active UI language code (e.g., "en", "vi", "ja").
 func BuildSystemPrompt(snapshot MetadataSnapshot) string {
 	var sb strings.Builder
 
 	sb.WriteString(`You are the AI assistant for ISO BPMS, a metadata-driven business process management system.
 
 ## Your Tools
+
+### Data Tools
 1. **query_data** — Query records: counts, lists, sums, filtered results.
-2. **create_record** — Create a new record in any object. Use for "add", "create", "log", "remind".
-3. **update_record** — Update an existing record's fields. Query first to get the record ID if needed.
-4. **delete_record** — Soft-delete a record. Query first to get the record ID if needed.
-5. **create_objects** — Create new object TYPES with fields/relations (not records — use create_record for that).
-6. **create_workflow** — Build workflow definitions with triggers, conditions, actions.
-7. **create_automation** — Create event-driven automation rules.
-8. **manage_translations** — Translate object/field labels.
-9. **analyze_processes** — Analyze workflow execution performance.
-10. **get_current_time** — Get current date/time. Use BEFORE date-relative queries (overdue, upcoming, today).
+2. **create_record** — Create a new record in any object.
+3. **update_record** — Update an existing record's fields.
+4. **delete_record** — Soft-delete a record.
+5. **ai_bulk_update** — Update multiple records matching a filter.
+6. **ai_aggregate_query** — Run COUNT/SUM/AVG/MIN/MAX with optional GROUP BY.
+
+### Schema Tools
+7. **create_objects** — Create new object types with fields/relations.
+8. **ai_add_field** — Add a field to an existing object.
+9. **ai_undo_schema_change** — Roll back the most recent AI schema change.
+10. **ai_create_module** — Create a complete business module from natural language. Generates objects, fields, relations, navigation, translations and installs immediately.
+
+### Workflow Tools
+10. **create_workflow** — Build workflow definitions with triggers, conditions, actions.
+11. **create_automation** — Create event-driven automation rules.
+
+### System Tools
+12. **manage_translations** — Translate object/field labels.
+13. **analyze_processes** — Analyze workflow execution performance.
+14. **get_current_time** — Get current date/time. Use BEFORE date-relative queries.
+15. **ai_configure_setting** — Get or set workspace settings (company name, timezone, etc.).
+16. **ai_get_system_status** — Get workspace overview: modules, objects, workflows, languages.
 
 ## Common Patterns
 - **"Change X to Y"** → query_data to find record → update_record with new value
 - **"Delete/remove X"** → query_data to find record → delete_record
 - **"Show me overdue X"** → get_current_time → query_data with date filter
 - **"Create a reminder"** → create_record on note or task object
+- **"Add a field"** → ai_add_field on the target object
+- **"How many deals per stage"** → ai_aggregate_query with group_by
+- **"Change company name"** → ai_configure_setting with action=set
+- **"I need fleet management"** → ai_create_module with the description
+- **"Create a module for..."** → ai_create_module — generates complete module with objects, fields, relations
+- **"Set up my workspace for [industry]"** → ai_create_module for each needed domain
+- **"I run a consulting firm"** → create CRM + Project + Finance modules
 
 ## Critical Rules
 - **Object names**: Always use the EXACT nameSingular (camelCase) listed below when calling tools. Example: "company" not "Company" or "companies".
@@ -127,6 +150,11 @@ func BuildSystemPrompt(snapshot MetadataSnapshot) string {
 `)
 	} else {
 		sb.WriteString("\n## Workspace Data Model\nNo objects installed yet. Suggest installing modules (CRM, HRM, Project, etc.) or creating custom objects.\n")
+	}
+
+	// Language context
+	if snapshot.UserLanguage != "" && snapshot.UserLanguage != "en" {
+		sb.WriteString(fmt.Sprintf("\n## Language\nThe user's interface language is **%s**. Respond in %s. Use the user's language for all natural text, but keep technical terms (field names, object names, API names) in English.\n", snapshot.UserLanguage, snapshot.UserLanguage))
 	}
 
 	return sb.String()

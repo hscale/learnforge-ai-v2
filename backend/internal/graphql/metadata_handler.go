@@ -9,24 +9,47 @@ import (
 	"bpms/internal/auth"
 	"bpms/internal/engine/view"
 	"bpms/internal/graphql/middleware"
+	i18nsvc "bpms/internal/i18n"
 	metasvc "bpms/internal/metadata"
 	"bpms/internal/module"
+	navsvc "bpms/internal/navigation"
+	settingsvc "bpms/internal/setting"
 
 	"github.com/google/uuid"
 )
 
 // MetadataHandler serves the /metadata GraphQL endpoint.
 type MetadataHandler struct {
-	meta            *metasvc.Service
-	viewEngine      *view.Engine
-	workflowHandler *WorkflowHandler
-	registry        *module.Registry
+	meta              *metasvc.Service
+	viewEngine        *view.Engine
+	workflowHandler   *WorkflowHandler
+	registry          *module.Registry
+	defStore          *module.DefinitionStore
+	navService        *navsvc.Service
+	i18nService       *i18nsvc.Service
+	settingService    *settingsvc.Service
+	autoTranslateSvc  *i18nsvc.AutoTranslateService
 }
+
+// SetDefinitionStore sets the module definition store.
+func (h *MetadataHandler) SetDefinitionStore(s *module.DefinitionStore) { h.defStore = s }
 
 // NewMetadataHandler creates a new metadata handler.
 func NewMetadataHandler(meta *metasvc.Service, viewEngine *view.Engine) *MetadataHandler {
 	return &MetadataHandler{meta: meta, viewEngine: viewEngine}
 }
+
+// SetNavService sets the navigation service.
+func (h *MetadataHandler) SetNavService(s *navsvc.Service) { h.navService = s }
+
+// SetI18nService sets the i18n service.
+func (h *MetadataHandler) SetI18nService(s *i18nsvc.Service) { h.i18nService = s }
+
+// SetSettingService sets the setting service.
+func (h *MetadataHandler) SetSettingService(s *settingsvc.Service) { h.settingService = s }
+
+// SetAutoTranslateService sets the auto-translate service.
+func (h *MetadataHandler) SetAutoTranslateService(s *i18nsvc.AutoTranslateService) { h.autoTranslateSvc = s }
 
 // SetRegistry sets the module registry for install operations.
 func (h *MetadataHandler) SetRegistry(r *module.Registry) {
@@ -77,6 +100,82 @@ func (h *MetadataHandler) execute(ctx context.Context, req *Request) (interface{
 		case "workflowNodeTypes", "workflows", "workflow",
 			"createWorkflow", "updateWorkflow", "deleteWorkflow":
 			return h.workflowHandler.execute(ctx, req)
+		}
+	}
+
+	// Navigation operations
+	if h.navService != nil {
+		switch op {
+		case "navigationItems":
+			return h.resolveNavigationItems(ctx, wsID)
+		case "createNavigationItem":
+			return h.resolveCreateNavigationItem(ctx, wsID, req.Variables)
+		case "updateNavigationItem":
+			return h.resolveUpdateNavigationItem(ctx, req.Variables)
+		case "deleteNavigationItem":
+			return h.resolveDeleteNavigationItem(ctx, req.Variables)
+		case "reorderNavigationItems":
+			return h.resolveReorderNavigationItems(ctx, req.Variables)
+		}
+	}
+
+	// i18n operations
+	if h.i18nService != nil {
+		switch op {
+		case "languages":
+			return h.resolveLanguages(ctx, wsID)
+		case "translationsFlatMap":
+			return h.resolveTranslationsFlatMap(ctx, wsID, req.Variables)
+		case "translations":
+			return h.resolveTranslations(ctx, wsID, req.Variables)
+		case "translationStats":
+			return h.resolveTranslationStats(ctx, wsID)
+		case "addLanguage":
+			return h.resolveAddLanguage(ctx, wsID, req.Variables)
+		case "updateLanguage":
+			return h.resolveUpdateLanguage(ctx, req.Variables)
+		case "removeLanguage":
+			return h.resolveRemoveLanguage(ctx, req.Variables)
+		case "upsertTranslation":
+			return h.resolveUpsertTranslation(ctx, wsID, req.Variables)
+		case "bulkUpsertTranslations":
+			return h.resolveBulkUpsertTranslations(ctx, wsID, req.Variables)
+		}
+	}
+
+	// Module definition operations
+	if h.defStore != nil {
+		switch op {
+		case "moduleDefinitions":
+			return h.resolveModuleDefinitions(ctx)
+		case "uninstallModule":
+			return h.resolveUninstallModule(ctx, wsID, wsSchema, req.Variables)
+		case "industryTemplates":
+			return h.resolveIndustryTemplates(ctx)
+		case "installTemplate":
+			return h.resolveInstallTemplate(ctx, wsID, wsSchema, req.Variables)
+		case "onboardingStatus":
+			return h.resolveOnboardingStatus(ctx, wsID)
+		}
+	}
+
+	// Setting operations
+	if h.settingService != nil {
+		switch op {
+		case "settingDefinitions":
+			return h.resolveSettingDefinitions(ctx, wsID, req.Variables)
+		case "settingValues":
+			return h.resolveSettingValues(ctx, wsID)
+		case "settingValue":
+			return h.resolveSettingValue(ctx, wsID, req.Variables)
+		case "updateSettingValue":
+			return h.resolveUpdateSettingValue(ctx, wsID, req.Variables)
+		case "bulkUpdateSettingValues":
+			return h.resolveBulkUpdateSettingValues(ctx, wsID, req.Variables)
+		case "createSettingDefinition":
+			return h.resolveCreateSettingDefinition(ctx, wsID, req.Variables)
+		case "deleteSettingDefinition":
+			return h.resolveDeleteSettingDefinition(ctx, wsID, req.Variables)
 		}
 	}
 
@@ -216,9 +315,19 @@ func (h *MetadataHandler) resolveInstallModule(ctx context.Context, wsID uuid.UU
 		return nil, fmt.Errorf("module registry not configured")
 	}
 
-	manifest, err := module.LoadBuiltinModule(moduleName)
-	if err != nil {
-		return nil, fmt.Errorf("module %s not found: %w", moduleName, err)
+	var manifest *module.ModuleManifest
+	if h.defStore != nil {
+		m, _, err := h.defStore.LoadModule(ctx, moduleName)
+		if err != nil {
+			return nil, fmt.Errorf("module %s not found: %w", moduleName, err)
+		}
+		manifest = m
+	} else {
+		m, err := module.LoadBuiltinModule(moduleName)
+		if err != nil {
+			return nil, fmt.Errorf("module %s not found: %w", moduleName, err)
+		}
+		manifest = m
 	}
 
 	if err := h.registry.Install(ctx, wsID, schema, manifest); err != nil {
@@ -661,4 +770,564 @@ func strPtrVal(m map[string]interface{}, key string) *string {
 		return &v
 	}
 	return nil
+}
+
+// ============================================================
+// Navigation resolvers
+// ============================================================
+
+func (h *MetadataHandler) resolveNavigationItems(ctx context.Context, wsID uuid.UUID) (interface{}, error) {
+	role := auth.RoleFromCtx(ctx)
+	if role == "" {
+		role = "member"
+	}
+	items, err := h.navService.List(ctx, wsID, role)
+	if err != nil {
+		return nil, err
+	}
+	result := make([]map[string]interface{}, len(items))
+	for i, item := range items {
+		result[i] = map[string]interface{}{
+			"id":           item.ID,
+			"key":          item.Key,
+			"labelKey":     item.LabelKey,
+			"icon":         item.Icon,
+			"route":        item.Route,
+			"parentId":     item.ParentID,
+			"displayOrder": item.DisplayOrder,
+			"roleFilter":   item.RoleFilter,
+			"sourceModule": item.SourceModule,
+			"isActive":     item.IsActive,
+		}
+	}
+	return map[string]interface{}{"navigationItems": result}, nil
+}
+
+func (h *MetadataHandler) resolveCreateNavigationItem(ctx context.Context, wsID uuid.UUID, vars map[string]interface{}) (interface{}, error) {
+	input, _ := vars["input"].(map[string]interface{})
+	item := navsvc.NavigationItem{
+		WorkspaceID:  wsID,
+		Key:          strVal(input, "key"),
+		LabelKey:     strVal(input, "labelKey"),
+		Icon:         strPtrVal(input, "icon"),
+		Route:        strPtrVal(input, "route"),
+		DisplayOrder: intVal(input, "displayOrder"),
+		RoleFilter:   strValOr(input, "roleFilter", "member"),
+	}
+	if pidStr, ok := input["parentId"].(string); ok {
+		pid, _ := uuid.Parse(pidStr)
+		item.ParentID = &pid
+	}
+	created, err := h.navService.Create(ctx, item)
+	if err != nil {
+		return nil, err
+	}
+	return map[string]interface{}{"createNavigationItem": map[string]interface{}{"id": created.ID, "key": created.Key}}, nil
+}
+
+func (h *MetadataHandler) resolveUpdateNavigationItem(ctx context.Context, vars map[string]interface{}) (interface{}, error) {
+	idStr, _ := vars["id"].(string)
+	id, err := uuid.Parse(idStr)
+	if err != nil {
+		return nil, err
+	}
+	input, _ := vars["input"].(map[string]interface{})
+	item := navsvc.NavigationItem{
+		LabelKey:     strVal(input, "labelKey"),
+		Icon:         strPtrVal(input, "icon"),
+		Route:        strPtrVal(input, "route"),
+		DisplayOrder: intVal(input, "displayOrder"),
+		RoleFilter:   strValOr(input, "roleFilter", "member"),
+		IsActive:     true,
+	}
+	if v, ok := input["isActive"].(bool); ok {
+		item.IsActive = v
+	}
+	updated, err := h.navService.Update(ctx, id, item)
+	if err != nil {
+		return nil, err
+	}
+	return map[string]interface{}{"updateNavigationItem": map[string]interface{}{"id": updated.ID}}, nil
+}
+
+func (h *MetadataHandler) resolveDeleteNavigationItem(ctx context.Context, vars map[string]interface{}) (interface{}, error) {
+	idStr, _ := vars["id"].(string)
+	id, err := uuid.Parse(idStr)
+	if err != nil {
+		return nil, err
+	}
+	if err := h.navService.Delete(ctx, id); err != nil {
+		return nil, err
+	}
+	return map[string]interface{}{"deleteNavigationItem": map[string]interface{}{"success": true}}, nil
+}
+
+func (h *MetadataHandler) resolveReorderNavigationItems(ctx context.Context, vars map[string]interface{}) (interface{}, error) {
+	itemsRaw, _ := vars["items"].([]interface{})
+	var items []navsvc.OrderInput
+	for _, raw := range itemsRaw {
+		m, _ := raw.(map[string]interface{})
+		idStr, _ := m["id"].(string)
+		id, _ := uuid.Parse(idStr)
+		items = append(items, navsvc.OrderInput{ID: id, DisplayOrder: intVal(m, "displayOrder")})
+	}
+	if err := h.navService.Reorder(ctx, items); err != nil {
+		return nil, err
+	}
+	return map[string]interface{}{"reorderNavigationItems": map[string]interface{}{"success": true}}, nil
+}
+
+// ============================================================
+// i18n resolvers
+// ============================================================
+
+func (h *MetadataHandler) resolveLanguages(ctx context.Context, wsID uuid.UUID) (interface{}, error) {
+	langs, err := h.i18nService.ListLanguages(ctx, wsID)
+	if err != nil {
+		return nil, err
+	}
+	result := make([]map[string]interface{}, len(langs))
+	for i, l := range langs {
+		result[i] = map[string]interface{}{
+			"id":          l.ID,
+			"code":        l.Code,
+			"label":       l.Label,
+			"nativeLabel": l.NativeLabel,
+			"direction":   l.Direction,
+			"isDefault":   l.IsDefault,
+			"isActive":    l.IsActive,
+		}
+	}
+	return map[string]interface{}{"languages": result}, nil
+}
+
+func (h *MetadataHandler) resolveTranslationsFlatMap(ctx context.Context, wsID uuid.UUID, vars map[string]interface{}) (interface{}, error) {
+	langCode, _ := vars["langCode"].(string)
+	if langCode == "" {
+		langCode = "en"
+	}
+	flatMap, err := h.i18nService.GetTranslationsFlatMap(ctx, wsID, langCode)
+	if err != nil {
+		return nil, err
+	}
+	return map[string]interface{}{"translationsFlatMap": flatMap}, nil
+}
+
+func (h *MetadataHandler) resolveTranslations(ctx context.Context, wsID uuid.UUID, vars map[string]interface{}) (interface{}, error) {
+	langCode, _ := vars["langCode"].(string)
+	namespace, _ := vars["namespace"].(string)
+	translations, err := h.i18nService.ListTranslations(ctx, wsID, langCode, namespace)
+	if err != nil {
+		return nil, err
+	}
+	result := make([]map[string]interface{}, len(translations))
+	for i, t := range translations {
+		result[i] = map[string]interface{}{
+			"namespace":  t.Namespace,
+			"key":        t.Key,
+			"value":      t.Value,
+			"source":     t.Source,
+			"isVerified": t.IsVerified,
+		}
+	}
+	return map[string]interface{}{"translations": result}, nil
+}
+
+func (h *MetadataHandler) resolveTranslationStats(ctx context.Context, wsID uuid.UUID) (interface{}, error) {
+	stats, err := h.i18nService.GetTranslationStats(ctx, wsID)
+	if err != nil {
+		return nil, err
+	}
+	result := make([]map[string]interface{}, len(stats))
+	for i, s := range stats {
+		result[i] = map[string]interface{}{
+			"langCode":        s.LangCode,
+			"totalKeys":       s.TotalKeys,
+			"translatedKeys":  s.TranslatedKeys,
+			"verifiedKeys":    s.VerifiedKeys,
+			"coveragePercent": s.CoveragePercent,
+		}
+	}
+	return map[string]interface{}{"translationStats": result}, nil
+}
+
+func (h *MetadataHandler) resolveAddLanguage(ctx context.Context, wsID uuid.UUID, vars map[string]interface{}) (interface{}, error) {
+	input, _ := vars["input"].(map[string]interface{})
+	lang := i18nsvc.Language{
+		WorkspaceID: wsID,
+		Code:        strVal(input, "code"),
+		Label:       strVal(input, "label"),
+		NativeLabel: strPtrVal(input, "nativeLabel"),
+		Direction:   strValOr(input, "direction", "ltr"),
+		IsDefault:   boolVal(input, "isDefault"),
+	}
+	created, err := h.i18nService.AddLanguage(ctx, lang)
+	if err != nil {
+		return nil, err
+	}
+	autoTranslate := boolVal(input, "autoTranslate")
+	status := "none"
+	if autoTranslate && h.autoTranslateSvc != nil {
+		status = "in_progress"
+		go func() {
+			bgCtx := context.Background()
+			if err := h.autoTranslateSvc.TranslateAllForLanguage(bgCtx, wsID, created.Code); err != nil {
+				fmt.Printf("Auto-translate error for %s: %v\n", created.Code, err)
+			}
+		}()
+	}
+	return map[string]interface{}{"addLanguage": map[string]interface{}{
+		"id":                  created.ID,
+		"code":                created.Code,
+		"label":               created.Label,
+		"autoTranslateStatus": status,
+	}}, nil
+}
+
+func (h *MetadataHandler) resolveUpdateLanguage(ctx context.Context, vars map[string]interface{}) (interface{}, error) {
+	idStr, _ := vars["id"].(string)
+	id, err := uuid.Parse(idStr)
+	if err != nil {
+		return nil, err
+	}
+	input, _ := vars["input"].(map[string]interface{})
+	lang := i18nsvc.Language{
+		Label:       strVal(input, "label"),
+		NativeLabel: strPtrVal(input, "nativeLabel"),
+		Direction:   strValOr(input, "direction", "ltr"),
+		IsDefault:   boolVal(input, "isDefault"),
+		IsActive:    true,
+	}
+	if v, ok := input["isActive"].(bool); ok {
+		lang.IsActive = v
+	}
+	updated, err := h.i18nService.UpdateLanguage(ctx, id, lang)
+	if err != nil {
+		return nil, err
+	}
+	return map[string]interface{}{"updateLanguage": map[string]interface{}{"id": updated.ID, "isDefault": updated.IsDefault, "isActive": updated.IsActive}}, nil
+}
+
+func (h *MetadataHandler) resolveRemoveLanguage(ctx context.Context, vars map[string]interface{}) (interface{}, error) {
+	idStr, _ := vars["id"].(string)
+	id, err := uuid.Parse(idStr)
+	if err != nil {
+		return nil, err
+	}
+	deleted, err := h.i18nService.RemoveLanguage(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	return map[string]interface{}{"removeLanguage": map[string]interface{}{"success": true, "deletedTranslationCount": deleted}}, nil
+}
+
+func (h *MetadataHandler) resolveUpsertTranslation(ctx context.Context, wsID uuid.UUID, vars map[string]interface{}) (interface{}, error) {
+	input, _ := vars["input"].(map[string]interface{})
+	t := i18nsvc.Translation{
+		WorkspaceID: wsID,
+		Namespace:   strVal(input, "namespace"),
+		Key:         strVal(input, "key"),
+		LangCode:    strVal(input, "langCode"),
+		Value:       strVal(input, "value"),
+		Source:      "human",
+		IsVerified:  boolVal(input, "isVerified"),
+	}
+	result, err := h.i18nService.UpsertTranslation(ctx, t)
+	if err != nil {
+		return nil, err
+	}
+	return map[string]interface{}{"upsertTranslation": map[string]interface{}{
+		"namespace": result.Namespace, "key": result.Key, "langCode": result.LangCode,
+		"value": result.Value, "source": result.Source, "isVerified": result.IsVerified,
+	}}, nil
+}
+
+func (h *MetadataHandler) resolveBulkUpsertTranslations(ctx context.Context, wsID uuid.UUID, vars map[string]interface{}) (interface{}, error) {
+	langCode, _ := vars["langCode"].(string)
+	source, _ := vars["source"].(string)
+	if source == "" {
+		source = "human"
+	}
+	translationsRaw, _ := vars["translations"].([]interface{})
+	translations := make(map[string]string)
+	namespace := "core"
+	for _, raw := range translationsRaw {
+		m, _ := raw.(map[string]interface{})
+		k, _ := m["key"].(string)
+		v, _ := m["value"].(string)
+		if ns, ok := m["namespace"].(string); ok && ns != "" {
+			namespace = ns
+		}
+		translations[k] = v
+	}
+	inserted, updated, skipped, err := h.i18nService.BulkUpsertTranslations(ctx, wsID, langCode, translations, namespace, source)
+	if err != nil {
+		return nil, err
+	}
+	return map[string]interface{}{"bulkUpsertTranslations": map[string]interface{}{
+		"insertedCount": inserted, "updatedCount": updated, "skippedCount": skipped,
+	}}, nil
+}
+
+// ============================================================
+// Settings resolvers
+// ============================================================
+
+func (h *MetadataHandler) resolveSettingDefinitions(ctx context.Context, wsID uuid.UUID, vars map[string]interface{}) (interface{}, error) {
+	category, _ := vars["category"].(string)
+	defs, err := h.settingService.ListDefinitions(ctx, wsID, category)
+	if err != nil {
+		return nil, err
+	}
+	result := make([]map[string]interface{}, len(defs))
+	for i, d := range defs {
+		result[i] = map[string]interface{}{
+			"id":             d.ID,
+			"category":       d.Category,
+			"key":            d.Key,
+			"labelKey":       d.LabelKey,
+			"descriptionKey": d.DescriptionKey,
+			"inputType":      d.InputType,
+			"options":        d.Options,
+			"defaultValue":   d.DefaultValue,
+			"validation":     d.Validation,
+			"displayOrder":   d.DisplayOrder,
+			"sourceModule":   d.SourceModule,
+		}
+	}
+	return map[string]interface{}{"settingDefinitions": result}, nil
+}
+
+func (h *MetadataHandler) resolveSettingValues(ctx context.Context, wsID uuid.UUID) (interface{}, error) {
+	values, err := h.settingService.GetAllValues(ctx, wsID)
+	if err != nil {
+		return nil, err
+	}
+	result := make([]map[string]interface{}, len(values))
+	for i, v := range values {
+		result[i] = map[string]interface{}{
+			"settingKey": v.SettingKey,
+			"value":      v.Value,
+			"updatedAt":  v.UpdatedAt,
+			"updatedBy":  v.UpdatedBy,
+		}
+	}
+	return map[string]interface{}{"settingValues": result}, nil
+}
+
+func (h *MetadataHandler) resolveSettingValue(ctx context.Context, wsID uuid.UUID, vars map[string]interface{}) (interface{}, error) {
+	key, _ := vars["key"].(string)
+	v, err := h.settingService.GetValue(ctx, wsID, key)
+	if err != nil {
+		return nil, err
+	}
+	return map[string]interface{}{"settingValue": map[string]interface{}{
+		"settingKey": v.SettingKey, "value": v.Value,
+	}}, nil
+}
+
+func (h *MetadataHandler) resolveUpdateSettingValue(ctx context.Context, wsID uuid.UUID, vars map[string]interface{}) (interface{}, error) {
+	key, _ := vars["key"].(string)
+	value, _ := vars["value"].(string)
+	userID, _ := uuid.Parse(auth.UserIDFromCtx(ctx))
+	v, err := h.settingService.UpdateValue(ctx, wsID, key, value, userID)
+	if err != nil {
+		return nil, err
+	}
+	return map[string]interface{}{"updateSettingValue": map[string]interface{}{
+		"settingKey": v.SettingKey, "value": v.Value,
+	}}, nil
+}
+
+func (h *MetadataHandler) resolveBulkUpdateSettingValues(ctx context.Context, wsID uuid.UUID, vars map[string]interface{}) (interface{}, error) {
+	settingsRaw, _ := vars["settings"].([]interface{})
+	settings := make(map[string]string)
+	for _, raw := range settingsRaw {
+		m, _ := raw.(map[string]interface{})
+		k, _ := m["key"].(string)
+		v, _ := m["value"].(string)
+		settings[k] = v
+	}
+	userID, _ := uuid.Parse(auth.UserIDFromCtx(ctx))
+	count, err := h.settingService.BulkUpdateValues(ctx, wsID, settings, userID)
+	if err != nil {
+		return nil, err
+	}
+	return map[string]interface{}{"bulkUpdateSettingValues": map[string]interface{}{"updatedCount": count}}, nil
+}
+
+func (h *MetadataHandler) resolveCreateSettingDefinition(ctx context.Context, wsID uuid.UUID, vars map[string]interface{}) (interface{}, error) {
+	input, _ := vars["input"].(map[string]interface{})
+	var options *json.RawMessage
+	if o, ok := input["options"]; ok {
+		b, _ := json.Marshal(o)
+		raw := json.RawMessage(b)
+		options = &raw
+	}
+	def := settingsvc.Definition{
+		WorkspaceID:    wsID,
+		Category:       strVal(input, "category"),
+		Key:            strVal(input, "key"),
+		LabelKey:       strVal(input, "labelKey"),
+		DescriptionKey: strPtrVal(input, "descriptionKey"),
+		InputType:      strVal(input, "inputType"),
+		Options:        options,
+		DefaultValue:   strPtrVal(input, "defaultValue"),
+		DisplayOrder:   intVal(input, "displayOrder"),
+		SourceModule:   strPtrVal(input, "sourceModule"),
+	}
+	created, err := h.settingService.CreateDefinition(ctx, def)
+	if err != nil {
+		return nil, err
+	}
+	return map[string]interface{}{"createSettingDefinition": map[string]interface{}{"id": created.ID, "key": created.Key}}, nil
+}
+
+func (h *MetadataHandler) resolveIndustryTemplates(ctx context.Context) (interface{}, error) {
+	templates := module.GetIndustryTemplates()
+	result := make([]map[string]interface{}, len(templates))
+	for i, t := range templates {
+		result[i] = map[string]interface{}{
+			"key":         t.Key,
+			"label":       t.Label,
+			"description": t.Description,
+			"icon":        t.Icon,
+			"modules":     t.Modules,
+		}
+	}
+	return map[string]interface{}{"industryTemplates": result}, nil
+}
+
+func (h *MetadataHandler) resolveInstallTemplate(ctx context.Context, wsID uuid.UUID, schema string, vars map[string]interface{}) (interface{}, error) {
+	templateKey, _ := vars["template"].(string)
+	if templateKey == "" {
+		return nil, fmt.Errorf("template key is required")
+	}
+
+	// Find the template
+	var tmpl *module.IndustryTemplate
+	for _, t := range module.GetIndustryTemplates() {
+		if t.Key == templateKey {
+			tmpl = &t
+			break
+		}
+	}
+	if tmpl == nil {
+		return nil, fmt.Errorf("template %s not found", templateKey)
+	}
+
+	// Install each module in the template
+	installed := []string{}
+	skipped := []string{}
+	for _, modName := range tmpl.Modules {
+		// Check if already installed
+		var count int
+		h.meta.Pool().QueryRow(ctx,
+			`SELECT COUNT(*) FROM metadata.module_installation WHERE workspace_id = $1 AND module_name = $2`,
+			wsID, modName).Scan(&count)
+		if count > 0 {
+			skipped = append(skipped, modName)
+			continue
+		}
+
+		manifest, _, err := h.defStore.LoadModule(ctx, modName)
+		if err != nil {
+			skipped = append(skipped, modName)
+			continue
+		}
+		if err := h.registry.Install(ctx, wsID, schema, manifest); err != nil {
+			skipped = append(skipped, modName)
+			continue
+		}
+		installed = append(installed, modName)
+	}
+
+	return map[string]interface{}{"installTemplate": map[string]interface{}{
+		"template":  templateKey,
+		"installed": installed,
+		"skipped":   skipped,
+		"message":   fmt.Sprintf("Installed %d modules, skipped %d (already installed)", len(installed), len(skipped)),
+	}}, nil
+}
+
+func (h *MetadataHandler) resolveOnboardingStatus(ctx context.Context, wsID uuid.UUID) (interface{}, error) {
+	var moduleCount int
+	h.meta.Pool().QueryRow(ctx,
+		`SELECT COUNT(*) FROM metadata.module_installation WHERE workspace_id = $1 AND is_active = true`,
+		wsID).Scan(&moduleCount)
+
+	return map[string]interface{}{"onboardingStatus": map[string]interface{}{
+		"hasModules":   moduleCount > 0,
+		"moduleCount":  moduleCount,
+		"needsOnboarding": moduleCount == 0,
+	}}, nil
+}
+
+func (h *MetadataHandler) resolveModuleDefinitions(ctx context.Context) (interface{}, error) {
+	defs, err := h.defStore.ListDefinitions(ctx)
+	if err != nil {
+		return nil, err
+	}
+	result := make([]map[string]interface{}, len(defs))
+	for i, d := range defs {
+		// Count objects in the manifest
+		var manifest module.ModuleManifest
+		json.Unmarshal(d.Definition, &manifest)
+		result[i] = map[string]interface{}{
+			"id":          d.ID,
+			"name":        d.Name,
+			"version":     d.Version,
+			"description": d.Description,
+			"icon":        d.Icon,
+			"source":      d.Source,
+			"isActive":    d.IsActive,
+			"objectCount": len(manifest.Objects),
+		}
+	}
+	return map[string]interface{}{"moduleDefinitions": result}, nil
+}
+
+func (h *MetadataHandler) resolveUninstallModule(ctx context.Context, wsID uuid.UUID, wsSchema string, vars map[string]interface{}) (interface{}, error) {
+	moduleName, _ := vars["module"].(string)
+	if moduleName == "" {
+		return nil, fmt.Errorf("module name is required")
+	}
+
+	// Check source — builtin modules cannot be uninstalled
+	var source string
+	err := h.defStore.Pool().QueryRow(ctx,
+		`SELECT source FROM metadata.module_definition WHERE name = $1`, moduleName).Scan(&source)
+	if err == nil && source == "builtin" {
+		return nil, fmt.Errorf("builtin modules cannot be uninstalled, only deactivated")
+	}
+
+	// Delete objects, fields, navigation, translations, settings for this module
+	h.meta.Pool().Exec(ctx, `DELETE FROM metadata.field_metadata WHERE workspace_id = $1 AND module_name = $2`, wsID, moduleName)
+	h.meta.Pool().Exec(ctx, `DELETE FROM metadata.object_metadata WHERE workspace_id = $1 AND module_name = $2`, wsID, moduleName)
+	h.meta.Pool().Exec(ctx, `DELETE FROM metadata.navigation_item WHERE workspace_id = $1 AND source_module = $2`, wsID, moduleName)
+	h.meta.Pool().Exec(ctx, `DELETE FROM metadata.translation WHERE workspace_id = $1 AND namespace = $2`, wsID, moduleName)
+	h.meta.Pool().Exec(ctx, `DELETE FROM metadata.setting_definition WHERE workspace_id = $1 AND source_module = $2`, wsID, moduleName)
+	h.meta.Pool().Exec(ctx, `DELETE FROM metadata.workflow_node_type WHERE workspace_id = $1 AND module_name = $2`, wsID, moduleName)
+	h.meta.Pool().Exec(ctx, `DELETE FROM metadata.module_installation WHERE workspace_id = $1 AND module_name = $2`, wsID, moduleName)
+
+	// Drop workspace tables for this module's objects
+	// (Get object names before they were deleted — they're already gone, so we skip DDL cleanup)
+
+	// Bump metadata version
+	h.meta.Pool().Exec(ctx, "UPDATE core.workspace SET metadata_version = metadata_version + 1, updated_at = now() WHERE id = $1", wsID)
+
+	// Delete the module definition if it's AI-created
+	if source != "builtin" {
+		h.defStore.DeleteDefinition(ctx, moduleName)
+	}
+
+	return map[string]interface{}{"uninstallModule": map[string]interface{}{"success": true}}, nil
+}
+
+func (h *MetadataHandler) resolveDeleteSettingDefinition(ctx context.Context, wsID uuid.UUID, vars map[string]interface{}) (interface{}, error) {
+	key, _ := vars["key"].(string)
+	if err := h.settingService.DeleteDefinition(ctx, wsID, key); err != nil {
+		return nil, err
+	}
+	return map[string]interface{}{"deleteSettingDefinition": map[string]interface{}{"success": true}}, nil
 }

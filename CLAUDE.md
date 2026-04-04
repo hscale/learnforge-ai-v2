@@ -455,6 +455,8 @@ This creates the metadata AND the real DB table. Immediately queryable at `/grap
 - PostgreSQL 14+ with multi-tenant `metadata` schema — 4 new tables (004-bpm-execution-gap)
 - Go 1.25 (backend), TypeScript + React 18 (frontend) + Chi v5, pgx v5, Apollo Client, Vite, Google Identity Services (GSI) (005-workspace-settings)
 - PostgreSQL 14+ with multi-tenant workspace schemas (`core` schema for settings) (005-workspace-settings)
+- Go 1.25 (backend), TypeScript + React 18 (frontend) + Chi v5, pgx v5, Apollo Client, Vite, @duradx/workflow-builder-reac (009-ai-core-metadata)
+- PostgreSQL 14+ with multi-tenant schemas (core, metadata, workspace_<id>) (009-ai-core-metadata)
 
 ## Recent Changes
 - 001-bpms-modules: Added Go 1.25 (backend), React 18 + TypeScript (frontend) + Chi v5, pgx v5, Apollo Client, Vite
