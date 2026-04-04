@@ -1,5 +1,28 @@
 # Changelog
 
+## [2026-04-04] Sidebar UX + Navigation Editor + Module Permissions
+
+### Added
+- Avatar dropdown in header: theme toggle, language switch, workspace switcher, profile, logout
+- Navigation editor (Settings > Navigation) with @dnd-kit drag-drop and show/hide toggles
+- Workspace logo upload + display in sidebar brand
+- Module permissions auto-register: 35 permissions across 11 modules in roles matrix
+- Migration 022: metadata.permission_definition table
+- Real-time sidebar refresh via bpms-nav-updated custom event
+
+### Changed
+- Sidebar restructured: Dashboard + Inbox top, modules middle, Workflows/Settings as orderable items
+- Nav items use COALESCE upsert to repair empty labels/routes
+- super_admin bypasses all permission checks
+
+### Fixed
+- Module objects deactivated during migration now reactivate on upsert (is_active = true)
+- Task Lists nav item had empty label and route
+- Sidebar-section CSS uppercase leaked to inbox items
+- Hidden nav items disappeared from editor (now uses navigationItemsAll query)
+
+---
+
 ## [2026-04-04] Notes Module + i18n + Installer Fix
 
 ### Added
