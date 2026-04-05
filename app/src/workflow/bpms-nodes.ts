@@ -224,27 +224,11 @@ export function registerBpmsNodes(): void {
 
 // ─── Dynamic Loading from API ──────────────────────────────
 
-import { STORAGE_KEY, handleExpiredToken } from '../graphql/client'
+import { handleExpiredToken, getValidToken } from '../graphql/client'
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:9090'
 
 let dynamicTypesLoaded = false
-
-function getAuthToken(): string {
-  try {
-    const tokens = localStorage.getItem(STORAGE_KEY)
-    if (tokens) {
-      const parsed = JSON.parse(tokens)
-      const expiresAt = parsed.accessToken?.expiresAt
-      if (expiresAt && new Date(expiresAt) < new Date()) {
-        handleExpiredToken()
-        return ''
-      }
-      return parsed.accessToken?.token || ''
-    }
-  } catch { /* ignore */ }
-  return ''
-}
 
 /**
  * Fetch module-contributed node types from the backend and register them.
@@ -255,7 +239,7 @@ export async function loadAndRegisterNodeTypes(): Promise<void> {
   if (dynamicTypesLoaded) return
 
   try {
-    const token = getAuthToken()
+    const token = await getValidToken()
     if (!token) return
 
     const res = await fetch(`${API_URL}/metadata`, {

@@ -4,28 +4,12 @@
  * with our custom GraphQL handler.
  */
 
-import { STORAGE_KEY, handleExpiredToken } from '../graphql/client'
+import { handleExpiredToken, getValidToken } from '../graphql/client'
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:9090'
 
-function getAuthToken(): string {
-  try {
-    const tokens = localStorage.getItem(STORAGE_KEY)
-    if (tokens) {
-      const parsed = JSON.parse(tokens)
-      const expiresAt = parsed.accessToken?.expiresAt
-      if (expiresAt && new Date(expiresAt) < new Date()) {
-        handleExpiredToken()
-        return ''
-      }
-      return parsed.accessToken?.token || ''
-    }
-  } catch { /* ignore */ }
-  return ''
-}
-
 async function metadataQuery(query: string, variables?: Record<string, unknown>): Promise<Record<string, unknown>> {
-  const token = getAuthToken()
+  const token = await getValidToken()
   if (!token) throw new Error('Not authenticated')
 
   const res = await fetch(`${API_URL}/metadata`, {

@@ -1,4 +1,5 @@
 import { useState, useCallback, useRef, useEffect } from 'react'
+import { getValidToken } from '../graphql/client'
 
 export interface ChatMessage {
   id: string
@@ -66,6 +67,8 @@ function parseDBMessages(messages: any[]): ChatMessage[] {
 }
 
 function getAuthHeaders(): Record<string, string> {
+  // Sync helper for non-critical fetches (conversation list/load).
+  // These will retry on next refresh if token is stale.
   const tokens = localStorage.getItem('bpms_tokens')
   if (!tokens) return {}
   try {
@@ -114,10 +117,8 @@ export function useAIChat(options?: UseAIChatOptions): UseAIChatReturn {
 
     try {
       const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:9090'
-      const tokens = localStorage.getItem('bpms_tokens')
-      if (!tokens) throw new Error('Not authenticated')
-      const token = JSON.parse(tokens).accessToken?.token
-      if (!token) throw new Error('No access token')
+      const token = await getValidToken()
+      if (!token) throw new Error('Not authenticated')
 
       const response = await fetch(`${API_URL}/ai/chat`, {
         method: 'POST',

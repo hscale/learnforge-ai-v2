@@ -6,34 +6,109 @@ const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:9090'
 
 const STORAGE_KEY = 'bpms_tokens'
 
+// ─── Token Refresh ─────────────────────────────────────────
+// Silently refresh the access token using the stored refresh token.
+// Returns the new access token string, or '' on failure (which triggers logout).
+
+let refreshPromise: Promise<string> | null = null
+
+async function refreshAccessToken(): Promise<string> {
+  // Deduplicate concurrent refresh attempts
+  if (refreshPromise) return refreshPromise
+  refreshPromise = (async () => {
+    try {
+      const stored = localStorage.getItem(STORAGE_KEY)
+      if (!stored) return ''
+      const parsed = JSON.parse(stored)
+      const refreshToken = parsed.refreshToken?.token
+      if (!refreshToken) return ''
+
+      const res = await fetch(`${API_URL}/graphql`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          query: 'mutation($appToken: String!) { renewToken(appToken: $appToken) { tokens { accessToken { token expiresAt } refreshToken { token } } } }',
+          variables: { appToken: refreshToken },
+        }),
+      })
+      if (!res.ok) return ''
+      const json = await res.json()
+      const tokens = json?.data?.renewToken?.tokens
+      if (!tokens?.accessToken?.token) return ''
+
+      // Persist refreshed tokens
+      const newStored = {
+        accessToken: tokens.accessToken,
+        refreshToken: tokens.refreshToken || parsed.refreshToken,
+      }
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(newStored))
+      return tokens.accessToken.token as string
+    } catch {
+      return ''
+    } finally {
+      refreshPromise = null
+    }
+  })()
+  return refreshPromise
+}
+
+/** Check if the stored access token is expired or about to expire (within 60s buffer). */
+function isTokenExpired(): boolean {
+  try {
+    const stored = localStorage.getItem(STORAGE_KEY)
+    if (!stored) return true
+    const parsed = JSON.parse(stored)
+    const expiresAt = parsed.accessToken?.expiresAt
+    if (!expiresAt) return true
+    // Refresh 60s before actual expiry to avoid race conditions
+    return new Date(expiresAt).getTime() - Date.now() < 60_000
+  } catch { return true }
+}
+
+/**
+ * Get a valid access token — refreshes automatically if expired.
+ * Used by raw fetch callers (AI chat, workflow API, etc.).
+ */
+async function getValidToken(): Promise<string> {
+  if (!isTokenExpired()) {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}')
+      return parsed.accessToken?.token || ''
+    } catch { return '' }
+  }
+  const newToken = await refreshAccessToken()
+  if (!newToken) {
+    handleExpiredToken()
+    return ''
+  }
+  return newToken
+}
+
+// ─── Apollo Links ──────────────────────────────────────────
+
 const httpLink = createHttpLink({ uri: `${API_URL}/graphql` })
 
-const authLink = setContext((_, { headers }) => {
-  const tokens = localStorage.getItem(STORAGE_KEY)
-  let token = ''
-  if (tokens) {
-    try {
-      const parsed = JSON.parse(tokens)
-      // Check if token is expired before sending
-      const expiresAt = parsed.accessToken?.expiresAt
-      if (expiresAt && new Date(expiresAt) < new Date()) {
-        handleExpiredToken()
-        return { headers }
-      }
-      token = parsed.accessToken?.token || ''
-    } catch { /* ignore */ }
-  }
+const authLink = setContext(async (_, { headers }) => {
+  const token = await getValidToken()
   return {
     headers: { ...headers, ...(token ? { authorization: `Bearer ${token}` } : {}) }
   }
 })
 
-// Intercept UNAUTHENTICATED errors from any Apollo query/mutation
-const errorLink = onError(({ graphQLErrors }) => {
+// Intercept UNAUTHENTICATED errors — attempt refresh before giving up
+const errorLink = onError(({ graphQLErrors, forward, operation }) => {
   if (graphQLErrors) {
     for (const err of graphQLErrors) {
       if (err.extensions?.code === 'UNAUTHENTICATED' || err.message?.includes('token is expired')) {
-        handleExpiredToken()
+        // Try refresh once, then retry the failed operation
+        refreshAccessToken().then(newToken => {
+          if (newToken) {
+            // Retry will happen on next query — Apollo doesn't support inline retry from onError easily
+            // The authLink will pick up the new token on the next request
+          } else {
+            handleExpiredToken()
+          }
+        })
         break
       }
     }
@@ -60,4 +135,4 @@ export const metaClient = new ApolloClient({
 })
 
 // Export for use by raw fetch helpers (workflow/api.ts, etc.)
-export { STORAGE_KEY, handleExpiredToken }
+export { STORAGE_KEY, handleExpiredToken, getValidToken }

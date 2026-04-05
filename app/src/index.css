@@ -350,8 +350,8 @@ input:focus, textarea:focus {
 .sidebar-nav {
   display: flex;
   flex-direction: column;
-  gap: 1px;
-  padding: 0 8px;
+  gap: 4px;
+  padding: 4px 8px 0;
   overflow-y: auto;
   flex: 1;
   min-height: 0;
@@ -393,25 +393,28 @@ input:focus, textarea:focus {
   text-transform: uppercase;
   letter-spacing: 1.5px;
   color: var(--text-light);
+  flex-shrink: 0;
 }
 
 /* Visual separator between module sections in sidebar */
 .sidebar-nav > div + div {
   border-top: 1px solid var(--border);
-  margin-top: 4px;
-  padding-top: 4px;
+  margin-top: 6px;
+  padding-top: 6px;
 }
 
-.sidebar-nav > .sidebar-section {
+/* Separator when a module group follows a nav-item (hardcoded → dynamic transition) */
+.sidebar-nav > a.nav-item + div {
   border-top: 1px solid var(--border);
-  margin-top: 4px;
+  margin-top: 6px;
+  padding-top: 6px;
 }
 
 .nav-item {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 12px;
+  padding: 8px 12px;
   border-radius: var(--radius-sm);
   color: var(--text-sidebar);
   text-decoration: none;
@@ -420,6 +423,7 @@ input:focus, textarea:focus {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+  flex-shrink: 0;
 }
 
 .nav-item .nav-label {

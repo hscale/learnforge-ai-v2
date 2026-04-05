@@ -5,7 +5,7 @@
  */
 
 import { useState, useEffect, useCallback } from 'react'
-import { STORAGE_KEY, handleExpiredToken } from '../graphql/client'
+import { getValidToken } from '../graphql/client'
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:9090'
 
@@ -35,26 +35,10 @@ const OBJECTS_QUERY = `{ objects { edges { node {
 // Module-level cache so we don't re-fetch on every editor mount
 let cachedObjects: WorkspaceObject[] | null = null
 
-function getAuthToken(): string {
-  try {
-    const tokens = localStorage.getItem(STORAGE_KEY)
-    if (tokens) {
-      const parsed = JSON.parse(tokens)
-      const expiresAt = parsed.accessToken?.expiresAt
-      if (expiresAt && new Date(expiresAt) < new Date()) {
-        handleExpiredToken()
-        return ''
-      }
-      return parsed.accessToken?.token || ''
-    }
-  } catch { /* ignore */ }
-  return ''
-}
-
 async function fetchObjects(): Promise<WorkspaceObject[]> {
   if (cachedObjects) return cachedObjects
 
-  const token = getAuthToken()
+  const token = await getValidToken()
   if (!token) return []
 
   const res = await fetch(`${API_URL}/metadata`, {
