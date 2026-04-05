@@ -27,6 +27,7 @@ const i18n: Record<string, Record<string, string>> = {
 	en: {
 		cta: "Get Started", product: "Product", resources: "Resources", connect: "Connect",
 		aiCore: "AI Core", features: "Features", modules: "Modules", pricing: "Pricing",
+		blog: "Blog",
 		getStarted: "Get Started", login: "Login", contact: "Contact",
 		github: "GitHub", email: "Email Us", rights: "All rights reserved.",
 		light: "Light", dark: "Dark", system: "System", tagline: "AI-Powered Business Process Management",
@@ -34,6 +35,7 @@ const i18n: Record<string, Record<string, string>> = {
 	vi: {
 		cta: "Bắt đầu", product: "Sản phẩm", resources: "Tài nguyên", connect: "Kết nối",
 		aiCore: "AI Core", features: "Tính năng", modules: "Module", pricing: "Bảng giá",
+		blog: "Bài viết",
 		getStarted: "Bắt đầu", login: "Đăng nhập", contact: "Liên hệ",
 		github: "GitHub", email: "Gửi email", rights: "Bản quyền đã được bảo hộ.",
 		light: "Sáng", dark: "Tối", system: "Hệ thống", tagline: "Quản lý quy trình doanh nghiệp với AI",
@@ -41,6 +43,7 @@ const i18n: Record<string, Record<string, string>> = {
 	ja: {
 		cta: "始める", product: "製品", resources: "リソース", connect: "つながる",
 		aiCore: "AI コア", features: "機能", modules: "モジュール", pricing: "料金",
+		blog: "ブログ",
 		getStarted: "始める", login: "ログイン", contact: "お問い合わせ",
 		github: "GitHub", email: "メール", rights: "全著作権所有。",
 		light: "ライト", dark: "ダーク", system: "システム", tagline: "AI搭載ビジネスプロセス管理",
@@ -48,6 +51,7 @@ const i18n: Record<string, Record<string, string>> = {
 	ko: {
 		cta: "시작하기", product: "제품", resources: "리소스", connect: "연결",
 		aiCore: "AI 코어", features: "기능", modules: "모듈", pricing: "요금제",
+		blog: "블로그",
 		getStarted: "시작하기", login: "로그인", contact: "문의",
 		github: "GitHub", email: "이메일", rights: "모든 권리 보유.",
 		light: "라이트", dark: "다크", system: "시스템", tagline: "AI 기반 비즈니스 프로세스 관리",
@@ -55,6 +59,7 @@ const i18n: Record<string, Record<string, string>> = {
 	fr: {
 		cta: "Commencer", product: "Produit", resources: "Ressources", connect: "Contact",
 		aiCore: "AI Core", features: "Fonctionnalités", modules: "Modules", pricing: "Tarifs",
+		blog: "Blog",
 		getStarted: "Commencer", login: "Connexion", contact: "Contact",
 		github: "GitHub", email: "Email", rights: "Tous droits réservés.",
 		light: "Clair", dark: "Sombre", system: "Système", tagline: "Gestion des processus métier par IA",
@@ -62,6 +67,7 @@ const i18n: Record<string, Record<string, string>> = {
 	zh: {
 		cta: "开始使用", product: "产品", resources: "资源", connect: "联系",
 		aiCore: "AI 核心", features: "功能", modules: "模块", pricing: "价格",
+		blog: "博客",
 		getStarted: "开始使用", login: "登录", contact: "联系我们",
 		github: "GitHub", email: "邮件", rights: "保留所有权利。",
 		light: "浅色", dark: "深色", system: "系统", tagline: "AI驱动的业务流程管理",
@@ -139,6 +145,7 @@ const pageCtx = createPublicPageContext({
 					<a href={`${prefix}/#features`}>{t.features}</a>
 					<a href={`${prefix}/#modules`}>{t.modules}</a>
 					<a href={`${prefix}/pricing`}>{t.pricing}</a>
+					<a href={`${prefix}/posts`}>{t.blog}</a>
 					<a href={`${prefix}/contact`}>{t.contact}</a>
 				</div>
 				<div class="nav-actions">
@@ -200,6 +207,7 @@ const pageCtx = createPublicPageContext({
 						<a href={`${prefix}/#features`}>{t.features}</a>
 						<a href={`${prefix}/#modules`}>{t.modules}</a>
 						<a href={`${prefix}/pricing`}>{t.pricing}</a>
+						<a href={`${prefix}/posts`}>{t.blog}</a>
 					</div>
 					<div class="footer-col">
 						<h4>{t.resources}</h4>

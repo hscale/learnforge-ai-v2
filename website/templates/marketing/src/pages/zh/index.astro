@@ -1,5 +1,5 @@
 ---
-import { getEmDashEntry } from "emdash";
+import { getEmDashEntry, getEmDashCollection } from "emdash";
 import Base from "../../layouts/Base.astro";
 import MarketingBlocks from "../../components/MarketingBlocks.astro";
 
@@ -11,6 +11,17 @@ try {
 
 const pageTitle = page?.data.title;
 const pageContent = page?.data.content;
+
+let latestPosts: any[] = [];
+try {
+	const result = await getEmDashCollection("posts", {
+		orderBy: "created_at",
+		order: "desc",
+		limit: 6,
+		locale: "zh",
+	});
+	latestPosts = result.entries || [];
+} catch {}
 ---
 
 <Base
@@ -30,6 +41,26 @@ const pageContent = page?.data.content;
 			</div>
 		)
 	}
+
+	{latestPosts && latestPosts.length > 0 && (
+		<section class="latest-posts">
+			<div class="container">
+				<h2 class="section-heading">最新博客文章</h2>
+				<div class="posts-grid">
+					{latestPosts.map((post) => (
+						<a href={`/zh/posts/${post.id}`} class="post-card">
+							<h3 class="post-title">{post.data.title}</h3>
+							{post.data.excerpt && <p class="post-excerpt">{post.data.excerpt}</p>}
+							<span class="post-link">阅读更多 &rarr;</span>
+						</a>
+					))}
+				</div>
+				<div class="posts-cta">
+					<a href="/zh/posts" class="btn btn-secondary">查看全部 &rarr;</a>
+				</div>
+			</div>
+		</section>
+	)}
 </Base>
 
 <style>
@@ -47,5 +78,81 @@ const pageContent = page?.data.content;
 	.empty-state p {
 		color: var(--color-muted);
 		margin-bottom: var(--spacing-xl);
+	}
+
+	.latest-posts {
+		padding: var(--spacing-5xl) 0;
+		border-top: 1px solid var(--color-border);
+	}
+
+	.section-heading {
+		text-align: center;
+		margin-bottom: var(--spacing-3xl);
+		font-size: var(--font-size-3xl);
+		font-weight: 700;
+	}
+
+	.posts-grid {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: var(--spacing-xl);
+	}
+
+	.post-card {
+		display: flex;
+		flex-direction: column;
+		gap: var(--spacing-sm);
+		padding: var(--spacing-xl);
+		background: var(--color-surface);
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-lg);
+		transition: border-color var(--transition-base), box-shadow var(--transition-base), transform var(--transition-base);
+	}
+
+	.post-card:hover {
+		border-color: var(--color-primary);
+		box-shadow: 0 0 24px var(--color-glow), 0 8px 16px rgba(0,0,0,.3);
+		transform: translateY(-2px);
+	}
+
+	.post-card .post-title {
+		font-size: var(--font-size-lg);
+		font-weight: 600;
+		line-height: 1.4;
+	}
+
+	.post-card .post-excerpt {
+		font-size: var(--font-size-sm);
+		color: var(--color-muted);
+		line-height: 1.6;
+		display: -webkit-box;
+		-webkit-line-clamp: 3;
+		-webkit-box-orient: vertical;
+		overflow: hidden;
+	}
+
+	.post-card .post-link {
+		font-size: var(--font-size-sm);
+		font-weight: 600;
+		color: var(--color-primary);
+		margin-top: auto;
+		padding-top: var(--spacing-sm);
+	}
+
+	.posts-cta {
+		text-align: center;
+		margin-top: var(--spacing-2xl);
+	}
+
+	@media (max-width: 768px) {
+		.posts-grid {
+			grid-template-columns: repeat(2, 1fr);
+		}
+	}
+
+	@media (max-width: 540px) {
+		.posts-grid {
+			grid-template-columns: 1fr;
+		}
 	}
 </style>
