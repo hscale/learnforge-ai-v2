@@ -2655,7 +2655,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/general.svg",
+						"alt": "Introducing ISO BPMS"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -2742,7 +2746,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/technology.svg",
+						"alt": "How the AI Workflow Builder Works"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -2828,7 +2836,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/general.svg",
+						"alt": "Metadata-Driven Architecture Explained"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -2914,7 +2926,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/general.svg",
+						"alt": "Building Custom Modules"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -3000,7 +3016,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/general.svg",
+						"alt": "The ISO BPMS GraphQL API"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -3108,7 +3128,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/manufacturing.svg",
+						"alt": "How Manufacturers Streamline Quality Control with BPM"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -3217,7 +3241,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/technology.svg",
+						"alt": "Digital Transformation for Small Businesses: A BPM Guide"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -3326,7 +3354,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/healthcare.svg",
+						"alt": "Why Healthcare Needs Automated Workflow Management"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -3435,7 +3467,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/technology.svg",
+						"alt": "Reduce Operational Costs with AI Process Automation"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -3544,7 +3580,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/general.svg",
+						"alt": "How Real Estate Agencies Manage Pipelines with CRM"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -3653,7 +3693,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/finance.svg",
+						"alt": "Financial Compliance Made Simple with Audit Trails"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -3762,7 +3806,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/hr.svg",
+						"alt": "How HR Teams Automate Employee Onboarding Workflows"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -3871,7 +3919,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/logistics.svg",
+						"alt": "Supply Chain Optimization with Inventory Management"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -3980,7 +4032,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/general.svg",
+						"alt": "Project Management Best Practices with BPM Tools"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -4089,7 +4145,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/general.svg",
+						"alt": "How Education Institutions Digitize Admin Processes"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -4198,7 +4258,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/general.svg",
+						"alt": "Customer Support Automation: Cut Resolution Time"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -4307,7 +4371,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/general.svg",
+						"alt": "How Construction Companies Track Projects and Resources"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -4416,7 +4484,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/retail.svg",
+						"alt": "E-Commerce Order Management with Workflow Automation"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -4525,7 +4597,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/legal.svg",
+						"alt": "Legal Firms: Automate Document Approval Workflows"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -4634,7 +4710,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/general.svg",
+						"alt": "How Nonprofits Use BPM to Manage Grants and Donations"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -4743,7 +4823,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/logistics.svg",
+						"alt": "How Logistics Companies Automate Shipping Workflows"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -4852,7 +4936,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/logistics.svg",
+						"alt": "Procurement Automation: Purchase Request to Payment"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -4962,7 +5050,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/technology.svg",
+						"alt": "How Startups Scale Ops Without Engineering Overhead"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -5072,7 +5164,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/technology.svg",
+						"alt": "Building Custom Approval Chains with Visual Workflows"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -5181,7 +5277,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/general.svg",
+						"alt": "How Government Agencies Digitize Citizen Services"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -5290,7 +5390,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/logistics.svg",
+						"alt": "Retail Inventory: Real-Time Stock Tracking with BPM"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -5399,7 +5503,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/technology.svg",
+						"alt": "Marketing Campaign Management with AI Analytics"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -5508,7 +5616,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/general.svg",
+						"alt": "How Consulting Firms Track Billable Hours and Projects"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -5617,7 +5729,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/finance.svg",
+						"alt": "Insurance Claims Processing: Automate the Lifecycle"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -5726,7 +5842,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/finance.svg",
+						"alt": "How Food & Beverage Companies Manage Compliance"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -5835,7 +5955,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/general.svg",
+						"alt": "Multi-Department Collaboration with Shared Workflows"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -5944,7 +6068,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/finance.svg",
+						"alt": "How Accounting Firms Automate Client Engagements"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -6053,7 +6181,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/logistics.svg",
+						"alt": "Warehouse Ops: Automating Receiving and Dispatch"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -6162,7 +6294,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/technology.svg",
+						"alt": "How SaaS Companies Use BPM for Customer Success"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -6271,7 +6407,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/technology.svg",
+						"alt": "Build a No-Code Business App in Minutes with AI"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -6383,7 +6523,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/manufacturing.svg",
+						"alt": "Doanh nghiệp sản xuất tối ưu kiểm soát chất lượng với BPM"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -6494,7 +6638,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/technology.svg",
+						"alt": "Chuyển đổi số cho doanh nghiệp nhỏ: Tiếp cận BPM"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -6605,7 +6753,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/healthcare.svg",
+						"alt": "Tại sao tổ chức y tế cần quản lý quy trình tự động"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -6716,7 +6868,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/technology.svg",
+						"alt": "Giảm chi phí vận hành với tự động hóa quy trình AI"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -6827,7 +6983,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/general.svg",
+						"alt": "Đại lý BĐS quản lý pipeline khách hàng với CRM"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -6938,7 +7098,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/finance.svg",
+						"alt": "Tuân thủ tài chính đơn giản với nhật ký kiểm toán tự động"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -7049,7 +7213,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/hr.svg",
+						"alt": "Đội HR tự động hóa quy trình tiếp nhận nhân viên mới"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -7160,7 +7328,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/logistics.svg",
+						"alt": "Tối ưu chuỗi cung ứng qua module quản lý kho"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -7271,7 +7443,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/general.svg",
+						"alt": "Thực tiễn quản lý dự án với công cụ metadata"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -7382,7 +7558,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/general.svg",
+						"alt": "Tổ chức giáo dục số hóa quy trình hành chính"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -7493,7 +7673,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/general.svg",
+						"alt": "Tự động hóa hỗ trợ KH: Giảm thời gian xử lý ticket"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -7604,7 +7788,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/general.svg",
+						"alt": "Công ty xây dựng theo dõi dự án và tài nguyên"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -7715,7 +7903,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/retail.svg",
+						"alt": "Quản lý đơn hàng TMĐT với tự động hóa quy trình"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -7826,7 +8018,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/legal.svg",
+						"alt": "Công ty luật: Tự động hóa phê duyệt tài liệu"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -7937,7 +8133,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/general.svg",
+						"alt": "Tổ chức phi lợi nhuận quản lý tài trợ với BPM"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -8048,7 +8248,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/logistics.svg",
+						"alt": "Công ty logistics tự động hóa vận chuyển và giao hàng"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -8159,7 +8363,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/logistics.svg",
+						"alt": "Tự động hóa mua sắm: Từ yêu cầu đến thanh toán"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -8271,7 +8479,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/technology.svg",
+						"alt": "Startup mở rộng vận hành không cần đội kỹ thuật"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -8383,7 +8595,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/technology.svg",
+						"alt": "Xây dựng chuỗi phê duyệt với thiết kế workflow trực quan"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -8494,7 +8710,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/general.svg",
+						"alt": "Cơ quan chính phủ số hóa yêu cầu dịch vụ công"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -8605,7 +8825,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/logistics.svg",
+						"alt": "Quản lý kho bán lẻ: Theo dõi tồn kho thời gian thực"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -8716,7 +8940,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/technology.svg",
+						"alt": "Quản lý chiến dịch marketing với phân tích AI"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -8827,7 +9055,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/general.svg",
+						"alt": "Công ty tư vấn theo dõi giờ tính phí và dự án"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -8938,7 +9170,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/finance.svg",
+						"alt": "Xử lý khiếu nại bảo hiểm: Tự động toàn vòng đời"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -9049,7 +9285,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/finance.svg",
+						"alt": "Doanh nghiệp F&B quản lý tuân thủ quy định"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -9160,7 +9400,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/general.svg",
+						"alt": "Phối hợp đa phòng ban với nền tảng workflow chung"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -9271,7 +9515,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/finance.svg",
+						"alt": "Công ty kế toán tự động hóa tương tác khách hàng"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -9382,7 +9630,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/logistics.svg",
+						"alt": "Vận hành kho bãi: Tự động nhận và xuất hàng"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -9493,7 +9745,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/technology.svg",
+						"alt": "Công ty SaaS sử dụng BPM cho thành công khách hàng"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -9604,7 +9860,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/technology.svg",
+						"alt": "Xây dựng ứng dụng doanh nghiệp no-code với AI"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -9716,7 +9976,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/manufacturing.svg",
+						"alt": "製造業がBPMで品質管理を効率化する方法"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -9827,7 +10091,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/technology.svg",
+						"alt": "中小企業のデジタルトランスフォーメーション：BPMアプローチ"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -9938,7 +10206,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/healthcare.svg",
+						"alt": "医療機関にワークフロー自動化が必要な理由"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -10049,7 +10321,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/technology.svg",
+						"alt": "AI搭載プロセス自動化で運用コストを削減"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -10160,7 +10436,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/general.svg",
+						"alt": "不動産会社がCRMで顧客パイプラインを管理する方法"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -10271,7 +10551,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/finance.svg",
+						"alt": "監査証跡の自動化で財務コンプライアンスを簡素化"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -10382,7 +10666,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/hr.svg",
+						"alt": "人事チームが従業員オンボーディングを自動化する方法"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -10493,7 +10781,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/logistics.svg",
+						"alt": "在庫管理モジュールによるサプライチェーン最適化"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -10604,7 +10896,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/general.svg",
+						"alt": "メタデータ駆動ツールを活用したプロジェクト管理"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -10715,7 +11011,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/general.svg",
+						"alt": "教育機関が事務プロセスをデジタル化する方法"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -10826,7 +11126,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/general.svg",
+						"alt": "カスタマーサポート自動化：チケット解決時間の短縮"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -10937,7 +11241,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/general.svg",
+						"alt": "建設会社がプロジェクトとリソースを追跡する方法"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -11048,7 +11356,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/retail.svg",
+						"alt": "ワークフロー自動化によるEC注文管理"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -11159,7 +11471,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/legal.svg",
+						"alt": "法律事務所：文書承認ワークフローの自動化"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -11270,7 +11586,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/general.svg",
+						"alt": "NPOがBPMで助成金・寄付を管理する方法"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -11381,7 +11701,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/logistics.svg",
+						"alt": "物流会社が配送ワークフローを自動化する方法"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -11492,7 +11816,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/logistics.svg",
+						"alt": "調達自動化：購買依頼から支払いまで"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -11604,7 +11932,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/technology.svg",
+						"alt": "スタートアップがエンジニアリング負荷なく運用を拡大する方法"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -11716,7 +12048,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/technology.svg",
+						"alt": "ビジュアルワークフローデザイナーで承認チェーンを構築"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -11827,7 +12163,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/general.svg",
+						"alt": "政府機関が市民サービス要求をデジタル化する方法"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -11938,7 +12278,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/logistics.svg",
+						"alt": "小売在庫管理：リアルタイム在庫追跡"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -12049,7 +12393,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/technology.svg",
+						"alt": "AI分析によるマーケティングキャンペーン管理"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -12160,7 +12508,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/general.svg",
+						"alt": "コンサルティング会社が稼働時間とプロジェクトを追跡する方法"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -12271,7 +12623,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/finance.svg",
+						"alt": "保険金請求処理：ライフサイクル全体の自動化"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -12382,7 +12738,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/finance.svg",
+						"alt": "食品・飲料企業がコンプライアンスを管理する方法"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -12493,7 +12853,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/general.svg",
+						"alt": "共有ワークフロープラットフォームによる部門間連携"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -12604,7 +12968,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/finance.svg",
+						"alt": "会計事務所がクライアント対応を自動化する方法"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -12715,7 +13083,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/logistics.svg",
+						"alt": "倉庫運営：入出荷の自動化"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -12826,7 +13198,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/technology.svg",
+						"alt": "SaaS企業がBPMでカスタマーサクセスを実現する方法"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -12937,7 +13313,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/technology.svg",
+						"alt": "AIでノーコードビジネスアプリを数分で構築"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -13049,7 +13429,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/manufacturing.svg",
+						"alt": "제조업체가 BPM으로 품질 관리를 최적화하는 방법"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -13160,7 +13544,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/technology.svg",
+						"alt": "중소기업의 디지털 전환: BPM 접근법"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -13271,7 +13659,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/healthcare.svg",
+						"alt": "의료 기관에 자동화된 워크플로우 관리가 필요한 이유"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -13382,7 +13774,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/technology.svg",
+						"alt": "AI 기반 프로세스 자동화로 운영 비용 절감"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -13493,7 +13889,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/general.svg",
+						"alt": "부동산 에이전시가 CRM으로 고객 파이프라인을 관리하는 방법"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -13604,7 +14004,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/finance.svg",
+						"alt": "자동 감사 추적으로 간소화된 재무 컴플라이언스"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -13715,7 +14119,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/hr.svg",
+						"alt": "HR 팀이 직원 온보딩 워크플로우를 자동화하는 방법"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -13826,7 +14234,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/logistics.svg",
+						"alt": "재고 관리 모듈을 통한 공급망 최적화"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -13937,7 +14349,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/general.svg",
+						"alt": "메타데이터 기반 도구를 활용한 프로젝트 관리 모범 사례"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -14048,7 +14464,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/general.svg",
+						"alt": "교육 기관이 행정 프로세스를 디지털화하는 방법"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -14159,7 +14579,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/general.svg",
+						"alt": "고객 지원 자동화: 티켓 해결 시간 단축"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -14270,7 +14694,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/general.svg",
+						"alt": "건설 회사가 프로젝트와 리소스를 추적하는 방법"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -14381,7 +14809,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/retail.svg",
+						"alt": "워크플로우 자동화를 통한 이커머스 주문 관리"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -14492,7 +14924,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/legal.svg",
+						"alt": "법률 사무소: 문서 승인 워크플로우 자동화"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -14603,7 +15039,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/general.svg",
+						"alt": "비영리단체가 BPM으로 보조금과 기부금을 관리하는 방법"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -14714,7 +15154,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/logistics.svg",
+						"alt": "물류 회사가 배송 워크플로우를 자동화하는 방법"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -14825,7 +15269,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/logistics.svg",
+						"alt": "구매 자동화: 구매 요청에서 결제까지"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -14937,7 +15385,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/technology.svg",
+						"alt": "스타트업이 엔지니어링 부담 없이 운영을 확장하는 방법"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -15049,7 +15501,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/technology.svg",
+						"alt": "비주얼 워크플로우 디자이너로 맞춤 승인 체인 구축"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -15160,7 +15616,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/general.svg",
+						"alt": "정부 기관이 시민 서비스 요청을 디지털화하는 방법"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -15271,7 +15731,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/logistics.svg",
+						"alt": "소매 재고 관리: 실시간 재고 추적"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -15382,7 +15846,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/technology.svg",
+						"alt": "AI 기반 분석을 활용한 마케팅 캠페인 관리"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -15493,7 +15961,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/general.svg",
+						"alt": "컨설팅 회사가 청구 시간과 프로젝트를 추적하는 방법"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -15604,7 +16076,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/finance.svg",
+						"alt": "보험 청구 처리: 전체 라이프사이클 자동화"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -15715,7 +16191,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/finance.svg",
+						"alt": "식음료 기업이 규정 준수를 관리하는 방법"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -15826,7 +16306,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/general.svg",
+						"alt": "공유 워크플로우 플랫폼으로 다부서 협업"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -15937,7 +16421,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/finance.svg",
+						"alt": "회계 법인이 고객 참여 워크플로우를 자동화하는 방법"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -16048,7 +16536,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/logistics.svg",
+						"alt": "창고 운영: 입출고 자동화"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -16159,7 +16651,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/technology.svg",
+						"alt": "SaaS 기업이 BPM으로 고객 성공을 달성하는 방법"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -16270,7 +16766,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/technology.svg",
+						"alt": "AI로 몇 분 만에 노코드 비즈니스 앱 구축"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -16382,7 +16882,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/manufacturing.svg",
+						"alt": "Comment les industriels optimisent le contrôle qualité avec le BPM"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -16493,7 +16997,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/technology.svg",
+						"alt": "Transformation numérique des PME : l'approche BPM"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -16604,7 +17112,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/healthcare.svg",
+						"alt": "Pourquoi les établissements de santé ont besoin de workflows automatisés"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -16715,7 +17227,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/technology.svg",
+						"alt": "Réduire les coûts opérationnels avec l'automatisation IA"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -16826,7 +17342,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/general.svg",
+						"alt": "Comment les agences immobilières gèrent leurs pipelines clients"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -16937,7 +17457,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/finance.svg",
+						"alt": "Conformité financière simplifiée avec les pistes d'audit automatisées"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -17048,7 +17572,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/hr.svg",
+						"alt": "Comment les RH automatisent l'intégration des nouveaux employés"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -17159,7 +17687,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/logistics.svg",
+						"alt": "Optimisation de la chaîne d'approvisionnement par la gestion des stocks"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -17270,7 +17802,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/general.svg",
+						"alt": "Bonnes pratiques de gestion de projet avec des outils métadonnées"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -17381,7 +17917,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/general.svg",
+						"alt": "Comment les établissements scolaires numérisent leurs processus"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -17492,7 +18032,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/general.svg",
+						"alt": "Automatisation du support client : réduire le temps de résolution"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -17603,7 +18147,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/general.svg",
+						"alt": "Comment les entreprises de BTP suivent projets et ressources"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -17714,7 +18262,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/retail.svg",
+						"alt": "Gestion des commandes e-commerce avec automatisation des workflows"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -17825,7 +18377,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/legal.svg",
+						"alt": "Cabinets d'avocats : automatiser l'approbation de documents"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -17936,7 +18492,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/general.svg",
+						"alt": "Comment les ONG gèrent subventions et dons avec le BPM"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -18047,7 +18607,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/logistics.svg",
+						"alt": "Comment les transporteurs automatisent expédition et livraison"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -18158,7 +18722,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/logistics.svg",
+						"alt": "Automatisation des achats : de la demande au paiement"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -18270,7 +18838,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/technology.svg",
+						"alt": "Comment les startups passent à l'échelle sans surcharge technique"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -18382,7 +18954,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/technology.svg",
+						"alt": "Créer des chaînes d'approbation avec le concepteur visuel"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -18493,7 +19069,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/general.svg",
+						"alt": "Comment les administrations numérisent les demandes citoyennes"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -18604,7 +19184,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/logistics.svg",
+						"alt": "Gestion des stocks retail : suivi en temps réel"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -18715,7 +19299,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/technology.svg",
+						"alt": "Gestion de campagnes marketing avec analytics IA"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -18826,7 +19414,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/general.svg",
+						"alt": "Comment les cabinets de conseil suivent heures et projets"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -18937,7 +19529,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/finance.svg",
+						"alt": "Traitement des sinistres : automatiser le cycle complet"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -19048,7 +19644,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/finance.svg",
+						"alt": "Comment l'agroalimentaire gère la conformité réglementaire"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -19159,7 +19759,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/general.svg",
+						"alt": "Collaboration inter-services avec une plateforme workflow partagée"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -19270,7 +19874,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/finance.svg",
+						"alt": "Comment les cabinets comptables automatisent la relation client"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -19381,7 +19989,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/logistics.svg",
+						"alt": "Opérations d'entrepôt : automatiser réception et expédition"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -19492,7 +20104,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/technology.svg",
+						"alt": "Comment les éditeurs SaaS utilisent le BPM pour le succès client"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -19603,7 +20219,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/technology.svg",
+						"alt": "Créer une application métier no-code en minutes avec l'IA"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -19715,7 +20335,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/manufacturing.svg",
+						"alt": "制造企业如何通过BPM优化质量控制"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -19826,7 +20450,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/technology.svg",
+						"alt": "中小企业数字化转型：BPM方法论"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -19937,7 +20565,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/healthcare.svg",
+						"alt": "医疗机构为何需要自动化工作流管理"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -20048,7 +20680,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/technology.svg",
+						"alt": "通过AI驱动的流程自动化降低运营成本"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -20159,7 +20795,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/general.svg",
+						"alt": "房地产机构如何用CRM管理客户管线"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -20270,7 +20910,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/finance.svg",
+						"alt": "自动审计跟踪简化财务合规"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -20381,7 +21025,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/hr.svg",
+						"alt": "HR团队如何自动化员工入职流程"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -20492,7 +21140,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/logistics.svg",
+						"alt": "通过库存管理模块优化供应链"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -20603,7 +21255,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/general.svg",
+						"alt": "使用元数据驱动工具的项目管理最佳实践"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -20714,7 +21370,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/general.svg",
+						"alt": "教育机构如何数字化行政流程"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -20825,7 +21485,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/general.svg",
+						"alt": "客户支持自动化：缩短工单解决时间"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -20936,7 +21600,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/general.svg",
+						"alt": "建筑公司如何跟踪项目和资源"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -21047,7 +21715,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/retail.svg",
+						"alt": "通过工作流自动化实现电商订单管理"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -21158,7 +21830,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/legal.svg",
+						"alt": "律所：自动化文档审批工作流"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -21269,7 +21945,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/general.svg",
+						"alt": "非营利组织如何用BPM管理资助与捐赠"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -21380,7 +22060,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/logistics.svg",
+						"alt": "物流公司如何自动化运输和配送流程"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -21491,7 +22175,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/logistics.svg",
+						"alt": "采购自动化：从申请到付款"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -21603,7 +22291,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/technology.svg",
+						"alt": "初创企业如何在无需工程团队的情况下扩展运营"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -21715,7 +22407,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/technology.svg",
+						"alt": "使用可视化工作流设计器构建自定义审批链"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -21826,7 +22522,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/general.svg",
+						"alt": "政府机构如何数字化市民服务请求"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -21937,7 +22637,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/logistics.svg",
+						"alt": "零售库存管理：实时库存追踪"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -22048,7 +22752,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/technology.svg",
+						"alt": "AI分析驱动的营销活动管理"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -22159,7 +22867,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/general.svg",
+						"alt": "咨询公司如何追踪计费时间和项目"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -22270,7 +22982,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/finance.svg",
+						"alt": "保险理赔处理：全生命周期自动化"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -22381,7 +23097,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/finance.svg",
+						"alt": "食品饮料企业如何管理合规要求"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -22492,7 +23212,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/general.svg",
+						"alt": "共享工作流平台实现跨部门协作"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -22603,7 +23327,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/finance.svg",
+						"alt": "会计事务所如何自动化客户服务流程"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -22714,7 +23442,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/logistics.svg",
+						"alt": "仓库运营：自动化收发货"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -22825,7 +23557,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/technology.svg",
+						"alt": "SaaS公司如何利用BPM实现客户成功"
+					}
 				},
 				"taxonomies": {
 					"category": [
@@ -22936,7 +23672,11 @@
 								}
 							]
 						}
-					]
+					],
+					"featured_image": {
+						"src": "/blog/technology.svg",
+						"alt": "用AI几分钟构建无代码业务应用"
+					}
 				},
 				"taxonomies": {
 					"category": [

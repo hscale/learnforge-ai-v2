@@ -20,6 +20,7 @@ const postContent = post.data.content;
 <Base
 	title={post.data.title}
 	description={post.data.excerpt || ""}
+	image={post.data.featured_image?.src || "/blog/general.svg"}
 >
 	<article class="post-article">
 		<div class="container">
