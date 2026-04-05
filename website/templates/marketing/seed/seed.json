@@ -2,14 +2,14 @@
 	"$schema": "https://emdashcms.com/seed.schema.json",
 	"version": "1",
 	"meta": {
-		"name": "Marketing Starter",
-		"description": "A conversion-focused marketing site with landing pages",
-		"author": "EmDash"
+		"name": "ISO BPMS",
+		"description": "Marketing website and blog for ISO BPMS — AI-powered business process management",
+		"author": "NetADX AI"
 	},
 
 	"settings": {
-		"title": "Acme",
-		"tagline": "Build products people actually want"
+		"title": "ISO BPMS",
+		"tagline": "AI-Powered Business Process Management"
 	},
 
 	"collections": [
@@ -22,14 +22,77 @@
 				{
 					"slug": "title",
 					"label": "Title",
-					"type": "string",
-					"required": true
+					"type": "string"
 				},
 				{
 					"slug": "content",
 					"label": "Content",
 					"type": "portableText"
 				}
+			]
+		},
+		{
+			"slug": "posts",
+			"label": "Posts",
+			"labelSingular": "Post",
+			"supports": ["drafts", "revisions", "search", "seo"],
+			"commentsEnabled": true,
+			"fields": [
+				{
+					"slug": "title",
+					"label": "Title",
+					"type": "string",
+					"required": true,
+					"searchable": true
+				},
+				{
+					"slug": "featured_image",
+					"label": "Featured Image",
+					"type": "image"
+				},
+				{
+					"slug": "content",
+					"label": "Content",
+					"type": "portableText",
+					"searchable": true
+				},
+				{
+					"slug": "excerpt",
+					"label": "Excerpt",
+					"type": "text"
+				}
+			]
+		}
+	],
+
+	"taxonomies": [
+		{
+			"slug": "category",
+			"name": "category",
+			"label": "Categories",
+			"hierarchical": true,
+			"collections": ["posts"],
+			"terms": [
+				{ "slug": "product-updates", "label": "Product Updates" },
+				{ "slug": "engineering", "label": "Engineering" },
+				{ "slug": "guides", "label": "Guides" },
+				{ "slug": "company", "label": "Company" }
+			]
+		},
+		{
+			"slug": "tag",
+			"name": "tag",
+			"label": "Tags",
+			"hierarchical": false,
+			"collections": ["posts"],
+			"terms": [
+				{ "slug": "ai", "label": "AI" },
+				{ "slug": "workflow", "label": "Workflow" },
+				{ "slug": "metadata", "label": "Metadata" },
+				{ "slug": "modules", "label": "Modules" },
+				{ "slug": "graphql", "label": "GraphQL" },
+				{ "slug": "open-source", "label": "Open Source" },
+				{ "slug": "tutorial", "label": "Tutorial" }
 			]
 		}
 	],
@@ -39,10 +102,85 @@
 			"name": "primary",
 			"label": "Primary Navigation",
 			"items": [
+				{ "type": "custom", "label": "AI Core", "url": "/#ai-core" },
 				{ "type": "custom", "label": "Features", "url": "/#features" },
+				{ "type": "custom", "label": "Modules", "url": "/#modules" },
+				{ "type": "custom", "label": "Blog", "url": "/posts" },
 				{ "type": "custom", "label": "Pricing", "url": "/pricing" },
 				{ "type": "custom", "label": "Contact", "url": "/contact" }
 			]
+		}
+	],
+
+	"widgetAreas": [
+		{
+			"name": "sidebar",
+			"label": "Sidebar",
+			"widgets": [
+				{
+					"type": "content",
+					"config": {
+						"body": "ISO BPMS is an AI-powered, metadata-driven business process management platform."
+					}
+				}
+			]
+		},
+		{
+			"name": "footer",
+			"label": "Footer",
+			"widgets": [
+				{
+					"type": "content",
+					"config": {
+						"body": "ISO BPMS is an AI-powered, metadata-driven business process management platform. Define objects, fields, workflows, and automations without code."
+					}
+				}
+			]
+		}
+	],
+
+	"sections": [
+		{
+			"slug": "newsletter-signup",
+			"label": "Newsletter Signup",
+			"title": "Stay Updated",
+			"content": [
+				{
+					"_type": "block",
+					"_key": "ns-1",
+					"style": "normal",
+					"children": [{ "_type": "span", "text": "Subscribe to get the latest ISO BPMS updates." }]
+				}
+			]
+		},
+		{
+			"slug": "try-isobpms",
+			"label": "Try ISO BPMS",
+			"title": "Try ISO BPMS",
+			"content": [
+				{
+					"_type": "block",
+					"_key": "ti-1",
+					"style": "normal",
+					"children": [{ "_type": "span", "text": "Start building AI-powered business processes today." }]
+				}
+			]
+		}
+	],
+
+	"bylines": [
+		{
+			"id": "byline-isobpms",
+			"slug": "isobpms-team",
+			"name": "ISO BPMS Team",
+			"displayName": "ISO BPMS Team"
+		},
+		{
+			"id": "byline-guest",
+			"slug": "guest-contributor",
+			"name": "Guest Contributor",
+			"displayName": "Guest Contributor",
+			"isGuest": true
 		}
 	],
 
@@ -58,71 +196,187 @@
 						{
 							"_type": "marketing.hero",
 							"_key": "hero",
-							"headline": "Build products people actually want",
-							"subheadline": "The all-in-one platform for modern teams. Ship faster, collaborate better, and focus on what matters.",
-							"primaryCta": { "label": "Start Free Trial", "url": "/signup" },
-							"secondaryCta": { "label": "Watch Demo", "url": "/demo" }
+							"headline": "AI-Powered Processes, <span class='highlight'>Zero Code</span>",
+							"subheadline": "Describe what you need in plain language. The AI builds objects, fields, and workflows — so your system evolves as fast as your business.",
+							"primaryCta": { "label": "Start Free with AI", "url": "https://app.isobpms.com/signup" },
+							"secondaryCta": { "label": "Watch AI Demo", "url": "#ai-core" }
+						},
+						{
+							"_type": "marketing.aiCore",
+							"_key": "ai-core",
+							"badge": "AI CORE",
+							"headline": "AI is not a feature. It's the foundation.",
+							"subheadline": "Every part of ISO BPMS is AI-native — from schema generation to workflow orchestration.",
+							"capabilities": [
+								{
+									"icon": "brain",
+									"title": "Schema Generation",
+									"description": "Describe a business object in natural language. AI creates the metadata, database table, and GraphQL schema instantly.",
+									"tag": "Built-in"
+								},
+								{
+									"icon": "magic",
+									"title": "Workflow Composer",
+									"description": "Tell the AI what process you need. It designs the workflow with triggers, conditions, approvals, and actions.",
+									"tag": "Built-in"
+								},
+								{
+									"icon": "chat",
+									"title": "Conversational Builder",
+									"description": "Chat with the AI assistant inside the workflow editor. Ask it to add steps, fix logic, or explain what a workflow does.",
+									"tag": "Built-in"
+								},
+								{
+									"icon": "lightning",
+									"title": "Smart Automation",
+									"description": "AI suggests automation rules based on your data patterns. Approvals, notifications, and escalations — configured automatically.",
+									"tag": "Built-in"
+								},
+								{
+									"icon": "eye",
+									"title": "Process Intelligence",
+									"description": "AI analyzes running workflows to find bottlenecks, predict delays, and recommend optimizations.",
+									"tag": "Built-in"
+								},
+								{
+									"icon": "translate",
+									"title": "Multi-Language AI",
+									"description": "Interact with the AI in English, Vietnamese, Chinese, Japanese, or Korean. It understands your business context in any language.",
+									"tag": "Built-in"
+								}
+							]
 						},
 						{
 							"_type": "marketing.features",
 							"_key": "features",
-							"headline": "Everything you need to ship",
-							"subheadline": "Powerful features that help your team move faster without sacrificing quality.",
+							"headline": "Everything metadata-driven",
+							"subheadline": "A complete BPM platform where every aspect — from data models to workflow automation — is defined dynamically.",
 							"features": [
 								{
-									"icon": "zap",
-									"title": "Lightning Fast",
-									"description": "Built for speed from the ground up. Your team will notice the difference from day one."
+									"icon": "database",
+									"title": "Dynamic Data Model",
+									"description": "Create objects, fields, and relations on the fly. No migrations needed — ISO BPMS generates database tables and GraphQL schema automatically from metadata."
 								},
 								{
-									"icon": "shield",
-									"title": "Enterprise Security",
-									"description": "SOC 2 compliant with end-to-end encryption. Your data stays yours."
+									"icon": "flow",
+									"title": "Visual Workflow Builder",
+									"description": "Design business processes with 30+ node types: triggers, conditions, approvals, parallel branches. Powered by DuraDX workflow engine."
+								},
+								{
+									"icon": "gear",
+									"title": "Automation Engine",
+									"description": "Define rules that fire on entity events. Conditions evaluate at runtime, actions execute automatically. No scheduled jobs — pure event-driven."
+								},
+								{
+									"icon": "puzzle",
+									"title": "Module System",
+									"description": "Install pre-built modules (CRM, HRM, Finance, etc.) from JSON manifests. Each module brings objects, fields, relations, and workflow nodes."
 								},
 								{
 									"icon": "users",
-									"title": "Team Collaboration",
-									"description": "Real-time collaboration features that make working together feel effortless."
-								},
-								{
-									"icon": "chart",
-									"title": "Powerful Analytics",
-									"description": "Understand how your team works with detailed insights and reporting."
+									"title": "Multi-Tenant Workspaces",
+									"description": "Each workspace gets its own PostgreSQL schema. Complete data isolation with shared metadata infrastructure."
 								},
 								{
 									"icon": "code",
-									"title": "Developer Friendly",
-									"description": "A robust API and CLI tools that integrate with your existing workflow."
+									"title": "GraphQL API",
+									"description": "Auto-generated GraphQL schema from your metadata. Full CRUD, filtering, sorting, and pagination — all without writing a single resolver."
+								}
+							]
+						},
+						{
+							"_type": "marketing.modules",
+							"_key": "modules",
+							"headline": "9 modules, ready to install",
+							"subheadline": "Each module is a JSON manifest that creates real database tables, fields, and workflow nodes on install.",
+							"modules": [
+								{
+									"name": "CRM",
+									"description": "Companies, people, opportunities, tasks, notes with pipeline management",
+									"icon": "address-book",
+									"objects": 5,
+									"color": "#4f46e5"
 								},
 								{
-									"icon": "globe",
-									"title": "Global Scale",
-									"description": "Deployed to edge locations worldwide. Fast for everyone, everywhere."
+									"name": "HRM",
+									"description": "Departments, employees, leave requests, attendance, payroll",
+									"icon": "identification-badge",
+									"objects": 5,
+									"color": "#7bc03b"
+								},
+								{
+									"name": "Project",
+									"description": "Projects, phases, milestones, work packages, time entries, risks",
+									"icon": "kanban",
+									"objects": 9,
+									"color": "#f59e0b"
+								},
+								{
+									"name": "Finance",
+									"description": "Accounts, invoices, payments, expenses, budgets",
+									"icon": "currency-dollar",
+									"objects": 5,
+									"color": "#10b981"
+								},
+								{
+									"name": "Inventory",
+									"description": "Suppliers, warehouses, products, stock movements, purchase orders",
+									"icon": "package",
+									"objects": 5,
+									"color": "#ef4444"
+								},
+								{
+									"name": "Document",
+									"description": "Folders, documents, approvals, templates with version control",
+									"icon": "files",
+									"objects": 4,
+									"color": "#3b82f6"
+								},
+								{
+									"name": "Helpdesk",
+									"description": "SLAs, tickets, knowledge base, customer feedback",
+									"icon": "headset",
+									"objects": 4,
+									"color": "#8b5cf6"
+								},
+								{
+									"name": "Procurement",
+									"description": "Vendors, purchase requests, contracts, RFQs",
+									"icon": "shopping-cart",
+									"objects": 4,
+									"color": "#ec4899"
+								},
+								{
+									"name": "Marketing",
+									"description": "Campaigns, leads, email templates, audiences, conversions",
+									"icon": "megaphone",
+									"objects": 5,
+									"color": "#f97316"
 								}
 							]
 						},
 						{
 							"_type": "marketing.testimonials",
 							"_key": "testimonials",
-							"headline": "Trusted by teams everywhere",
+							"headline": "Built for teams that move fast",
 							"testimonials": [
 								{
-									"quote": "We cut our deployment time by 80%. The team actually enjoys shipping now.",
+									"quote": "We replaced three separate tools with ISO BPMS. The metadata-driven approach means we can model any process without waiting for dev sprints.",
+									"author": "Minh Tran",
+									"role": "Operations Director",
+									"company": "TechVN Solutions"
+								},
+								{
+									"quote": "The workflow builder is incredibly powerful. We went from manual approvals to fully automated pipelines in a single afternoon.",
 									"author": "Sarah Chen",
+									"role": "Process Engineer",
+									"company": "Pacific Digital"
+								},
+								{
+									"quote": "Having 9 modules that install from JSON manifests is a game changer. Our CRM, HRM, and Project management all share the same engine.",
+									"author": "David Nguyen",
 									"role": "CTO",
-									"company": "Streamline"
-								},
-								{
-									"quote": "The best developer experience I've used. Everything just works the way you'd expect.",
-									"author": "Marcus Johnson",
-									"role": "Lead Engineer",
-									"company": "Volt Labs"
-								},
-								{
-									"quote": "Finally, a tool that doesn't get in the way. Our team is more productive than ever.",
-									"author": "Elena Rodriguez",
-									"role": "VP Engineering",
-									"company": "Nexus"
+									"company": "NetADX AI"
 								}
 							]
 						},
@@ -132,20 +386,24 @@
 							"headline": "Frequently asked questions",
 							"items": [
 								{
-									"question": "How long does setup take?",
-									"answer": "Most teams are up and running in under 15 minutes. Our onboarding wizard guides you through connecting your existing tools and inviting your team."
+									"question": "What does 'metadata-driven' mean?",
+									"answer": "Unlike traditional software where entity types are hardcoded in source code, ISO BPMS stores all object definitions, field configurations, and relationships as metadata in the database. The engine reads this metadata at runtime to generate database tables, GraphQL schemas, and UI components dynamically. This means you can create entirely new business objects without writing or deploying any code."
 								},
 								{
-									"question": "Can I migrate from my current tool?",
-									"answer": "Yes. We have built-in importers for all major platforms, and our support team can help with custom migrations for larger teams."
+									"question": "How does the module system work?",
+									"answer": "Modules are JSON manifest files that declare objects, fields, relations, triggers, and actions. When you install a module, the engine creates real PostgreSQL tables with typed columns, inserts field metadata, sets up foreign keys, and registers workflow nodes — all automatically. You can create custom modules or use the 9 built-in ones."
 								},
 								{
-									"question": "What kind of support do you offer?",
-									"answer": "All plans include email support with a 24-hour response time. Pro and Enterprise plans include priority support with dedicated account managers."
+									"question": "Can I extend ISO BPMS with custom fields and objects?",
+									"answer": "Yes. You can create custom objects via the Settings > Data Model page or the metadata API. Adding a field creates both the metadata record and the actual database column. Custom objects are immediately queryable via GraphQL with full CRUD, filtering, and sorting."
 								},
 								{
-									"question": "Is there a free trial?",
-									"answer": "Yes, all plans come with a 14-day free trial. No credit card required. You can upgrade, downgrade, or cancel at any time."
+									"question": "What tech stack is ISO BPMS built on?",
+									"answer": "Go 1.25 backend with Chi router and pgx PostgreSQL driver. React 18 frontend with Vite, Apollo Client, and Tabler Icons. PostgreSQL 14+ with multi-tenant workspace schemas. DuraDX visual workflow builder for process design."
+								},
+								{
+									"question": "Is there a free tier?",
+									"answer": "Yes. The Community plan includes 1 workspace, all 9 modules, the full workflow builder, and up to 5 users — completely free. No credit card required."
 								}
 							]
 						}
@@ -163,7 +421,7 @@
 							"_type": "marketing.hero",
 							"_key": "pricing-hero",
 							"headline": "Simple, transparent pricing",
-							"subheadline": "No hidden fees. No surprises. Start free and scale as you grow.",
+							"subheadline": "Start free. Pay per user as your team grows. Profitable from day one.",
 							"centered": true
 						},
 						{
@@ -171,46 +429,64 @@
 							"_key": "pricing-plans",
 							"plans": [
 								{
-									"name": "Starter",
+									"name": "Free",
 									"price": "$0",
 									"period": "/month",
-									"description": "Perfect for trying things out",
+									"description": "For individuals and small teams getting started",
 									"features": [
-										"Up to 3 team members",
-										"5 projects",
-										"Basic analytics",
-										"Community support",
-										"1GB storage"
+										"Up to 3 users",
+										"2 modules",
+										"1,000 records",
+										"AI object builder",
+										"Community support"
 									],
-									"cta": { "label": "Get Started", "url": "/signup" }
+									"cta": { "label": "Get Started Free", "url": "https://app.isobpms.com/signup" }
 								},
 								{
-									"name": "Pro",
-									"price": "$29",
+									"name": "Team",
+									"price": "$9",
 									"period": "/user/month",
-									"description": "For growing teams",
+									"description": "For growing teams that need more power",
 									"features": [
-										"Unlimited team members",
-										"Unlimited projects",
-										"Advanced analytics",
-										"Priority support",
-										"100GB storage",
-										"Custom integrations",
+										"Up to 20 users",
+										"5 modules",
+										"Unlimited records",
+										"AI workflow builder",
+										"Visual workflow designer",
+										"Priority email support",
 										"API access"
 									],
-									"cta": { "label": "Start Free Trial", "url": "/signup?plan=pro" },
+									"cta": { "label": "Start 14-day Trial", "url": "https://app.isobpms.com/signup?plan=team" },
 									"highlighted": true
+								},
+								{
+									"name": "Business",
+									"price": "$19",
+									"period": "/user/month",
+									"description": "For organizations that need full control",
+									"features": [
+										"Unlimited users",
+										"All 9+ modules",
+										"AI process copilot",
+										"Custom modules",
+										"Advanced analytics",
+										"SSO & audit logs",
+										"Dedicated support",
+										"SLA guarantee"
+									],
+									"cta": { "label": "Start 14-day Trial", "url": "https://app.isobpms.com/signup?plan=business" }
 								},
 								{
 									"name": "Enterprise",
 									"price": "Custom",
-									"description": "For large organizations",
+									"description": "For large organizations with specific needs",
 									"features": [
-										"Everything in Pro",
-										"Dedicated support",
+										"Everything in Business",
+										"Self-hosted option",
+										"AI process insights",
 										"Custom contracts",
-										"SLA guarantee",
-										"Unlimited storage"
+										"Unlimited storage",
+										"Dedicated account manager"
 									],
 									"cta": { "label": "Contact Sales", "url": "/contact" }
 								}
@@ -227,11 +503,133 @@
 								},
 								{
 									"question": "What payment methods do you accept?",
-									"answer": "We accept all major credit cards, and Enterprise customers can pay via invoice with NET 30 terms."
+									"answer": "We accept all major credit cards and bank transfers. Enterprise customers can pay via invoice with NET 30 terms."
 								},
 								{
 									"question": "Is there a discount for annual billing?",
-									"answer": "Yes, annual plans receive a 20% discount compared to monthly billing."
+									"answer": "Yes! Annual plans receive a 20% discount compared to monthly billing. Team annual is $7/user/month, Business annual is $15/user/month."
+								},
+								{
+									"question": "What is a user?",
+									"answer": "A user is anyone who logs into your workspace. You only pay for active users — deactivated users don't count."
+								},
+								{
+									"question": "Can I add more modules on the Team plan?",
+									"answer": "Yes, additional modules are available as add-ons at $3/module/month on the Team plan. The Business plan includes all modules."
+								}
+							]
+						}
+					]
+				}
+			},
+			{
+				"id": "pricing-vi",
+				"slug": "pricing",
+				"locale": "vi",
+				"translationOf": "pricing",
+				"status": "published",
+				"data": {
+					"title": "Bảng giá",
+					"content": [
+						{
+							"_type": "marketing.hero",
+							"_key": "pricing-hero-vi",
+							"headline": "Bảng giá đơn giản, minh bạch",
+							"subheadline": "Bắt đầu miễn phí. Thanh toán theo người dùng khi đội ngũ phát triển. Có lãi ngay từ ngày đầu.",
+							"centered": true
+						},
+						{
+							"_type": "marketing.pricing",
+							"_key": "pricing-plans-vi",
+							"plans": [
+								{
+									"name": "Miễn phí",
+									"price": "$0",
+									"period": "/tháng",
+									"description": "Dành cho cá nhân và nhóm nhỏ bắt đầu",
+									"features": [
+										"Tối đa 3 người dùng",
+										"2 module",
+										"1.000 bản ghi",
+										"AI tạo đối tượng",
+										"Hỗ trợ cộng đồng"
+									],
+									"cta": { "label": "Bắt đầu miễn phí", "url": "https://app.isobpms.com/signup" }
+								},
+								{
+									"name": "Nhóm",
+									"price": "$9",
+									"period": "/người/tháng",
+									"description": "Cho đội ngũ đang phát triển cần thêm sức mạnh",
+									"features": [
+										"Tối đa 20 người dùng",
+										"5 module",
+										"Không giới hạn bản ghi",
+										"AI xây dựng workflow",
+										"Thiết kế workflow trực quan",
+										"Hỗ trợ email ưu tiên",
+										"Truy cập API"
+									],
+									"cta": { "label": "Dùng thử 14 ngày", "url": "https://app.isobpms.com/signup?plan=team" },
+									"highlighted": true
+								},
+								{
+									"name": "Doanh nghiệp",
+									"price": "$19",
+									"period": "/người/tháng",
+									"description": "Cho tổ chức cần toàn quyền kiểm soát",
+									"features": [
+										"Không giới hạn người dùng",
+										"Tất cả 9+ module",
+										"AI trợ lý quy trình",
+										"Module tùy chỉnh",
+										"Phân tích nâng cao",
+										"SSO & nhật ký kiểm toán",
+										"Hỗ trợ chuyên biệt",
+										"Cam kết SLA"
+									],
+									"cta": { "label": "Dùng thử 14 ngày", "url": "https://app.isobpms.com/signup?plan=business" }
+								},
+								{
+									"name": "Đặc biệt",
+									"price": "Liên hệ",
+									"description": "Cho tổ chức lớn có nhu cầu riêng",
+									"features": [
+										"Tất cả tính năng Doanh nghiệp",
+										"Triển khai riêng (self-hosted)",
+										"AI phân tích quy trình",
+										"Hợp đồng tùy chỉnh",
+										"Lưu trữ không giới hạn",
+										"Quản lý tài khoản riêng"
+									],
+									"cta": { "label": "Liên hệ tư vấn", "url": "/contact" }
+								}
+							]
+						},
+						{
+							"_type": "marketing.faq",
+							"_key": "pricing-faq-vi",
+							"headline": "Câu hỏi thường gặp về giá",
+							"items": [
+								{
+									"question": "Tôi có thể thay đổi gói sau không?",
+									"answer": "Có, bạn có thể nâng cấp hoặc hạ cấp bất cứ lúc nào. Thay đổi có hiệu lực ngay và chúng tôi sẽ tính phí theo tỷ lệ."
+								},
+								{
+									"question": "Chấp nhận phương thức thanh toán nào?",
+									"answer": "Chúng tôi chấp nhận tất cả thẻ tín dụng chính và chuyển khoản ngân hàng. Khách hàng Đặc biệt có thể thanh toán theo hóa đơn với thời hạn NET 30."
+								},
+								{
+									"question": "Có giảm giá khi thanh toán theo năm không?",
+									"answer": "Có! Gói năm được giảm 20% so với thanh toán hàng tháng. Gói Nhóm chỉ còn $7/người/tháng, gói Doanh nghiệp chỉ còn $15/người/tháng."
+								},
+								{
+									"question": "Người dùng là gì?",
+									"answer": "Người dùng là bất kỳ ai đăng nhập vào workspace của bạn. Bạn chỉ trả cho người dùng đang hoạt động — người dùng bị vô hiệu hóa không tính phí."
+								},
+								{
+									"question": "Tôi có thể thêm module trên gói Nhóm không?",
+									"answer": "Có, các module bổ sung có sẵn dưới dạng add-on với giá $3/module/tháng trên gói Nhóm. Gói Doanh nghiệp bao gồm tất cả module."
 								}
 							]
 						}
@@ -249,10 +647,1723 @@
 							"_type": "marketing.hero",
 							"_key": "contact-hero",
 							"headline": "Get in touch",
-							"subheadline": "Have questions? Want a demo? We'd love to hear from you.",
+							"subheadline": "Questions about ISO BPMS? Want a demo? We'd love to hear from you.",
 							"centered": true
 						}
 					]
+				}
+			},
+			{
+				"id": "home-vi",
+				"slug": "home",
+				"locale": "vi",
+				"translationOf": "home",
+				"status": "published",
+				"data": {
+					"title": "Trang chủ",
+					"content": [
+						{
+							"_type": "marketing.hero",
+							"_key": "hero-vi",
+							"headline": "Quy trình AI, <span class='highlight'>Không cần code</span>",
+							"subheadline": "Mô tả nhu cầu bằng ngôn ngữ tự nhiên. AI xây dựng đối tượng, trường dữ liệu và workflow — hệ thống phát triển nhanh như doanh nghiệp của bạn.",
+							"primaryCta": { "label": "Bắt đầu miễn phí với AI", "url": "https://app.isobpms.com/signup" },
+							"secondaryCta": { "label": "Xem demo AI", "url": "#ai-core" }
+						},
+						{
+							"_type": "marketing.aiCore",
+							"_key": "ai-core-vi",
+							"badge": "AI CORE",
+							"headline": "AI không phải tính năng. Đó là nền tảng.",
+							"subheadline": "Mọi thành phần của ISO BPMS đều là AI-native — từ tạo schema đến điều phối workflow.",
+							"capabilities": [
+								{
+									"icon": "brain",
+									"title": "Tạo Schema",
+									"description": "Mô tả đối tượng kinh doanh bằng ngôn ngữ tự nhiên. AI tạo metadata, bảng cơ sở dữ liệu và GraphQL schema ngay lập tức.",
+									"tag": "Tích hợp"
+								},
+								{
+									"icon": "magic",
+									"title": "Soạn Workflow",
+									"description": "Nói cho AI quy trình bạn cần. AI thiết kế workflow với trigger, điều kiện, phê duyệt và hành động.",
+									"tag": "Tích hợp"
+								},
+								{
+									"icon": "chat",
+									"title": "Trò chuyện xây dựng",
+									"description": "Chat với trợ lý AI trong trình chỉnh sửa workflow. Yêu cầu thêm bước, sửa logic hoặc giải thích workflow.",
+									"tag": "Tích hợp"
+								},
+								{
+									"icon": "lightning",
+									"title": "Tự động hóa thông minh",
+									"description": "AI đề xuất quy tắc tự động hóa dựa trên mẫu dữ liệu. Phê duyệt, thông báo và leo thang — cấu hình tự động.",
+									"tag": "Tích hợp"
+								},
+								{
+									"icon": "eye",
+									"title": "Phân tích quy trình",
+									"description": "AI phân tích workflow đang chạy để tìm nút thắt, dự đoán chậm trễ và đề xuất tối ưu.",
+									"tag": "Tích hợp"
+								},
+								{
+									"icon": "translate",
+									"title": "AI đa ngôn ngữ",
+									"description": "Tương tác với AI bằng tiếng Anh, tiếng Việt, tiếng Trung, tiếng Nhật hoặc tiếng Hàn. AI hiểu bối cảnh kinh doanh bằng mọi ngôn ngữ.",
+									"tag": "Tích hợp"
+								}
+							]
+						},
+						{
+							"_type": "marketing.features",
+							"_key": "features-vi",
+							"headline": "Tất cả dựa trên metadata",
+							"subheadline": "Nền tảng BPM hoàn chỉnh nơi mọi khía cạnh — từ mô hình dữ liệu đến tự động hóa workflow — được định nghĩa linh hoạt.",
+							"features": [
+								{
+									"icon": "database",
+									"title": "Mô hình dữ liệu động",
+									"description": "Tạo đối tượng, trường và quan hệ ngay lập tức. Không cần migration — ISO BPMS tự động tạo bảng cơ sở dữ liệu và GraphQL schema từ metadata."
+								},
+								{
+									"icon": "flow",
+									"title": "Trình xây dựng Workflow trực quan",
+									"description": "Thiết kế quy trình kinh doanh với hơn 30 loại node: trigger, điều kiện, phê duyệt, nhánh song song. Được hỗ trợ bởi DuraDX workflow engine."
+								},
+								{
+									"icon": "gear",
+									"title": "Hệ thống tự động hóa",
+									"description": "Định nghĩa quy tắc kích hoạt theo sự kiện. Điều kiện đánh giá tại runtime, hành động thực thi tự động. Không cần lên lịch — hoàn toàn dựa trên sự kiện."
+								},
+								{
+									"icon": "puzzle",
+									"title": "Hệ thống Module",
+									"description": "Cài đặt module dựng sẵn (CRM, HRM, Finance, v.v.) từ manifest JSON. Mỗi module mang theo đối tượng, trường, quan hệ và workflow node."
+								},
+								{
+									"icon": "users",
+									"title": "Workspace đa người thuê",
+									"description": "Mỗi workspace có schema PostgreSQL riêng. Cách ly dữ liệu hoàn toàn với hạ tầng metadata dùng chung."
+								},
+								{
+									"icon": "code",
+									"title": "API GraphQL",
+									"description": "Schema GraphQL tự động sinh từ metadata. CRUD đầy đủ, lọc, sắp xếp và phân trang — không cần viết resolver nào."
+								}
+							]
+						},
+						{
+							"_type": "marketing.modules",
+							"_key": "modules-vi",
+							"headline": "9 module, sẵn sàng cài đặt",
+							"subheadline": "Mỗi module là manifest JSON tạo bảng cơ sở dữ liệu, trường và workflow node thực khi cài đặt.",
+							"modules": [
+								{ "name": "CRM", "description": "Công ty, liên hệ, cơ hội, tác vụ, ghi chú với quản lý pipeline", "icon": "address-book", "objects": 5, "color": "#4f46e5" },
+								{ "name": "HRM", "description": "Phòng ban, nhân viên, đơn nghỉ phép, chấm công, bảng lương", "icon": "identification-badge", "objects": 5, "color": "#7bc03b" },
+								{ "name": "Project", "description": "Dự án, giai đoạn, mốc, gói công việc, chấm công, rủi ro", "icon": "kanban", "objects": 9, "color": "#f59e0b" },
+								{ "name": "Finance", "description": "Tài khoản, hóa đơn, thanh toán, chi phí, ngân sách", "icon": "currency-dollar", "objects": 5, "color": "#10b981" },
+								{ "name": "Inventory", "description": "Nhà cung cấp, kho hàng, sản phẩm, xuất nhập kho, đơn mua", "icon": "package", "objects": 5, "color": "#ef4444" },
+								{ "name": "Document", "description": "Thư mục, tài liệu, phê duyệt, mẫu với quản lý phiên bản", "icon": "files", "objects": 4, "color": "#3b82f6" },
+								{ "name": "Helpdesk", "description": "SLA, phiếu hỗ trợ, cơ sở kiến thức, phản hồi khách hàng", "icon": "headset", "objects": 4, "color": "#8b5cf6" },
+								{ "name": "Procurement", "description": "Nhà cung cấp, yêu cầu mua, hợp đồng, báo giá", "icon": "shopping-cart", "objects": 4, "color": "#ec4899" },
+								{ "name": "Marketing", "description": "Chiến dịch, khách hàng tiềm năng, mẫu email, đối tượng, chuyển đổi", "icon": "megaphone", "objects": 5, "color": "#f97316" }
+							]
+						},
+						{
+							"_type": "marketing.testimonials",
+							"_key": "testimonials-vi",
+							"headline": "Xây dựng cho đội ngũ hành động nhanh",
+							"testimonials": [
+								{
+									"quote": "Chúng tôi thay thế ba công cụ riêng biệt bằng ISO BPMS. Cách tiếp cận metadata-driven nghĩa là chúng tôi có thể mô hình hóa bất kỳ quy trình nào mà không cần chờ sprint phát triển.",
+									"author": "Minh Trần",
+									"role": "Giám đốc Vận hành",
+									"company": "TechVN Solutions"
+								},
+								{
+									"quote": "Trình xây dựng workflow vô cùng mạnh mẽ. Chúng tôi chuyển từ phê duyệt thủ công sang pipeline tự động hoàn toàn chỉ trong một buổi chiều.",
+									"author": "Sarah Chen",
+									"role": "Kỹ sư Quy trình",
+									"company": "Pacific Digital"
+								},
+								{
+									"quote": "Có 9 module cài đặt từ manifest JSON là một bước ngoặt. CRM, HRM và Quản lý dự án đều dùng chung một engine.",
+									"author": "David Nguyễn",
+									"role": "Giám đốc Công nghệ",
+									"company": "NetADX AI"
+								}
+							]
+						},
+						{
+							"_type": "marketing.faq",
+							"_key": "faq-vi",
+							"headline": "Câu hỏi thường gặp",
+							"items": [
+								{
+									"question": "'Metadata-driven' nghĩa là gì?",
+									"answer": "Khác với phần mềm truyền thống nơi loại thực thể được hardcode trong mã nguồn, ISO BPMS lưu trữ tất cả định nghĩa đối tượng, cấu hình trường và mối quan hệ dưới dạng metadata trong cơ sở dữ liệu. Engine đọc metadata tại runtime để tạo bảng, GraphQL schema và giao diện động. Bạn có thể tạo đối tượng kinh doanh hoàn toàn mới mà không cần viết hay triển khai code."
+								},
+								{
+									"question": "Hệ thống module hoạt động như thế nào?",
+									"answer": "Module là file manifest JSON khai báo đối tượng, trường, quan hệ, trigger và action. Khi cài đặt module, engine tạo bảng PostgreSQL thực với cột có kiểu dữ liệu, chèn field metadata, thiết lập khóa ngoại và đăng ký workflow node — tất cả tự động. Bạn có thể tạo module tùy chỉnh hoặc sử dụng 9 module có sẵn."
+								},
+								{
+									"question": "Tôi có thể mở rộng ISO BPMS với trường và đối tượng tùy chỉnh không?",
+									"answer": "Có. Bạn có thể tạo đối tượng tùy chỉnh qua trang Cài đặt > Mô hình dữ liệu hoặc API metadata. Thêm trường sẽ tạo cả bản ghi metadata lẫn cột cơ sở dữ liệu thực. Đối tượng tùy chỉnh có thể truy vấn ngay qua GraphQL với CRUD, lọc và sắp xếp đầy đủ."
+								},
+								{
+									"question": "ISO BPMS được xây dựng trên công nghệ gì?",
+									"answer": "Backend Go 1.25 với Chi router và pgx PostgreSQL driver. Frontend React 18 với Vite, Apollo Client và Tabler Icons. PostgreSQL 14+ với multi-tenant workspace schema. Trình xây dựng workflow trực quan DuraDX cho thiết kế quy trình."
+								},
+								{
+									"question": "Có gói miễn phí không?",
+									"answer": "Có. Gói Community bao gồm 1 workspace, tất cả 9 module, trình xây dựng workflow đầy đủ và tối đa 5 người dùng — hoàn toàn miễn phí. Không cần thẻ tín dụng."
+								}
+							]
+						}
+					]
+				}
+			},
+			{
+				"id": "contact-vi",
+				"slug": "contact",
+				"locale": "vi",
+				"translationOf": "contact",
+				"status": "published",
+				"data": {
+					"title": "Liên hệ",
+					"content": [
+						{
+							"_type": "marketing.hero",
+							"_key": "contact-hero-vi",
+							"headline": "Liên hệ với chúng tôi",
+							"subheadline": "Có câu hỏi về ISO BPMS? Muốn xem demo? Chúng tôi rất muốn nghe từ bạn.",
+							"centered": true
+						}
+					]
+				}
+			},
+			{
+				"id": "home-ja",
+				"slug": "home",
+				"locale": "ja",
+				"translationOf": "home",
+				"status": "published",
+				"data": {
+					"title": "ホーム",
+					"content": [
+						{
+							"_type": "marketing.hero",
+							"_key": "hero-ja",
+							"headline": "AIで動くプロセス、<span class='highlight'>コード不要</span>",
+							"subheadline": "必要なことを自然な言葉で説明するだけ。AIがオブジェクト、フィールド、ワークフローを構築し、ビジネスの成長に合わせてシステムが進化します。",
+							"primaryCta": { "label": "AIで無料開始", "url": "https://app.isobpms.com/signup" },
+							"secondaryCta": { "label": "AIデモを見る", "url": "#ai-core" }
+						},
+						{
+							"_type": "marketing.aiCore",
+							"_key": "ai-core-ja",
+							"badge": "AI CORE",
+							"headline": "AIは機能ではない。基盤です。",
+							"subheadline": "ISO BPMSのすべてがAIネイティブ — スキーマ生成からワークフロー管理まで。",
+							"capabilities": [
+								{
+									"icon": "brain",
+									"title": "スキーマ生成",
+									"description": "ビジネスオブジェクトを自然言語で記述。AIがメタデータ、データベーステーブル、GraphQLスキーマを即座に作成します。",
+									"tag": "標準搭載"
+								},
+								{
+									"icon": "magic",
+									"title": "ワークフロー作成",
+									"description": "必要なプロセスをAIに伝えるだけ。トリガー、条件、承認、アクションを含むワークフローを設計します。",
+									"tag": "標準搭載"
+								},
+								{
+									"icon": "chat",
+									"title": "対話型ビルダー",
+									"description": "ワークフローエディター内でAIアシスタントとチャット。ステップの追加、ロジックの修正、ワークフローの説明を依頼できます。",
+									"tag": "標準搭載"
+								},
+								{
+									"icon": "lightning",
+									"title": "スマート自動化",
+									"description": "AIがデータパターンに基づいて自動化ルールを提案。承認、通知、エスカレーションを自動的に設定します。",
+									"tag": "標準搭載"
+								},
+								{
+									"icon": "eye",
+									"title": "プロセスインテリジェンス",
+									"description": "AIが稼働中のワークフローを分析し、ボトルネックの発見、遅延の予測、最適化の推奨を行います。",
+									"tag": "標準搭載"
+								},
+								{
+									"icon": "translate",
+									"title": "多言語AI",
+									"description": "英語、ベトナム語、中国語、日本語、韓国語でAIと対話。あらゆる言語でビジネスコンテキストを理解します。",
+									"tag": "標準搭載"
+								}
+							]
+						},
+						{
+							"_type": "marketing.features",
+							"_key": "features-ja",
+							"headline": "すべてメタデータ駆動",
+							"subheadline": "データモデルからワークフロー自動化まで、あらゆる側面が動的に定義される完全なBPMプラットフォーム。",
+							"features": [
+								{
+									"icon": "database",
+									"title": "動的データモデル",
+									"description": "オブジェクト、フィールド、リレーションをその場で作成。マイグレーション不要 — ISO BPMSがメタデータからデータベーステーブルとGraphQLスキーマを自動生成します。"
+								},
+								{
+									"icon": "flow",
+									"title": "ビジュアルワークフロービルダー",
+									"description": "30以上のノードタイプでビジネスプロセスを設計：トリガー、条件、承認、並列分岐。DuraDXワークフローエンジン搭載。"
+								},
+								{
+									"icon": "gear",
+									"title": "自動化エンジン",
+									"description": "エンティティイベントで発火するルールを定義。条件はランタイムで評価、アクションは自動実行。スケジュールジョブ不要 — 純粋なイベント駆動。"
+								},
+								{
+									"icon": "puzzle",
+									"title": "モジュールシステム",
+									"description": "JSONマニフェストからプリビルトモジュール（CRM、HRM、Financeなど）をインストール。各モジュールがオブジェクト、フィールド、リレーション、ワークフローノードを提供。"
+								},
+								{
+									"icon": "users",
+									"title": "マルチテナントワークスペース",
+									"description": "各ワークスペースに専用のPostgreSQLスキーマ。共有メタデータ基盤で完全なデータ分離を実現。"
+								},
+								{
+									"icon": "code",
+									"title": "GraphQL API",
+									"description": "メタデータから自動生成されるGraphQLスキーマ。完全なCRUD、フィルタリング、ソート、ページネーション — リゾルバーの記述は一切不要。"
+								}
+							]
+						},
+						{
+							"_type": "marketing.modules",
+							"_key": "modules-ja",
+							"headline": "9つのモジュール、すぐに導入可能",
+							"subheadline": "各モジュールはJSONマニフェストで、インストール時に実際のデータベーステーブル、フィールド、ワークフローノードを作成します。",
+							"modules": [
+								{ "name": "CRM", "description": "企業、連絡先、商談、タスク、メモとパイプライン管理", "icon": "address-book", "objects": 5, "color": "#4f46e5" },
+								{ "name": "HRM", "description": "部門、従業員、休暇申請、勤怠、給与", "icon": "identification-badge", "objects": 5, "color": "#7bc03b" },
+								{ "name": "Project", "description": "プロジェクト、フェーズ、マイルストーン、作業パッケージ、工数、リスク", "icon": "kanban", "objects": 9, "color": "#f59e0b" },
+								{ "name": "Finance", "description": "勘定科目、請求書、支払い、経費、予算", "icon": "currency-dollar", "objects": 5, "color": "#10b981" },
+								{ "name": "Inventory", "description": "仕入先、倉庫、製品、在庫移動、発注書", "icon": "package", "objects": 5, "color": "#ef4444" },
+								{ "name": "Document", "description": "フォルダー、ドキュメント、承認、テンプレートとバージョン管理", "icon": "files", "objects": 4, "color": "#3b82f6" },
+								{ "name": "Helpdesk", "description": "SLA、チケット、ナレッジベース、顧客フィードバック", "icon": "headset", "objects": 4, "color": "#8b5cf6" },
+								{ "name": "Procurement", "description": "ベンダー、購買依頼、契約、見積依頼", "icon": "shopping-cart", "objects": 4, "color": "#ec4899" },
+								{ "name": "Marketing", "description": "キャンペーン、リード、メールテンプレート、オーディエンス、コンバージョン", "icon": "megaphone", "objects": 5, "color": "#f97316" }
+							]
+						},
+						{
+							"_type": "marketing.testimonials",
+							"_key": "testimonials-ja",
+							"headline": "スピードを求めるチームのために",
+							"testimonials": [
+								{
+									"quote": "3つの別々のツールをISO BPMSに統合しました。メタデータ駆動のアプローチにより、開発スプリントを待たずにあらゆるプロセスをモデル化できます。",
+									"author": "Minh Tran",
+									"role": "オペレーションディレクター",
+									"company": "TechVN Solutions"
+								},
+								{
+									"quote": "ワークフロービルダーは驚くほど強力です。手動承認から完全自動化パイプラインへ、たった一午後で移行しました。",
+									"author": "Sarah Chen",
+									"role": "プロセスエンジニア",
+									"company": "Pacific Digital"
+								},
+								{
+									"quote": "JSONマニフェストからインストールできる9つのモジュールは画期的です。CRM、HRM、プロジェクト管理がすべて同じエンジンを共有しています。",
+									"author": "David Nguyen",
+									"role": "最高技術責任者",
+									"company": "NetADX AI"
+								}
+							]
+						},
+						{
+							"_type": "marketing.faq",
+							"_key": "faq-ja",
+							"headline": "よくある質問",
+							"items": [
+								{
+									"question": "「メタデータ駆動」とはどういう意味ですか？",
+									"answer": "従来のソフトウェアではエンティティタイプがソースコードにハードコードされていますが、ISO BPMSはすべてのオブジェクト定義、フィールド設定、リレーションシップをデータベース内のメタデータとして保存します。エンジンがランタイムでこのメタデータを読み取り、データベーステーブル、GraphQLスキーマ、UIコンポーネントを動的に生成します。コードの記述やデプロイなしに、まったく新しいビジネスオブジェクトを作成できます。"
+								},
+								{
+									"question": "モジュールシステムはどのように動作しますか？",
+									"answer": "モジュールはオブジェクト、フィールド、リレーション、トリガー、アクションを宣言するJSONマニフェストファイルです。モジュールをインストールすると、エンジンが型付きカラムを持つ実際のPostgreSQLテーブルを作成し、フィールドメタデータを挿入し、外部キーを設定し、ワークフローノードを登録します — すべて自動的に。カスタムモジュールを作成することも、9つのビルトインモジュールを使用することもできます。"
+								},
+								{
+									"question": "カスタムフィールドやオブジェクトで拡張できますか？",
+									"answer": "はい。設定 > データモデルページまたはメタデータAPIからカスタムオブジェクトを作成できます。フィールドを追加すると、メタデータレコードと実際のデータベースカラムの両方が作成されます。カスタムオブジェクトは即座にGraphQLで完全なCRUD、フィルタリング、ソート付きでクエリ可能になります。"
+								},
+								{
+									"question": "ISO BPMSの技術スタックは何ですか？",
+									"answer": "バックエンドはGo 1.25、ChiルーターとpgxのPostgreSQLドライバー。フロントエンドはReact 18、Vite、Apollo Client、Tabler Icons。PostgreSQL 14+のマルチテナントワークスペーススキーマ。プロセス設計用のDuraDXビジュアルワークフロービルダー。"
+								},
+								{
+									"question": "無料プランはありますか？",
+									"answer": "はい。Communityプランには1ワークスペース、全9モジュール、完全なワークフロービルダー、最大5ユーザーが含まれます — 完全無料です。クレジットカードは不要です。"
+								}
+							]
+						}
+					]
+				}
+			},
+			{
+				"id": "pricing-ja",
+				"slug": "pricing",
+				"locale": "ja",
+				"translationOf": "pricing",
+				"status": "published",
+				"data": {
+					"title": "料金プラン",
+					"content": [
+						{
+							"_type": "marketing.hero",
+							"_key": "pricing-hero-ja",
+							"headline": "シンプルで透明な料金体系",
+							"subheadline": "無料で開始。チームの成長に合わせてユーザーごとに課金。初日から収益性を実現。",
+							"centered": true
+						},
+						{
+							"_type": "marketing.pricing",
+							"_key": "pricing-plans-ja",
+							"plans": [
+								{
+									"name": "無料",
+									"price": "$0",
+									"period": "/月",
+									"description": "はじめての個人・小規模チーム向け",
+									"features": [
+										"最大3ユーザー",
+										"2モジュール",
+										"1,000レコード",
+										"AIオブジェクトビルダー",
+										"コミュニティサポート"
+									],
+									"cta": { "label": "無料で始める", "url": "https://app.isobpms.com/signup" }
+								},
+								{
+									"name": "チーム",
+									"price": "$9",
+									"period": "/ユーザー/月",
+									"description": "より多くの機能が必要な成長中のチーム向け",
+									"features": [
+										"最大20ユーザー",
+										"5モジュール",
+										"レコード無制限",
+										"AIワークフロービルダー",
+										"ビジュアルワークフローデザイナー",
+										"優先メールサポート",
+										"APIアクセス"
+									],
+									"cta": { "label": "14日間無料トライアル", "url": "https://app.isobpms.com/signup?plan=team" },
+									"highlighted": true
+								},
+								{
+									"name": "ビジネス",
+									"price": "$19",
+									"period": "/ユーザー/月",
+									"description": "完全なコントロールが必要な組織向け",
+									"features": [
+										"ユーザー無制限",
+										"全9+モジュール",
+										"AIプロセスコパイロット",
+										"カスタムモジュール",
+										"高度な分析",
+										"SSO＆監査ログ",
+										"専任サポート",
+										"SLA保証"
+									],
+									"cta": { "label": "14日間無料トライアル", "url": "https://app.isobpms.com/signup?plan=business" }
+								},
+								{
+									"name": "エンタープライズ",
+									"price": "お問い合わせ",
+									"description": "特定のニーズを持つ大規模組織向け",
+									"features": [
+										"ビジネスプランの全機能",
+										"セルフホスティングオプション",
+										"AIプロセスインサイト",
+										"カスタム契約",
+										"ストレージ無制限",
+										"専任アカウントマネージャー"
+									],
+									"cta": { "label": "営業に問い合わせ", "url": "/contact" }
+								}
+							]
+						},
+						{
+							"_type": "marketing.faq",
+							"_key": "pricing-faq-ja",
+							"headline": "料金に関するよくある質問",
+							"items": [
+								{
+									"question": "後からプランを変更できますか？",
+									"answer": "はい、いつでもアップグレードまたはダウングレードできます。変更は即座に反映され、日割り計算で請求されます。"
+								},
+								{
+									"question": "どのような支払い方法に対応していますか？",
+									"answer": "すべての主要クレジットカードと銀行振込に対応しています。エンタープライズのお客様はNET 30条件で請求書払いが可能です。"
+								},
+								{
+									"question": "年間契約の割引はありますか？",
+									"answer": "はい！年間プランは月額課金と比較して20%割引になります。チーム年間は$7/ユーザー/月、ビジネス年間は$15/ユーザー/月です。"
+								},
+								{
+									"question": "ユーザーとは何ですか？",
+									"answer": "ユーザーとはワークスペースにログインするすべての人です。アクティブなユーザーのみ課金 — 無効化されたユーザーは課金されません。"
+								},
+								{
+									"question": "チームプランでモジュールを追加できますか？",
+									"answer": "はい、追加モジュールはチームプランで$3/モジュール/月のアドオンとして利用可能です。ビジネスプランにはすべてのモジュールが含まれます。"
+								}
+							]
+						}
+					]
+				}
+			},
+			{
+				"id": "contact-ja",
+				"slug": "contact",
+				"locale": "ja",
+				"translationOf": "contact",
+				"status": "published",
+				"data": {
+					"title": "お問い合わせ",
+					"content": [
+						{
+							"_type": "marketing.hero",
+							"_key": "contact-hero-ja",
+							"headline": "お問い合わせ",
+							"subheadline": "ISO BPMSについてご質問がありますか？デモをご希望ですか？お気軽にご連絡ください。",
+							"centered": true
+						}
+					]
+				}
+			},
+			{
+				"id": "home-ko",
+				"slug": "home",
+				"locale": "ko",
+				"translationOf": "home",
+				"status": "published",
+				"data": {
+					"title": "홈",
+					"content": [
+						{
+							"_type": "marketing.hero",
+							"_key": "hero-ko",
+							"headline": "AI 기반 프로세스, <span class='highlight'>코드 제로</span>",
+							"subheadline": "필요한 것을 자연어로 설명하세요. AI가 오브젝트, 필드, 워크플로를 구축하여 비즈니스 성장에 맞춰 시스템이 진화합니다.",
+							"primaryCta": { "label": "AI로 무료 시작", "url": "https://app.isobpms.com/signup" },
+							"secondaryCta": { "label": "AI 데모 보기", "url": "#ai-core" }
+						},
+						{
+							"_type": "marketing.aiCore",
+							"_key": "ai-core-ko",
+							"badge": "AI CORE",
+							"headline": "AI는 기능이 아닙니다. 기반입니다.",
+							"subheadline": "ISO BPMS의 모든 부분이 AI 네이티브 — 스키마 생성부터 워크플로 오케스트레이션까지.",
+							"capabilities": [
+								{
+									"icon": "brain",
+									"title": "스키마 생성",
+									"description": "비즈니스 오브젝트를 자연어로 설명하세요. AI가 메타데이터, 데이터베이스 테이블, GraphQL 스키마를 즉시 생성합니다.",
+									"tag": "기본 탑재"
+								},
+								{
+									"icon": "magic",
+									"title": "워크플로 작성",
+									"description": "필요한 프로세스를 AI에게 말하세요. 트리거, 조건, 승인, 액션이 포함된 워크플로를 설계합니다.",
+									"tag": "기본 탑재"
+								},
+								{
+									"icon": "chat",
+									"title": "대화형 빌더",
+									"description": "워크플로 편집기에서 AI 어시스턴트와 채팅하세요. 단계 추가, 로직 수정, 워크플로 설명을 요청할 수 있습니다.",
+									"tag": "기본 탑재"
+								},
+								{
+									"icon": "lightning",
+									"title": "스마트 자동화",
+									"description": "AI가 데이터 패턴을 기반으로 자동화 규칙을 제안합니다. 승인, 알림, 에스컬레이션이 자동으로 구성됩니다.",
+									"tag": "기본 탑재"
+								},
+								{
+									"icon": "eye",
+									"title": "프로세스 인텔리전스",
+									"description": "AI가 실행 중인 워크플로를 분석하여 병목 현상을 찾고, 지연을 예측하고, 최적화를 추천합니다.",
+									"tag": "기본 탑재"
+								},
+								{
+									"icon": "translate",
+									"title": "다국어 AI",
+									"description": "영어, 베트남어, 중국어, 일본어, 한국어로 AI와 상호작용하세요. 어떤 언어로든 비즈니스 컨텍스트를 이해합니다.",
+									"tag": "기본 탑재"
+								}
+							]
+						},
+						{
+							"_type": "marketing.features",
+							"_key": "features-ko",
+							"headline": "모든 것이 메타데이터 기반",
+							"subheadline": "데이터 모델부터 워크플로 자동화까지 모든 측면이 동적으로 정의되는 완전한 BPM 플랫폼.",
+							"features": [
+								{
+									"icon": "database",
+									"title": "동적 데이터 모델",
+									"description": "오브젝트, 필드, 관계를 즉시 생성. 마이그레이션 불필요 — ISO BPMS가 메타데이터에서 데이터베이스 테이블과 GraphQL 스키마를 자동 생성합니다."
+								},
+								{
+									"icon": "flow",
+									"title": "비주얼 워크플로 빌더",
+									"description": "30개 이상의 노드 유형으로 비즈니스 프로세스 설계: 트리거, 조건, 승인, 병렬 분기. DuraDX 워크플로 엔진 탑재."
+								},
+								{
+									"icon": "gear",
+									"title": "자동화 엔진",
+									"description": "엔터티 이벤트에서 실행되는 규칙을 정의. 조건은 런타임에 평가되고 액션은 자동 실행. 예약 작업 없이 순수한 이벤트 기반."
+								},
+								{
+									"icon": "puzzle",
+									"title": "모듈 시스템",
+									"description": "JSON 매니페스트에서 사전 구축된 모듈(CRM, HRM, Finance 등)을 설치. 각 모듈이 오브젝트, 필드, 관계, 워크플로 노드를 제공합니다."
+								},
+								{
+									"icon": "users",
+									"title": "멀티테넌트 워크스페이스",
+									"description": "각 워크스페이스에 전용 PostgreSQL 스키마. 공유 메타데이터 인프라로 완전한 데이터 격리를 실현."
+								},
+								{
+									"icon": "code",
+									"title": "GraphQL API",
+									"description": "메타데이터에서 자동 생성되는 GraphQL 스키마. 완전한 CRUD, 필터링, 정렬, 페이지네이션 — 리졸버 작성 불필요."
+								}
+							]
+						},
+						{
+							"_type": "marketing.modules",
+							"_key": "modules-ko",
+							"headline": "9개 모듈, 바로 설치 가능",
+							"subheadline": "각 모듈은 설치 시 실제 데이터베이스 테이블, 필드, 워크플로 노드를 생성하는 JSON 매니페스트입니다.",
+							"modules": [
+								{ "name": "CRM", "description": "기업, 연락처, 기회, 작업, 메모와 파이프라인 관리", "icon": "address-book", "objects": 5, "color": "#4f46e5" },
+								{ "name": "HRM", "description": "부서, 직원, 휴가 신청, 근태, 급여", "icon": "identification-badge", "objects": 5, "color": "#7bc03b" },
+								{ "name": "Project", "description": "프로젝트, 단계, 마일스톤, 작업 패키지, 공수, 리스크", "icon": "kanban", "objects": 9, "color": "#f59e0b" },
+								{ "name": "Finance", "description": "계정, 청구서, 결제, 비용, 예산", "icon": "currency-dollar", "objects": 5, "color": "#10b981" },
+								{ "name": "Inventory", "description": "공급업체, 창고, 제품, 재고 이동, 구매 주문서", "icon": "package", "objects": 5, "color": "#ef4444" },
+								{ "name": "Document", "description": "폴더, 문서, 승인, 템플릿과 버전 관리", "icon": "files", "objects": 4, "color": "#3b82f6" },
+								{ "name": "Helpdesk", "description": "SLA, 티켓, 지식 베이스, 고객 피드백", "icon": "headset", "objects": 4, "color": "#8b5cf6" },
+								{ "name": "Procurement", "description": "벤더, 구매 요청, 계약, 견적 요청", "icon": "shopping-cart", "objects": 4, "color": "#ec4899" },
+								{ "name": "Marketing", "description": "캠페인, 리드, 이메일 템플릿, 오디언스, 전환", "icon": "megaphone", "objects": 5, "color": "#f97316" }
+							]
+						},
+						{
+							"_type": "marketing.testimonials",
+							"_key": "testimonials-ko",
+							"headline": "빠르게 움직이는 팀을 위해",
+							"testimonials": [
+								{
+									"quote": "세 가지 별도 도구를 ISO BPMS로 대체했습니다. 메타데이터 기반 접근 방식 덕분에 개발 스프린트를 기다리지 않고 어떤 프로세스든 모델링할 수 있습니다.",
+									"author": "Minh Tran",
+									"role": "운영 이사",
+									"company": "TechVN Solutions"
+								},
+								{
+									"quote": "워크플로 빌더가 놀라울 정도로 강력합니다. 수동 승인에서 완전 자동화 파이프라인으로 단 한나절 만에 전환했습니다.",
+									"author": "Sarah Chen",
+									"role": "프로세스 엔지니어",
+									"company": "Pacific Digital"
+								},
+								{
+									"quote": "JSON 매니페스트로 설치하는 9개 모듈은 판도를 바꿉니다. CRM, HRM, 프로젝트 관리가 모두 같은 엔진을 공유합니다.",
+									"author": "David Nguyen",
+									"role": "최고기술책임자",
+									"company": "NetADX AI"
+								}
+							]
+						},
+						{
+							"_type": "marketing.faq",
+							"_key": "faq-ko",
+							"headline": "자주 묻는 질문",
+							"items": [
+								{
+									"question": "'메타데이터 기반'이란 무엇인가요?",
+									"answer": "기존 소프트웨어에서는 엔터티 유형이 소스 코드에 하드코딩되어 있지만, ISO BPMS는 모든 오브젝트 정의, 필드 구성, 관계를 데이터베이스의 메타데이터로 저장합니다. 엔진이 런타임에 이 메타데이터를 읽어 데이터베이스 테이블, GraphQL 스키마, UI 컴포넌트를 동적으로 생성합니다. 코드 작성이나 배포 없이 완전히 새로운 비즈니스 오브젝트를 만들 수 있습니다."
+								},
+								{
+									"question": "모듈 시스템은 어떻게 작동하나요?",
+									"answer": "모듈은 오브젝트, 필드, 관계, 트리거, 액션을 선언하는 JSON 매니페스트 파일입니다. 모듈을 설치하면 엔진이 타입이 지정된 컬럼을 가진 실제 PostgreSQL 테이블을 생성하고, 필드 메타데이터를 삽입하고, 외래 키를 설정하고, 워크플로 노드를 등록합니다 — 모두 자동으로. 커스텀 모듈을 만들거나 9개의 기본 모듈을 사용할 수 있습니다."
+								},
+								{
+									"question": "커스텀 필드와 오브젝트로 확장할 수 있나요?",
+									"answer": "네. 설정 > 데이터 모델 페이지 또는 메타데이터 API를 통해 커스텀 오브젝트를 만들 수 있습니다. 필드를 추가하면 메타데이터 레코드와 실제 데이터베이스 컬럼이 모두 생성됩니다. 커스텀 오브젝트는 즉시 GraphQL로 완전한 CRUD, 필터링, 정렬과 함께 쿼리할 수 있습니다."
+								},
+								{
+									"question": "ISO BPMS의 기술 스택은 무엇인가요?",
+									"answer": "백엔드는 Go 1.25, Chi 라우터, pgx PostgreSQL 드라이버. 프론트엔드는 React 18, Vite, Apollo Client, Tabler Icons. PostgreSQL 14+ 멀티테넌트 워크스페이스 스키마. 프로세스 설계를 위한 DuraDX 비주얼 워크플로 빌더."
+								},
+								{
+									"question": "무료 플랜이 있나요?",
+									"answer": "네. Community 플랜에는 1개 워크스페이스, 전체 9개 모듈, 완전한 워크플로 빌더, 최대 5명 사용자가 포함됩니다 — 완전 무료. 신용카드가 필요 없습니다."
+								}
+							]
+						}
+					]
+				}
+			},
+			{
+				"id": "pricing-ko",
+				"slug": "pricing",
+				"locale": "ko",
+				"translationOf": "pricing",
+				"status": "published",
+				"data": {
+					"title": "요금제",
+					"content": [
+						{
+							"_type": "marketing.hero",
+							"_key": "pricing-hero-ko",
+							"headline": "심플하고 투명한 요금제",
+							"subheadline": "무료로 시작. 팀이 성장하면 사용자당 과금. 첫날부터 수익성 확보.",
+							"centered": true
+						},
+						{
+							"_type": "marketing.pricing",
+							"_key": "pricing-plans-ko",
+							"plans": [
+								{
+									"name": "무료",
+									"price": "$0",
+									"period": "/월",
+									"description": "시작하는 개인 및 소규모 팀을 위한",
+									"features": [
+										"최대 3명 사용자",
+										"2개 모듈",
+										"1,000개 레코드",
+										"AI 오브젝트 빌더",
+										"커뮤니티 지원"
+									],
+									"cta": { "label": "무료로 시작", "url": "https://app.isobpms.com/signup" }
+								},
+								{
+									"name": "팀",
+									"price": "$9",
+									"period": "/사용자/월",
+									"description": "더 많은 기능이 필요한 성장하는 팀을 위한",
+									"features": [
+										"최대 20명 사용자",
+										"5개 모듈",
+										"레코드 무제한",
+										"AI 워크플로 빌더",
+										"비주얼 워크플로 디자이너",
+										"우선 이메일 지원",
+										"API 액세스"
+									],
+									"cta": { "label": "14일 무료 체험", "url": "https://app.isobpms.com/signup?plan=team" },
+									"highlighted": true
+								},
+								{
+									"name": "비즈니스",
+									"price": "$19",
+									"period": "/사용자/월",
+									"description": "완전한 제어가 필요한 조직을 위한",
+									"features": [
+										"사용자 무제한",
+										"전체 9+ 모듈",
+										"AI 프로세스 코파일럿",
+										"커스텀 모듈",
+										"고급 분석",
+										"SSO & 감사 로그",
+										"전담 지원",
+										"SLA 보장"
+									],
+									"cta": { "label": "14일 무료 체험", "url": "https://app.isobpms.com/signup?plan=business" }
+								},
+								{
+									"name": "엔터프라이즈",
+									"price": "문의",
+									"description": "특정 요구사항이 있는 대규모 조직을 위한",
+									"features": [
+										"비즈니스의 모든 기능",
+										"셀프 호스팅 옵션",
+										"AI 프로세스 인사이트",
+										"맞춤형 계약",
+										"스토리지 무제한",
+										"전담 어카운트 매니저"
+									],
+									"cta": { "label": "영업팀 문의", "url": "/contact" }
+								}
+							]
+						},
+						{
+							"_type": "marketing.faq",
+							"_key": "pricing-faq-ko",
+							"headline": "요금제 자주 묻는 질문",
+							"items": [
+								{
+									"question": "나중에 플랜을 변경할 수 있나요?",
+									"answer": "네, 언제든 업그레이드 또는 다운그레이드할 수 있습니다. 변경 사항은 즉시 적용되며 일할 계산으로 청구됩니다."
+								},
+								{
+									"question": "어떤 결제 수단을 지원하나요?",
+									"answer": "모든 주요 신용카드와 은행 이체를 지원합니다. 엔터프라이즈 고객은 NET 30 조건으로 청구서 결제가 가능합니다."
+								},
+								{
+									"question": "연간 결제 할인이 있나요?",
+									"answer": "네! 연간 플랜은 월간 결제 대비 20% 할인됩니다. 팀 연간은 $7/사용자/월, 비즈니스 연간은 $15/사용자/월입니다."
+								},
+								{
+									"question": "사용자란 무엇인가요?",
+									"answer": "사용자는 워크스페이스에 로그인하는 모든 사람입니다. 활성 사용자만 과금 — 비활성화된 사용자는 과금되지 않습니다."
+								},
+								{
+									"question": "팀 플랜에서 모듈을 추가할 수 있나요?",
+									"answer": "네, 추가 모듈은 팀 플랜에서 $3/모듈/월의 애드온으로 이용할 수 있습니다. 비즈니스 플랜에는 모든 모듈이 포함됩니다."
+								}
+							]
+						}
+					]
+				}
+			},
+			{
+				"id": "contact-ko",
+				"slug": "contact",
+				"locale": "ko",
+				"translationOf": "contact",
+				"status": "published",
+				"data": {
+					"title": "문의하기",
+					"content": [
+						{
+							"_type": "marketing.hero",
+							"_key": "contact-hero-ko",
+							"headline": "문의하기",
+							"subheadline": "ISO BPMS에 대해 궁금한 점이 있으신가요? 데모를 원하시나요? 언제든 연락해 주세요.",
+							"centered": true
+						}
+					]
+				}
+			},
+			{
+				"id": "home-fr",
+				"slug": "home",
+				"locale": "fr",
+				"translationOf": "home",
+				"status": "published",
+				"data": {
+					"title": "Accueil",
+					"content": [
+						{
+							"_type": "marketing.hero",
+							"_key": "hero-fr",
+							"headline": "Processus propulsés par l'IA, <span class='highlight'>zéro code</span>",
+							"subheadline": "Décrivez vos besoins en langage naturel. L'IA construit les objets, champs et workflows — votre système évolue aussi vite que votre entreprise.",
+							"primaryCta": { "label": "Commencer gratuitement avec l'IA", "url": "https://app.isobpms.com/signup" },
+							"secondaryCta": { "label": "Voir la démo IA", "url": "#ai-core" }
+						},
+						{
+							"_type": "marketing.aiCore",
+							"_key": "ai-core-fr",
+							"badge": "AI CORE",
+							"headline": "L'IA n'est pas une fonctionnalité. C'est le fondement.",
+							"subheadline": "Chaque composant d'ISO BPMS est AI-native — de la génération de schémas à l'orchestration des workflows.",
+							"capabilities": [
+								{
+									"icon": "brain",
+									"title": "Génération de schémas",
+									"description": "Décrivez un objet métier en langage naturel. L'IA crée instantanément les métadonnées, la table de base de données et le schéma GraphQL.",
+									"tag": "Intégré"
+								},
+								{
+									"icon": "magic",
+									"title": "Compositeur de workflows",
+									"description": "Dites à l'IA quel processus vous souhaitez. Elle conçoit le workflow avec déclencheurs, conditions, approbations et actions.",
+									"tag": "Intégré"
+								},
+								{
+									"icon": "chat",
+									"title": "Constructeur conversationnel",
+									"description": "Discutez avec l'assistant IA dans l'éditeur de workflows. Demandez-lui d'ajouter des étapes, corriger la logique ou expliquer un workflow.",
+									"tag": "Intégré"
+								},
+								{
+									"icon": "lightning",
+									"title": "Automatisation intelligente",
+									"description": "L'IA propose des règles d'automatisation basées sur vos modèles de données. Approbations, notifications et escalades — configurées automatiquement.",
+									"tag": "Intégré"
+								},
+								{
+									"icon": "eye",
+									"title": "Intelligence des processus",
+									"description": "L'IA analyse les workflows en cours pour détecter les goulets d'étranglement, prévoir les retards et recommander des optimisations.",
+									"tag": "Intégré"
+								},
+								{
+									"icon": "translate",
+									"title": "IA multilingue",
+									"description": "Interagissez avec l'IA en anglais, vietnamien, chinois, japonais ou coréen. Elle comprend votre contexte métier dans toutes les langues.",
+									"tag": "Intégré"
+								}
+							]
+						},
+						{
+							"_type": "marketing.features",
+							"_key": "features-fr",
+							"headline": "Tout piloté par les métadonnées",
+							"subheadline": "Une plateforme BPM complète où chaque aspect — des modèles de données à l'automatisation des workflows — est défini dynamiquement.",
+							"features": [
+								{
+									"icon": "database",
+									"title": "Modèle de données dynamique",
+									"description": "Créez des objets, champs et relations à la volée. Pas de migrations — ISO BPMS génère automatiquement les tables et le schéma GraphQL à partir des métadonnées."
+								},
+								{
+									"icon": "flow",
+									"title": "Constructeur visuel de workflows",
+									"description": "Concevez des processus métier avec plus de 30 types de nœuds : déclencheurs, conditions, approbations, branches parallèles. Propulsé par le moteur DuraDX."
+								},
+								{
+									"icon": "gear",
+									"title": "Moteur d'automatisation",
+									"description": "Définissez des règles déclenchées par les événements d'entités. Conditions évaluées au runtime, actions exécutées automatiquement. Purement événementiel."
+								},
+								{
+									"icon": "puzzle",
+									"title": "Système de modules",
+									"description": "Installez des modules prêts à l'emploi (CRM, HRM, Finance, etc.) depuis des manifestes JSON. Chaque module apporte objets, champs, relations et nœuds de workflow."
+								},
+								{
+									"icon": "users",
+									"title": "Espaces de travail multi-locataires",
+									"description": "Chaque espace de travail dispose de son propre schéma PostgreSQL. Isolation complète des données avec infrastructure de métadonnées partagée."
+								},
+								{
+									"icon": "code",
+									"title": "API GraphQL",
+									"description": "Schéma GraphQL auto-généré à partir de vos métadonnées. CRUD complet, filtrage, tri et pagination — sans écrire le moindre resolver."
+								}
+							]
+						},
+						{
+							"_type": "marketing.modules",
+							"_key": "modules-fr",
+							"headline": "9 modules, prêts à installer",
+							"subheadline": "Chaque module est un manifeste JSON qui crée de vraies tables, champs et nœuds de workflow lors de l'installation.",
+							"modules": [
+								{ "name": "CRM", "description": "Entreprises, contacts, opportunités, tâches, notes avec gestion de pipeline", "icon": "address-book", "objects": 5, "color": "#4f46e5" },
+								{ "name": "HRM", "description": "Départements, employés, demandes de congé, présences, paie", "icon": "identification-badge", "objects": 5, "color": "#7bc03b" },
+								{ "name": "Project", "description": "Projets, phases, jalons, lots de travaux, feuilles de temps, risques", "icon": "kanban", "objects": 9, "color": "#f59e0b" },
+								{ "name": "Finance", "description": "Comptes, factures, paiements, dépenses, budgets", "icon": "currency-dollar", "objects": 5, "color": "#10b981" },
+								{ "name": "Inventory", "description": "Fournisseurs, entrepôts, produits, mouvements de stock, bons de commande", "icon": "package", "objects": 5, "color": "#ef4444" },
+								{ "name": "Document", "description": "Dossiers, documents, approbations, modèles avec contrôle de version", "icon": "files", "objects": 4, "color": "#3b82f6" },
+								{ "name": "Helpdesk", "description": "SLA, tickets, base de connaissances, retours clients", "icon": "headset", "objects": 4, "color": "#8b5cf6" },
+								{ "name": "Procurement", "description": "Fournisseurs, demandes d'achat, contrats, appels d'offres", "icon": "shopping-cart", "objects": 4, "color": "#ec4899" },
+								{ "name": "Marketing", "description": "Campagnes, prospects, modèles d'email, audiences, conversions", "icon": "megaphone", "objects": 5, "color": "#f97316" }
+							]
+						},
+						{
+							"_type": "marketing.testimonials",
+							"_key": "testimonials-fr",
+							"headline": "Conçu pour les équipes qui avancent vite",
+							"testimonials": [
+								{
+									"quote": "Nous avons remplacé trois outils distincts par ISO BPMS. L'approche pilotée par les métadonnées nous permet de modéliser n'importe quel processus sans attendre les sprints de développement.",
+									"author": "Minh Tran",
+									"role": "Directeur des opérations",
+									"company": "TechVN Solutions"
+								},
+								{
+									"quote": "Le constructeur de workflows est incroyablement puissant. Nous sommes passés d'approbations manuelles à des pipelines entièrement automatisés en un seul après-midi.",
+									"author": "Sarah Chen",
+									"role": "Ingénieur processus",
+									"company": "Pacific Digital"
+								},
+								{
+									"quote": "Avoir 9 modules installables depuis des manifestes JSON est révolutionnaire. Notre CRM, HRM et gestion de projet partagent tous le même moteur.",
+									"author": "David Nguyen",
+									"role": "Directeur technique",
+									"company": "NetADX AI"
+								}
+							]
+						},
+						{
+							"_type": "marketing.faq",
+							"_key": "faq-fr",
+							"headline": "Questions fréquentes",
+							"items": [
+								{
+									"question": "Que signifie « piloté par les métadonnées » ?",
+									"answer": "Contrairement aux logiciels traditionnels où les types d'entités sont codés en dur dans le code source, ISO BPMS stocke toutes les définitions d'objets, configurations de champs et relations sous forme de métadonnées en base de données. Le moteur lit ces métadonnées au runtime pour générer dynamiquement les tables, schémas GraphQL et composants UI. Vous pouvez créer de nouveaux objets métier sans écrire ni déployer le moindre code."
+								},
+								{
+									"question": "Comment fonctionne le système de modules ?",
+									"answer": "Les modules sont des fichiers manifestes JSON déclarant objets, champs, relations, déclencheurs et actions. À l'installation, le moteur crée de vraies tables PostgreSQL avec colonnes typées, insère les métadonnées de champs, configure les clés étrangères et enregistre les nœuds de workflow — tout automatiquement. Vous pouvez créer des modules personnalisés ou utiliser les 9 modules intégrés."
+								},
+								{
+									"question": "Puis-je étendre ISO BPMS avec des champs et objets personnalisés ?",
+									"answer": "Oui. Vous pouvez créer des objets personnalisés via la page Paramètres > Modèle de données ou l'API de métadonnées. L'ajout d'un champ crée à la fois l'enregistrement de métadonnées et la colonne de base de données. Les objets personnalisés sont immédiatement interrogeables via GraphQL avec CRUD complet, filtrage et tri."
+								},
+								{
+									"question": "Quelle est la stack technique d'ISO BPMS ?",
+									"answer": "Backend Go 1.25 avec le routeur Chi et le driver PostgreSQL pgx. Frontend React 18 avec Vite, Apollo Client et Tabler Icons. PostgreSQL 14+ avec schémas d'espace de travail multi-locataires. Constructeur visuel de workflows DuraDX pour la conception de processus."
+								},
+								{
+									"question": "Y a-t-il une offre gratuite ?",
+									"answer": "Oui. Le plan Community inclut 1 espace de travail, les 9 modules, le constructeur de workflows complet et jusqu'à 5 utilisateurs — entièrement gratuit. Aucune carte de crédit requise."
+								}
+							]
+						}
+					]
+				}
+			},
+			{
+				"id": "pricing-fr",
+				"slug": "pricing",
+				"locale": "fr",
+				"translationOf": "pricing",
+				"status": "published",
+				"data": {
+					"title": "Tarifs",
+					"content": [
+						{
+							"_type": "marketing.hero",
+							"_key": "pricing-hero-fr",
+							"headline": "Des tarifs simples et transparents",
+							"subheadline": "Commencez gratuitement. Payez par utilisateur à mesure que votre équipe grandit. Rentable dès le premier jour.",
+							"centered": true
+						},
+						{
+							"_type": "marketing.pricing",
+							"_key": "pricing-plans-fr",
+							"plans": [
+								{
+									"name": "Gratuit",
+									"price": "$0",
+									"period": "/mois",
+									"description": "Pour les particuliers et petites équipes qui débutent",
+									"features": [
+										"Jusqu'à 3 utilisateurs",
+										"2 modules",
+										"1 000 enregistrements",
+										"Constructeur d'objets IA",
+										"Support communautaire"
+									],
+									"cta": { "label": "Commencer gratuitement", "url": "https://app.isobpms.com/signup" }
+								},
+								{
+									"name": "Équipe",
+									"price": "$9",
+									"period": "/utilisateur/mois",
+									"description": "Pour les équipes en croissance qui ont besoin de plus de puissance",
+									"features": [
+										"Jusqu'à 20 utilisateurs",
+										"5 modules",
+										"Enregistrements illimités",
+										"Constructeur de workflows IA",
+										"Concepteur visuel de workflows",
+										"Support email prioritaire",
+										"Accès API"
+									],
+									"cta": { "label": "Essai gratuit de 14 jours", "url": "https://app.isobpms.com/signup?plan=team" },
+									"highlighted": true
+								},
+								{
+									"name": "Business",
+									"price": "$19",
+									"period": "/utilisateur/mois",
+									"description": "Pour les organisations qui ont besoin d'un contrôle total",
+									"features": [
+										"Utilisateurs illimités",
+										"Les 9+ modules",
+										"Copilote IA de processus",
+										"Modules personnalisés",
+										"Analyses avancées",
+										"SSO & journaux d'audit",
+										"Support dédié",
+										"Garantie SLA"
+									],
+									"cta": { "label": "Essai gratuit de 14 jours", "url": "https://app.isobpms.com/signup?plan=business" }
+								},
+								{
+									"name": "Entreprise",
+									"price": "Sur mesure",
+									"description": "Pour les grandes organisations aux besoins spécifiques",
+									"features": [
+										"Tout le plan Business",
+										"Option auto-hébergé",
+										"Analyses IA des processus",
+										"Contrats personnalisés",
+										"Stockage illimité",
+										"Gestionnaire de compte dédié"
+									],
+									"cta": { "label": "Contacter les ventes", "url": "/contact" }
+								}
+							]
+						},
+						{
+							"_type": "marketing.faq",
+							"_key": "pricing-faq-fr",
+							"headline": "FAQ sur les tarifs",
+							"items": [
+								{
+									"question": "Puis-je changer de plan plus tard ?",
+									"answer": "Oui, vous pouvez passer à un plan supérieur ou inférieur à tout moment. Les modifications prennent effet immédiatement et la facturation est proratisée."
+								},
+								{
+									"question": "Quels moyens de paiement acceptez-vous ?",
+									"answer": "Nous acceptons toutes les cartes de crédit principales et les virements bancaires. Les clients Entreprise peuvent payer par facture avec des conditions NET 30."
+								},
+								{
+									"question": "Y a-t-il une réduction pour la facturation annuelle ?",
+									"answer": "Oui ! Les plans annuels bénéficient de 20 % de réduction par rapport à la facturation mensuelle. L'offre Équipe annuelle est à $7/utilisateur/mois, Business annuel à $15/utilisateur/mois."
+								},
+								{
+									"question": "Qu'est-ce qu'un utilisateur ?",
+									"answer": "Un utilisateur est toute personne qui se connecte à votre espace de travail. Vous ne payez que pour les utilisateurs actifs — les utilisateurs désactivés ne sont pas facturés."
+								},
+								{
+									"question": "Puis-je ajouter des modules sur le plan Équipe ?",
+									"answer": "Oui, des modules supplémentaires sont disponibles en tant qu'add-ons à $3/module/mois sur le plan Équipe. Le plan Business inclut tous les modules."
+								}
+							]
+						}
+					]
+				}
+			},
+			{
+				"id": "contact-fr",
+				"slug": "contact",
+				"locale": "fr",
+				"translationOf": "contact",
+				"status": "published",
+				"data": {
+					"title": "Contact",
+					"content": [
+						{
+							"_type": "marketing.hero",
+							"_key": "contact-hero-fr",
+							"headline": "Contactez-nous",
+							"subheadline": "Des questions sur ISO BPMS ? Vous souhaitez une démo ? Nous serions ravis d'échanger avec vous.",
+							"centered": true
+						}
+					]
+				}
+			},
+			{
+				"id": "home-zh",
+				"slug": "home",
+				"locale": "zh",
+				"translationOf": "home",
+				"status": "published",
+				"data": {
+					"title": "首页",
+					"content": [
+						{
+							"_type": "marketing.hero",
+							"_key": "hero-zh",
+							"headline": "AI驱动流程，<span class='highlight'>零代码</span>",
+							"subheadline": "用自然语言描述您的需求。AI构建对象、字段和工作流——系统随业务同步进化。",
+							"primaryCta": { "label": "AI免费开始", "url": "https://app.isobpms.com/signup" },
+							"secondaryCta": { "label": "观看AI演示", "url": "#ai-core" }
+						},
+						{
+							"_type": "marketing.aiCore",
+							"_key": "ai-core-zh",
+							"badge": "AI CORE",
+							"headline": "AI不是功能，而是基础。",
+							"subheadline": "ISO BPMS的每个部分都是AI原生——从模式生成到工作流编排。",
+							"capabilities": [
+								{
+									"icon": "brain",
+									"title": "模式生成",
+									"description": "用自然语言描述业务对象。AI即时创建元数据、数据库表和GraphQL模式。",
+									"tag": "内置"
+								},
+								{
+									"icon": "magic",
+									"title": "工作流编排",
+									"description": "告诉AI您需要什么流程。它将设计包含触发器、条件、审批和操作的工作流。",
+									"tag": "内置"
+								},
+								{
+									"icon": "chat",
+									"title": "对话式构建器",
+									"description": "在工作流编辑器中与AI助手对话。要求添加步骤、修复逻辑或解释工作流。",
+									"tag": "内置"
+								},
+								{
+									"icon": "lightning",
+									"title": "智能自动化",
+									"description": "AI根据数据模式建议自动化规则。审批、通知和升级——自动配置。",
+									"tag": "内置"
+								},
+								{
+									"icon": "eye",
+									"title": "流程智能",
+									"description": "AI分析运行中的工作流，发现瓶颈、预测延迟并推荐优化方案。",
+									"tag": "内置"
+								},
+								{
+									"icon": "translate",
+									"title": "多语言AI",
+									"description": "用英语、越南语、中文、日语或韩语与AI交互。它理解任何语言的业务背景。",
+									"tag": "内置"
+								}
+							]
+						},
+						{
+							"_type": "marketing.features",
+							"_key": "features-zh",
+							"headline": "一切由元数据驱动",
+							"subheadline": "从数据模型到工作流自动化，每个方面都动态定义的完整BPM平台。",
+							"features": [
+								{
+									"icon": "database",
+									"title": "动态数据模型",
+									"description": "即时创建对象、字段和关系。无需迁移——ISO BPMS从元数据自动生成数据库表和GraphQL模式。"
+								},
+								{
+									"icon": "flow",
+									"title": "可视化工作流构建器",
+									"description": "使用30多种节点类型设计业务流程：触发器、条件、审批、并行分支。由DuraDX工作流引擎驱动。"
+								},
+								{
+									"icon": "gear",
+									"title": "自动化引擎",
+									"description": "定义实体事件触发的规则。条件在运行时评估，操作自动执行。无需定时任务——纯事件驱动。"
+								},
+								{
+									"icon": "puzzle",
+									"title": "模块系统",
+									"description": "从JSON清单安装预构建模块（CRM、HRM、Finance等）。每个模块提供对象、字段、关系和工作流节点。"
+								},
+								{
+									"icon": "users",
+									"title": "多租户工作区",
+									"description": "每个工作区拥有独立的PostgreSQL模式。在共享元数据基础设施上实现完全的数据隔离。"
+								},
+								{
+									"icon": "code",
+									"title": "GraphQL API",
+									"description": "从元数据自动生成的GraphQL模式。完整的CRUD、过滤、排序和分页——无需编写任何解析器。"
+								}
+							]
+						},
+						{
+							"_type": "marketing.modules",
+							"_key": "modules-zh",
+							"headline": "9个模块，即装即用",
+							"subheadline": "每个模块是一个JSON清单，安装时创建真实的数据库表、字段和工作流节点。",
+							"modules": [
+								{ "name": "CRM", "description": "企业、联系人、商机、任务、笔记和销售管道管理", "icon": "address-book", "objects": 5, "color": "#4f46e5" },
+								{ "name": "HRM", "description": "部门、员工、请假、考勤、工资", "icon": "identification-badge", "objects": 5, "color": "#7bc03b" },
+								{ "name": "Project", "description": "项目、阶段、里程碑、工作包、工时、风险", "icon": "kanban", "objects": 9, "color": "#f59e0b" },
+								{ "name": "Finance", "description": "账户、发票、付款、费用、预算", "icon": "currency-dollar", "objects": 5, "color": "#10b981" },
+								{ "name": "Inventory", "description": "供应商、仓库、产品、库存变动、采购订单", "icon": "package", "objects": 5, "color": "#ef4444" },
+								{ "name": "Document", "description": "文件夹、文档、审批、模板和版本控制", "icon": "files", "objects": 4, "color": "#3b82f6" },
+								{ "name": "Helpdesk", "description": "SLA、工单、知识库、客户反馈", "icon": "headset", "objects": 4, "color": "#8b5cf6" },
+								{ "name": "Procurement", "description": "供应商、采购申请、合同、询价", "icon": "shopping-cart", "objects": 4, "color": "#ec4899" },
+								{ "name": "Marketing", "description": "活动、线索、邮件模板、受众、转化", "icon": "megaphone", "objects": 5, "color": "#f97316" }
+							]
+						},
+						{
+							"_type": "marketing.testimonials",
+							"_key": "testimonials-zh",
+							"headline": "为高效团队而生",
+							"testimonials": [
+								{
+									"quote": "我们用ISO BPMS替代了三个独立工具。元数据驱动的方式意味着我们可以建模任何流程，无需等待开发冲刺。",
+									"author": "Minh Tran",
+									"role": "运营总监",
+									"company": "TechVN Solutions"
+								},
+								{
+									"quote": "工作流构建器功能强大得令人难以置信。我们在一个下午就从手动审批切换到了全自动流水线。",
+									"author": "Sarah Chen",
+									"role": "流程工程师",
+									"company": "Pacific Digital"
+								},
+								{
+									"quote": "9个可从JSON清单安装的模块改变了游戏规则。我们的CRM、HRM和项目管理共享同一个引擎。",
+									"author": "David Nguyen",
+									"role": "首席技术官",
+									"company": "NetADX AI"
+								}
+							]
+						},
+						{
+							"_type": "marketing.faq",
+							"_key": "faq-zh",
+							"headline": "常见问题",
+							"items": [
+								{
+									"question": "\u201c元数据驱动\u201d是什么意思？",
+									"answer": "与传统软件将实体类型硬编码在源代码中不同，ISO BPMS将所有对象定义、字段配置和关系作为元数据存储在数据库中。引擎在运行时读取这些元数据，动态生成数据库表、GraphQL模式和UI组件。您可以创建全新的业务对象，无需编写或部署任何代码。"
+								},
+								{
+									"question": "模块系统如何工作？",
+									"answer": "模块是声明对象、字段、关系、触发器和操作的JSON清单文件。安装模块时，引擎创建带有类型列的真实PostgreSQL表，插入字段元数据，设置外键并注册工作流节点——一切自动完成。您可以创建自定义模块或使用9个内置模块。"
+								},
+								{
+									"question": "我可以用自定义字段和对象扩展ISO BPMS吗？",
+									"answer": "可以。您可以通过设置 > 数据模型页面或元数据API创建自定义对象。添加字段会同时创建元数据记录和实际的数据库列。自定义对象可立即通过GraphQL查询，支持完整的CRUD、过滤和排序。"
+								},
+								{
+									"question": "ISO BPMS基于什么技术栈？",
+									"answer": "后端Go 1.25，Chi路由器和pgx PostgreSQL驱动。前端React 18，Vite、Apollo Client和Tabler Icons。PostgreSQL 14+多租户工作区模式。DuraDX可视化工作流构建器用于流程设计。"
+								},
+								{
+									"question": "有免费方案吗？",
+									"answer": "有。Community方案包括1个工作区、全部9个模块、完整的工作流构建器和最多5个用户——完全免费。无需信用卡。"
+								}
+							]
+						}
+					]
+				}
+			},
+			{
+				"id": "pricing-zh",
+				"slug": "pricing",
+				"locale": "zh",
+				"translationOf": "pricing",
+				"status": "published",
+				"data": {
+					"title": "定价",
+					"content": [
+						{
+							"_type": "marketing.hero",
+							"_key": "pricing-hero-zh",
+							"headline": "简单透明的定价",
+							"subheadline": "免费开始。按用户付费，随团队增长。从第一天起即可盈利。",
+							"centered": true
+						},
+						{
+							"_type": "marketing.pricing",
+							"_key": "pricing-plans-zh",
+							"plans": [
+								{
+									"name": "免费版",
+									"price": "$0",
+									"period": "/月",
+									"description": "适合刚起步的个人和小团队",
+									"features": [
+										"最多3个用户",
+										"2个模块",
+										"1,000条记录",
+										"AI对象构建器",
+										"社区支持"
+									],
+									"cta": { "label": "免费开始", "url": "https://app.isobpms.com/signup" }
+								},
+								{
+									"name": "团队版",
+									"price": "$9",
+									"period": "/用户/月",
+									"description": "适合需要更多功能的成长团队",
+									"features": [
+										"最多20个用户",
+										"5个模块",
+										"记录无限制",
+										"AI工作流构建器",
+										"可视化工作流设计器",
+										"优先邮件支持",
+										"API访问"
+									],
+									"cta": { "label": "开始14天试用", "url": "https://app.isobpms.com/signup?plan=team" },
+									"highlighted": true
+								},
+								{
+									"name": "商业版",
+									"price": "$19",
+									"period": "/用户/月",
+									"description": "适合需要完全控制的组织",
+									"features": [
+										"用户无限制",
+										"全部9+模块",
+										"AI流程副驾驶",
+										"自定义模块",
+										"高级分析",
+										"SSO和审计日志",
+										"专属支持",
+										"SLA保障"
+									],
+									"cta": { "label": "开始14天试用", "url": "https://app.isobpms.com/signup?plan=business" }
+								},
+								{
+									"name": "企业版",
+									"price": "定制",
+									"description": "适合有特定需求的大型组织",
+									"features": [
+										"商业版全部功能",
+										"自托管选项",
+										"AI流程洞察",
+										"定制合同",
+										"存储无限制",
+										"专属客户经理"
+									],
+									"cta": { "label": "联系销售", "url": "/contact" }
+								}
+							]
+						},
+						{
+							"_type": "marketing.faq",
+							"_key": "pricing-faq-zh",
+							"headline": "定价常见问题",
+							"items": [
+								{
+									"question": "以后可以更换方案吗？",
+									"answer": "可以，您可以随时升级或降级。更改立即生效，我们会按比例计费。"
+								},
+								{
+									"question": "接受哪些付款方式？",
+									"answer": "我们接受所有主要信用卡和银行转账。企业客户可以使用NET 30条款的发票付款。"
+								},
+								{
+									"question": "年付有折扣吗？",
+									"answer": "有！年付方案享受20%折扣。团队版年付$7/用户/月，商业版年付$15/用户/月。"
+								},
+								{
+									"question": "什么是用户？",
+									"answer": "用户是登录您工作区的任何人。您只需为活跃用户付费——停用的用户不计费。"
+								},
+								{
+									"question": "团队版可以添加更多模块吗？",
+									"answer": "可以，团队版可以$3/模块/月的价格添加额外模块。商业版包含所有模块。"
+								}
+							]
+						}
+					]
+				}
+			},
+			{
+				"id": "contact-zh",
+				"slug": "contact",
+				"locale": "zh",
+				"translationOf": "contact",
+				"status": "published",
+				"data": {
+					"title": "联系我们",
+					"content": [
+						{
+							"_type": "marketing.hero",
+							"_key": "contact-hero-zh",
+							"headline": "联系我们",
+							"subheadline": "对ISO BPMS有疑问？想要演示？我们期待您的来信。",
+							"centered": true
+						}
+					]
+				}
+			},
+			{
+				"id": "about",
+				"slug": "about",
+				"status": "published",
+				"data": {
+					"title": "About",
+					"content": [
+						{
+							"_type": "block",
+							"_key": "about-1",
+							"style": "h2",
+							"children": [{ "_type": "span", "text": "Our Philosophy" }]
+						},
+						{
+							"_type": "block",
+							"_key": "about-2",
+							"style": "normal",
+							"children": [{ "_type": "span", "text": "ISO BPMS was born from a simple observation: businesses spend too much time waiting for developers to build process tools. We believe every business object, field, relation, and workflow should be definable as metadata — interpreted at runtime, not hardcoded in source files." }]
+						},
+						{
+							"_type": "block",
+							"_key": "about-3",
+							"style": "normal",
+							"children": [{ "_type": "span", "text": "With AI at the foundation, ISO BPMS lets you describe what you need in plain language. The platform generates the database schema, GraphQL API, and UI automatically. No migrations, no deploys, no waiting." }]
+						},
+						{
+							"_type": "block",
+							"_key": "about-4",
+							"style": "h2",
+							"children": [{ "_type": "span", "text": "The Stack" }]
+						},
+						{
+							"_type": "block",
+							"_key": "about-5",
+							"style": "normal",
+							"children": [{ "_type": "span", "text": "ISO BPMS is built on Go 1.25 with Chi and pgx for the backend, React 18 with Vite and Apollo Client for the frontend, and PostgreSQL 14+ with multi-tenant workspace schemas. The visual workflow builder is powered by DuraDX, our open-source workflow engine. Every module — CRM, HRM, Finance, and more — is a JSON manifest that the engine interprets to create real database tables and workflow nodes." }]
+						}
+					]
+				}
+			}
+		],
+		"posts": [
+			{
+				"id": "introducing-iso-bpms",
+				"slug": "introducing-iso-bpms",
+				"status": "published",
+				"data": {
+					"title": "Introducing ISO BPMS",
+					"excerpt": "Meet ISO BPMS — an AI-powered, metadata-driven business process management platform where every object, field, and workflow is defined dynamically.",
+
+					"content": [
+						{
+							"_type": "block",
+							"_key": "p1-1",
+							"style": "h2",
+							"children": [{ "_type": "span", "text": "A New Kind of BPM Platform" }]
+						},
+						{
+							"_type": "block",
+							"_key": "p1-2",
+							"style": "normal",
+							"children": [{ "_type": "span", "text": "Traditional BPM software ships with hardcoded entity types. Need a new object? Wait for a developer. Need a new field? File a ticket. ISO BPMS takes a radically different approach: everything is metadata." }]
+						},
+						{
+							"_type": "block",
+							"_key": "p1-3",
+							"style": "h2",
+							"children": [{ "_type": "span", "text": "AI at the Core" }]
+						},
+						{
+							"_type": "block",
+							"_key": "p1-4",
+							"style": "normal",
+							"children": [{ "_type": "span", "text": "AI is not an add-on in ISO BPMS — it is the foundation. Describe a business process in plain language, and the AI generates the complete schema, workflow, and automation rules. The platform ships with 9 pre-built modules (CRM, HRM, Project, Finance, Inventory, Document, Helpdesk, Procurement, Marketing) that you can install with a single click." }]
+						},
+						{
+							"_type": "block",
+							"_key": "p1-5",
+							"style": "h2",
+							"children": [{ "_type": "span", "text": "What Makes It Different" }]
+						},
+						{
+							"_type": "block",
+							"_key": "p1-6",
+							"style": "normal",
+							"children": [{ "_type": "span", "text": "No hardcoded entities. Dynamic GraphQL schema generation. A visual workflow builder with 30+ node types. Multi-tenant workspaces with complete data isolation. And an automation engine that reacts to events in real time. This is ISO BPMS." }]
+						}
+					]
+				},
+				"taxonomies": {
+					"category": ["product-updates"],
+					"tag": ["ai", "metadata", "modules"]
+				}
+			},
+			{
+				"id": "how-ai-workflow-builder-works",
+				"slug": "how-ai-workflow-builder-works",
+				"status": "published",
+				"data": {
+					"title": "How the AI Workflow Builder Works",
+					"excerpt": "A deep dive into the AI-powered workflow builder — from natural language input to executable business processes with triggers, conditions, and approvals.",
+
+					"content": [
+						{
+							"_type": "block",
+							"_key": "p2-1",
+							"style": "h2",
+							"children": [{ "_type": "span", "text": "From Words to Workflows" }]
+						},
+						{
+							"_type": "block",
+							"_key": "p2-2",
+							"style": "normal",
+							"children": [{ "_type": "span", "text": "The ISO BPMS workflow builder lets you design processes visually with a drag-and-drop canvas. But the real power comes from AI: describe what you need in a chat panel, and the AI composes the workflow for you — selecting triggers, adding conditions, inserting approval steps, and wiring actions together." }]
+						},
+						{
+							"_type": "block",
+							"_key": "p2-3",
+							"style": "h2",
+							"children": [{ "_type": "span", "text": "30+ Node Types" }]
+						},
+						{
+							"_type": "block",
+							"_key": "p2-4",
+							"style": "normal",
+							"children": [{ "_type": "span", "text": "The builder includes 7 built-in triggers (record created, updated, deleted, field changed, stage changed, scheduled, manual), 8 actions (create/update/delete records, send email, notify, create task, add note, assign owner), 2 human-in-the-loop nodes (approval, manual task), and 13 DuraDX infrastructure nodes for advanced orchestration." }]
+						},
+						{
+							"_type": "block",
+							"_key": "p2-5",
+							"style": "h2",
+							"children": [{ "_type": "span", "text": "Module-Contributed Nodes" }]
+						},
+						{
+							"_type": "block",
+							"_key": "p2-6",
+							"style": "normal",
+							"children": [{ "_type": "span", "text": "When you install a module like CRM, it contributes its own triggers and actions to the workflow palette. The CRM module adds stage-changed triggers, new-lead triggers, and actions like create-follow-up and update-deal-stage. This plugin architecture means the workflow builder grows with your system." }]
+						}
+					]
+				},
+				"taxonomies": {
+					"category": ["engineering"],
+					"tag": ["ai", "workflow"]
+				}
+			},
+			{
+				"id": "metadata-driven-architecture",
+				"slug": "metadata-driven-architecture",
+				"status": "published",
+				"data": {
+					"title": "Metadata-Driven Architecture Explained",
+					"excerpt": "How ISO BPMS eliminates hardcoded entities by storing all object definitions, field configurations, and relationships as runtime metadata.",
+
+					"content": [
+						{
+							"_type": "block",
+							"_key": "p3-1",
+							"style": "h2",
+							"children": [{ "_type": "span", "text": "Why Metadata?" }]
+						},
+						{
+							"_type": "block",
+							"_key": "p3-2",
+							"style": "normal",
+							"children": [{ "_type": "span", "text": "In a traditional system, adding a new entity type means writing model code, migration scripts, resolver logic, and UI components. In ISO BPMS, you define an object in metadata — and the engine generates the PostgreSQL table, GraphQL type, CRUD resolvers, and dynamic UI at runtime." }]
+						},
+						{
+							"_type": "block",
+							"_key": "p3-3",
+							"style": "h2",
+							"children": [{ "_type": "span", "text": "The Metadata Schema" }]
+						},
+						{
+							"_type": "block",
+							"_key": "p3-4",
+							"style": "normal",
+							"children": [{ "_type": "span", "text": "Object metadata stores the singular/plural names, label, icon, and configuration. Field metadata stores the name, type (TEXT, NUMBER, CURRENCY, SELECT, etc.), validation rules, and display options. Relation metadata defines foreign keys between objects. All of this lives in a shared metadata schema, scoped by workspace ID for multi-tenancy." }]
+						},
+						{
+							"_type": "block",
+							"_key": "p3-5",
+							"style": "h2",
+							"children": [{ "_type": "span", "text": "Dynamic GraphQL Generation" }]
+						},
+						{
+							"_type": "block",
+							"_key": "p3-6",
+							"style": "normal",
+							"children": [{ "_type": "span", "text": "The GraphQL schema is generated dynamically from metadata and cached per version. When you add a field or create a new object, the schema version increments and the next request gets the updated SDL. No server restart required. The generic resolver handles all CRUD operations by reading the object configuration at request time." }]
+						}
+					]
+				},
+				"taxonomies": {
+					"category": ["engineering"],
+					"tag": ["metadata", "graphql"]
+				}
+			},
+			{
+				"id": "building-custom-modules",
+				"slug": "building-custom-modules",
+				"status": "published",
+				"data": {
+					"title": "Building Custom Modules",
+					"excerpt": "Step-by-step guide to creating your own ISO BPMS module — from JSON manifest to installed objects, fields, relations, and workflow nodes.",
+
+					"content": [
+						{
+							"_type": "block",
+							"_key": "p4-1",
+							"style": "h2",
+							"children": [{ "_type": "span", "text": "Anatomy of a Module" }]
+						},
+						{
+							"_type": "block",
+							"_key": "p4-2",
+							"style": "normal",
+							"children": [{ "_type": "span", "text": "A module is a JSON manifest file that declares objects, fields, relations, triggers, and actions. The CRM module, for example, defines 5 objects (Person, Company, Opportunity, Task, Note), 38 fields, 3 relations, 2 triggers, and 2 actions. When you install it, the engine creates real PostgreSQL tables with typed columns and registers workflow nodes." }]
+						},
+						{
+							"_type": "block",
+							"_key": "p4-3",
+							"style": "h2",
+							"children": [{ "_type": "span", "text": "Creating Your Manifest" }]
+						},
+						{
+							"_type": "block",
+							"_key": "p4-4",
+							"style": "normal",
+							"children": [{ "_type": "span", "text": "Start with the module metadata: name, slug, version, description. Then define your objects with their fields. Each field specifies a type (TEXT, NUMBER, CURRENCY, SELECT, etc.), label, and optional validation. Relations link objects together with foreign keys. Triggers and actions extend the workflow builder palette." }]
+						},
+						{
+							"_type": "block",
+							"_key": "p4-5",
+							"style": "h2",
+							"children": [{ "_type": "span", "text": "Installation Flow" }]
+						},
+						{
+							"_type": "block",
+							"_key": "p4-6",
+							"style": "normal",
+							"children": [{ "_type": "span", "text": "When you install a module, the engine: (1) inserts object and field metadata, (2) creates PostgreSQL tables with typed columns via DDL, (3) adds foreign keys for relations, (4) creates utility tables for attachments, favorites, notes, and tasks, (5) registers workflow triggers and actions, and (6) bumps the metadata version so the GraphQL schema regenerates." }]
+						}
+					]
+				},
+				"taxonomies": {
+					"category": ["guides"],
+					"tag": ["modules", "tutorial"]
+				}
+			},
+			{
+				"id": "iso-bpms-graphql-api",
+				"slug": "iso-bpms-graphql-api",
+				"status": "published",
+				"data": {
+					"title": "The ISO BPMS GraphQL API",
+					"excerpt": "Everything you need to know about the auto-generated GraphQL API — dynamic schema, CRUD operations, filtering, sorting, and pagination.",
+
+					"content": [
+						{
+							"_type": "block",
+							"_key": "p5-1",
+							"style": "h2",
+							"children": [{ "_type": "span", "text": "Auto-Generated from Metadata" }]
+						},
+						{
+							"_type": "block",
+							"_key": "p5-2",
+							"style": "normal",
+							"children": [{ "_type": "span", "text": "The ISO BPMS GraphQL API is not hand-written — it is generated dynamically from your metadata. Every object you create gets query, mutation, and subscription types automatically. The schema is cached per version and regenerates when metadata changes." }]
+						},
+						{
+							"_type": "block",
+							"_key": "p5-3",
+							"style": "h2",
+							"children": [{ "_type": "span", "text": "CRUD Operations" }]
+						},
+						{
+							"_type": "block",
+							"_key": "p5-4",
+							"style": "normal",
+							"children": [{ "_type": "span", "text": "List queries return edges/node pagination with totalCount. Find-one queries return a single record by ID. Create, update, and delete mutations accept typed input objects. All operations go through the generic resolver, which reads the object configuration at request time — no per-entity resolver code needed." }]
+						},
+						{
+							"_type": "block",
+							"_key": "p5-5",
+							"style": "h2",
+							"children": [{ "_type": "span", "text": "Filtering and Sorting" }]
+						},
+						{
+							"_type": "block",
+							"_key": "p5-6",
+							"style": "normal",
+							"children": [{ "_type": "span", "text": "Every list query supports a filter argument with operators like eq, contains, gt, lt, and in. Sorting accepts any field with ASC or DESC direction. Combined with cursor-based pagination, you can build complex data views entirely through the API — the same API that powers the ISO BPMS frontend." }]
+						}
+					]
+				},
+				"taxonomies": {
+					"category": ["guides"],
+					"tag": ["graphql", "tutorial"]
 				}
 			}
 		]

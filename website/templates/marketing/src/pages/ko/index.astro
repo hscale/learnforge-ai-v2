@@ -1,0 +1,51 @@
+---
+import { getEmDashEntry } from "emdash";
+import Base from "../../layouts/Base.astro";
+import MarketingBlocks from "../../components/MarketingBlocks.astro";
+
+const { entry: page, cacheHint } = await getEmDashEntry("pages", "home", { locale: "ko" });
+
+try {
+	Astro.cache.set(cacheHint);
+} catch {}
+
+const pageTitle = page?.data.title;
+const pageContent = page?.data.content;
+---
+
+<Base
+	title={pageTitle !== "홈" ? pageTitle : undefined}
+	description="사람들이 정말 원하는 제품을 만드세요. 현대 팀을 위한 올인원 플랫폼."
+>
+	{
+		pageContent ? (
+			<MarketingBlocks value={pageContent} />
+		) : (
+			<div class="empty-state">
+				<h1>환영합니다</h1>
+				<p>관리자 페이지에서 홈페이지 콘텐츠를 편집하여 시작하세요.</p>
+				<a href="/_emdash/admin" class="btn btn-primary">
+					관리자 열기
+				</a>
+			</div>
+		)
+	}
+</Base>
+
+<style>
+	.empty-state {
+		text-align: center;
+		padding: var(--spacing-5xl) var(--spacing-lg);
+		max-width: var(--max-width);
+		margin: 0 auto;
+	}
+
+	.empty-state h1 {
+		margin-bottom: var(--spacing-md);
+	}
+
+	.empty-state p {
+		color: var(--color-muted);
+		margin-bottom: var(--spacing-xl);
+	}
+</style>
