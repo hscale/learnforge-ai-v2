@@ -459,10 +459,18 @@ interface EditorProps { config: any; onChange: (config: any) => void }
 
 const CHANNEL_OPTIONS = [
   { value: 'telegram', label: 'Telegram' },
+  { value: 'zalo_oa', label: 'Zalo OA' },
+  { value: 'zalo_zns', label: 'Zalo ZNS' },
+  { value: 'zalo_personal', label: 'Zalo Personal' },
   { value: 'slack', label: 'Slack' },
   { value: 'discord', label: 'Discord' },
-  { value: 'email', label: 'Email' },
   { value: 'whatsapp', label: 'WhatsApp' },
+  { value: 'email_channel', label: 'Email' },
+  { value: 'lark', label: 'Lark / Feishu' },
+  { value: 'dingtalk', label: 'DingTalk' },
+  { value: 'wecom', label: 'WeCom' },
+  { value: 'mattermost', label: 'Mattermost' },
+  { value: 'signal', label: 'Signal' },
   { value: 'webhook', label: 'Webhook' },
 ]
 

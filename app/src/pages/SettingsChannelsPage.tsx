@@ -25,9 +25,58 @@ const CHANNEL_ICONS: Record<string, React.ElementType> = {
   slack: IconBrandSlack,
   discord: IconBrandDiscord,
   email: IconMail,
+  email_channel: IconMail,
   whatsapp: IconBrandWhatsapp,
+  whatsapp_web: IconBrandWhatsapp,
   webhook: IconWebhook,
 }
+
+// All supported channel types organized by category — shown when gateway
+// doesn't return its own channelTypes list (e.g. file mode or first setup)
+const ALL_CHANNEL_TYPES = [
+  { group: 'Popular', items: [
+    { value: 'telegram', label: 'Telegram' },
+    { value: 'slack', label: 'Slack' },
+    { value: 'discord', label: 'Discord' },
+    { value: 'whatsapp', label: 'WhatsApp Cloud API' },
+    { value: 'zalo_oa', label: 'Zalo OA' },
+    { value: 'zalo_zns', label: 'Zalo ZNS' },
+    { value: 'zalo_personal', label: 'Zalo Personal' },
+    { value: 'email_channel', label: 'Email (IMAP/SMTP)' },
+  ]},
+  { group: 'Asia', items: [
+    { value: 'lark', label: 'Lark / Feishu' },
+    { value: 'dingtalk', label: 'DingTalk' },
+    { value: 'wecom', label: 'WeCom' },
+    { value: 'qq', label: 'QQ' },
+    { value: 'wati', label: 'Wati' },
+    { value: 'mochat', label: 'MoChat' },
+    { value: 'linq', label: 'Linq' },
+  ]},
+  { group: 'Social', items: [
+    { value: 'twitter', label: 'Twitter / X' },
+    { value: 'bluesky', label: 'Bluesky' },
+    { value: 'reddit', label: 'Reddit' },
+  ]},
+  { group: 'Collaboration', items: [
+    { value: 'mattermost', label: 'Mattermost' },
+    { value: 'nextcloud_talk', label: 'Nextcloud Talk' },
+    { value: 'notion', label: 'Notion' },
+    { value: 'matrix', label: 'Matrix / Element' },
+  ]},
+  { group: 'Messaging', items: [
+    { value: 'signal', label: 'Signal' },
+    { value: 'imessage', label: 'iMessage' },
+    { value: 'whatsapp_web', label: 'WhatsApp Web' },
+    { value: 'irc', label: 'IRC' },
+  ]},
+  { group: 'Integration', items: [
+    { value: 'webhook', label: 'Webhook' },
+    { value: 'gmail_push', label: 'Gmail Push' },
+    { value: 'mqtt', label: 'MQTT' },
+    { value: 'nostr', label: 'Nostr' },
+  ]},
+]
 
 const HEALTH_COLORS: Record<string, { bg: string; text: string }> = {
   healthy: { bg: 'var(--success-bg)', text: 'var(--success-text)' },
@@ -248,13 +297,18 @@ export default function SettingsChannelsPage() {
                 }}
               >
                 <option value="">-- Select --</option>
-                {channelTypes.map(ct => (
-                  <option key={ct.type} value={ct.type}>{ct.label || ct.type}</option>
-                ))}
-                {/* Fallback common types if gateway doesn't return types */}
-                {channelTypes.length === 0 && ['telegram', 'slack', 'discord', 'email', 'whatsapp', 'webhook'].map(t => (
-                  <option key={t} value={t}>{t}</option>
-                ))}
+                {channelTypes.length > 0
+                  ? channelTypes.map(ct => (
+                      <option key={ct.type} value={ct.type}>{ct.label || ct.type}</option>
+                    ))
+                  : ALL_CHANNEL_TYPES.map(group => (
+                      <optgroup key={group.group} label={group.group}>
+                        {group.items.map(ch => (
+                          <option key={ch.value} value={ch.value}>{ch.label}</option>
+                        ))}
+                      </optgroup>
+                    ))
+                }
               </select>
             </label>
 
