@@ -59,6 +59,16 @@ function AutoSpeakIcon({ active }: { active: boolean }) {
   )
 }
 
+// ── Locale → BCP-47 mapping ──────────────────────────────────────
+const LOCALE_TO_BCP47: Record<string, string> = {
+  en: 'en-US', vi: 'vi-VN', ja: 'ja-JP', ko: 'ko-KR',
+  fr: 'fr-FR', zh: 'zh-CN', de: 'de-DE', es: 'es-ES',
+  pt: 'pt-BR', th: 'th-TH', id: 'id-ID',
+}
+function toBcp47(locale: string): string {
+  return LOCALE_TO_BCP47[locale] || locale
+}
+
 // ── Speech Recognition Hook ──────────────────────────────────────
 function useSpeechRecognition() {
   const [isListening, setIsListening] = useState(false)
@@ -125,7 +135,7 @@ interface Props {
 }
 
 export default function AIChatPanel({ isOpen, onClose }: Props) {
-  const { t } = useLocale()
+  const { t, locale } = useLocale()
   const navigate = useNavigate()
   const { messages, isLoading, sendMessage, clearSession, markRead,
     conversations, loadConversation, refreshConversations } = useAIChat({
@@ -171,14 +181,14 @@ export default function AIChatPanel({ isOpen, onClose }: Props) {
     const lastAssistant = [...newMsgs].reverse().find(m => m.type === 'assistant')
     if (lastAssistant && lastAssistant.content) {
       setSpeakingId(lastAssistant.id)
-      speakText(lastAssistant.content)
+      speakText(lastAssistant.content, toBcp47(locale))
       // Clear speaking state when done
       const utt = window.speechSynthesis
       const check = setInterval(() => {
         if (!utt.speaking) { setSpeakingId(null); clearInterval(check) }
       }, 300)
     }
-  }, [messages, autoSpeak])
+  }, [messages, autoSpeak, locale])
 
   // Stop speech when panel closes
   useEffect(() => {
@@ -191,20 +201,20 @@ export default function AIChatPanel({ isOpen, onClose }: Props) {
       setSpeakingId(null)
     } else {
       setSpeakingId(msg.id)
-      speakText(msg.content)
+      speakText(msg.content, toBcp47(locale))
       const check = setInterval(() => {
         if (!window.speechSynthesis.speaking) { setSpeakingId(null); clearInterval(check) }
       }, 300)
     }
-  }, [speakingId])
+  }, [speakingId, locale])
 
   const handleMicToggle = useCallback(() => {
     if (isListening) {
       stopListening()
     } else {
-      startListening()
+      startListening(toBcp47(locale))
     }
-  }, [isListening, startListening, stopListening])
+  }, [isListening, startListening, stopListening, locale])
 
   // Keyboard shortcuts
   useEffect(() => {
