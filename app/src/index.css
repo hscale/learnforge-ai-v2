@@ -289,18 +289,37 @@ input:focus, textarea:focus {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   margin-top: 20px;
   padding-top: 20px;
   border-top: 1px solid var(--border);
-  opacity: 0.6;
-  transition: opacity 0.2s;
 }
-.auth-qr:hover { opacity: 1; }
+.auth-qr-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
 .auth-qr-label {
   font-size: 11px;
   color: var(--text-light);
   letter-spacing: 0.02em;
+}
+.auth-qr-save {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text-light);
+  font-size: 11px;
+  padding: 4px 10px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.auth-qr-save:hover {
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 /* ── Layout ──────────────────────────────────────── */
