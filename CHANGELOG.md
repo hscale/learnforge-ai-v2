@@ -8,6 +8,16 @@
 - Auto-speak toggle — automatically reads new AI responses aloud
 - 5 B2B-style SVG icon components (mic, mic-off, speaker, speaker-mute, auto-speak)
 - CSS pulse animation for active recording indicator
+- Speaking bar with wave animation replaces input when AI talks
+- TTS reads table data as natural speech (Row N: header is value)
+- Branded QR code on login page with center logo + save as PNG button
+
+### Fixed
+- Voice input/output now uses app locale (vi, ja, ko, etc.) instead of hardcoded English
+- TTS stops at numbered lists — convert "1." to "Point 1,"
+- Voice input duplicate text (separate final vs interim SpeechRecognition results)
+- Clear voice transcript and stop mic when message sent
+- Google login white page on mobile (FedCM + ITP support)
 
 ### Technical
 - `useSpeechRecognition()` hook — continuous mode, interim results, graceful degradation
