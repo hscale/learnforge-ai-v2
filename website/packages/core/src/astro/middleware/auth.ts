@@ -597,7 +597,9 @@ async function handlePasskeyAuth(
 					{ status: 401, headers },
 				);
 			}
-			return context.redirect(`/_emdash/admin/login?redirect=${encodeURIComponent(url.pathname)}`);
+			const loginUrl = new URL("/_emdash/admin/login", url.origin);
+			loginUrl.searchParams.set("redirect", url.pathname);
+			return context.redirect(loginUrl.toString());
 		}
 
 		// Get full user from database
@@ -622,7 +624,9 @@ async function handlePasskeyAuth(
 			if (isApiRoute) {
 				return apiError("ACCOUNT_DISABLED", "Account disabled", 403);
 			}
-			return context.redirect("/_emdash/admin/login?error=account_disabled");
+			const loginUrl = new URL("/_emdash/admin/login", url.origin);
+			loginUrl.searchParams.set("error", "account_disabled");
+			return context.redirect(loginUrl.toString());
 		}
 
 		// Set user in locals for use by routes

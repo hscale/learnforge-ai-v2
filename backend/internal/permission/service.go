@@ -164,6 +164,28 @@ func (s *Service) SeedDefaults(ctx context.Context, wsID uuid.UUID) error {
 				wsID, role, perm.Key, allowed)
 		}
 	}
+
+	// Also seed module-contributed permissions from permission_definition table
+	rows, err := s.pool.Query(ctx,
+		`SELECT key FROM metadata.permission_definition WHERE workspace_id = $1 AND is_active = true`, wsID)
+	if err == nil {
+		defer rows.Close()
+		for rows.Next() {
+			var key string
+			if err := rows.Scan(&key); err != nil {
+				continue
+			}
+			for _, role := range AllRoles {
+				allowed := role == "admin" // admin gets all module permissions by default
+				s.pool.Exec(ctx, `
+					INSERT INTO metadata.role_permission (workspace_id, role, permission, allowed)
+					VALUES ($1, $2, $3, $4)
+					ON CONFLICT (workspace_id, role, permission) DO NOTHING`,
+					wsID, role, key, allowed)
+			}
+		}
+	}
+
 	return nil
 }
 

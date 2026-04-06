@@ -86,28 +86,35 @@ journalctl -u bpms-api -f
 
 ### Deploy Commands
 
+SSH credentials are in `../operations/ssh-scripts/ssh-209.sh` (outside repo). Extract password:
 ```bash
-# Backend: cross-compile + upload
-cd backend
-GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -ldflags="-s -w" -o bpms-api-linux-arm64 ./cmd/api
-# Stop service before replacing binary (file-in-use error otherwise)
-source ../operations/ssh-scripts/ssh-209.sh "systemctl stop bpms-api"
 PASS=$(grep PASS= ../operations/ssh-scripts/ssh-209.sh | cut -d'"' -f2)
-sshpass -p "$PASS" scp bpms-api-linux-arm64 root@135.181.46.209:/opt/apps/bpms/api/bpms-api
-sshpass -p "$PASS" ssh root@135.181.46.209 "chmod +x /opt/apps/bpms/api/bpms-api && systemctl start bpms-api"
+HOST="root@135.181.46.209"
+```
 
-# Frontend: build + upload
+**Frontend deploy:**
+```bash
 cd app
 VITE_API_URL=https://app-api.isobpms.com npx vite build
 tar czf /tmp/fe.tar.gz -C dist .
-sshpass -p "$PASS" scp /tmp/fe.tar.gz root@135.181.46.209:/tmp/fe.tar.gz
-sshpass -p "$PASS" ssh root@135.181.46.209 "cd /opt/apps/bpms/frontend && rm -rf * && tar xzf /tmp/fe.tar.gz"
+sshpass -p "$PASS" scp -o StrictHostKeyChecking=no /tmp/fe.tar.gz $HOST:/tmp/fe.tar.gz
+sshpass -p "$PASS" ssh -o StrictHostKeyChecking=no $HOST "cd /opt/apps/bpms/frontend && rm -rf * && tar xzf /tmp/fe.tar.gz"
+```
 
-# Seed data (run on server)
-sshpass -p "$PASS" scp backend/seed_data.py root@135.181.46.209:/tmp/
-sshpass -p "$PASS" ssh root@135.181.46.209 "python3 /tmp/seed_data.py"
+**Backend deploy:**
+```bash
+cd backend
+GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -ldflags="-s -w" -o bpms-api-linux-arm64 ./cmd/api
+# CRITICAL: must stop+kill+delete before SCP — "Text file busy" error otherwise
+sshpass -p "$PASS" ssh -o StrictHostKeyChecking=no $HOST "systemctl stop bpms-api; systemctl reset-failed bpms-api; killall bpms-api 2>/dev/null; rm -f /opt/apps/bpms/api/bpms-api"
+sshpass -p "$PASS" scp -o StrictHostKeyChecking=no bpms-api-linux-arm64 $HOST:/opt/apps/bpms/api/bpms-api
+sshpass -p "$PASS" ssh -o StrictHostKeyChecking=no $HOST "chmod +x /opt/apps/bpms/api/bpms-api && systemctl start bpms-api"
+```
 
-# SSH credentials: stored in ../operations/ssh-scripts/ssh-209.sh
+**Seed data (run on server):**
+```bash
+sshpass -p "$PASS" scp -o StrictHostKeyChecking=no backend/seed_data.py $HOST:/tmp/
+sshpass -p "$PASS" ssh -o StrictHostKeyChecking=no $HOST "python3 /tmp/seed_data.py"
 ```
 
 ### Database

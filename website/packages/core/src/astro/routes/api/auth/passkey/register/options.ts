@@ -52,7 +52,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
 		const url = new URL(request.url);
 		const optionsRepo = new OptionsRepository(emdash.db);
 		const siteName = (await optionsRepo.get<string>("emdash:site_title")) ?? undefined;
-		const passkeyConfig = getPasskeyConfig(url, siteName, request);
+		const passkeyConfig = getPasskeyConfig(url, siteName);
 
 		// Generate registration options
 		const challengeStore = createChallengeStore(emdash.db);

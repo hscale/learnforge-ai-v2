@@ -59,7 +59,7 @@ export default function SignupPage() {
                 value={firstName}
                 onChange={e => setFirstName(e.target.value)}
                 required
-                placeholder="Jane"
+                placeholder={t('first_name_placeholder')}
               />
             </label>
             <label>
@@ -69,7 +69,7 @@ export default function SignupPage() {
                 value={lastName}
                 onChange={e => setLastName(e.target.value)}
                 required
-                placeholder="Doe"
+                placeholder={t('last_name_placeholder')}
               />
             </label>
           </div>
@@ -80,7 +80,7 @@ export default function SignupPage() {
               value={email}
               onChange={e => setEmail(e.target.value)}
               required
-              placeholder="you@company.com"
+              placeholder={t('email_placeholder')}
             />
           </label>
           <label>
@@ -91,7 +91,7 @@ export default function SignupPage() {
               onChange={e => setPassword(e.target.value)}
               required
               minLength={8}
-              placeholder="Min 8 characters"
+              placeholder={t('password_min_chars')}
             />
           </label>
           <label>
@@ -101,7 +101,7 @@ export default function SignupPage() {
               value={wsName}
               onChange={e => setWsName(e.target.value)}
               required
-              placeholder="My Company"
+              placeholder={t('workspace_name_placeholder')}
             />
           </label>
           <button type="submit" className="btn btn-primary btn-full" disabled={loading}>
