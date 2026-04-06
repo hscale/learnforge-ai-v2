@@ -11,21 +11,14 @@ interface Language {
   isActive: boolean
 }
 
-// ── Voice config ─────────────────────────────────────────────────
-const TTS_VOICES = [
-  { id: 'nova', label: 'Nova', gender: 'female' },
-  { id: 'shimmer', label: 'Shimmer', gender: 'female' },
-  { id: 'coral', label: 'Coral', gender: 'female' },
-  { id: 'sage', label: 'Sage', gender: 'female' },
-  { id: 'ballad', label: 'Ballad', gender: 'female' },
-  { id: 'alloy', label: 'Alloy', gender: 'male' },
-  { id: 'echo', label: 'Echo', gender: 'male' },
-  { id: 'fable', label: 'Fable', gender: 'male' },
-  { id: 'onyx', label: 'Onyx', gender: 'male' },
-  { id: 'verse', label: 'Verse', gender: 'male' },
-]
+interface Voice {
+  id: string
+  name: string
+  gender: string
+  language: string
+}
 
-// Sample sentences per language for voice preview
+// Sample sentences for voice preview
 const SAMPLE_TEXT: Record<string, string> = {
   en: 'Hello, I am your AI assistant. How can I help you today?',
   vi: 'Xin chào, tôi là trợ lý AI của bạn. Hôm nay bạn cần gì?',
@@ -38,6 +31,27 @@ const SAMPLE_TEXT: Record<string, string> = {
   pt: 'Olá, sou seu assistente de IA. Como posso ajudá-lo hoje?',
   th: 'สวัสดี ฉันเป็นผู้ช่วย AI ของคุณ วันนี้ให้ฉันช่วยอะไร?',
   id: 'Halo, saya asisten AI Anda. Apa yang bisa saya bantu hari ini?',
+  ms: 'Halo, saya pembantu AI anda. Apa yang boleh saya bantu hari ini?',
+}
+
+// Map language code → BCP-47 prefixes used in voice IDs
+// e.g. "vi" → ["vi-VN"], "en" → ["en-US", "en-GB"], "zh" → ["cmn-CN", "cmn-TW", "zh-CN", "zh-TW"]
+function langCodeToPrefixes(code: string): string[] {
+  const map: Record<string, string[]> = {
+    en: ['en-US', 'en-GB'],
+    vi: ['vi-VN'],
+    ja: ['ja-JP'],
+    ko: ['ko-KR'],
+    zh: ['cmn-CN', 'cmn-TW', 'zh-CN', 'zh-TW'],
+    fr: ['fr-FR'],
+    de: ['de-DE'],
+    es: ['es-ES'],
+    pt: ['pt-BR', 'pt-PT'],
+    th: ['th-TH'],
+    id: ['id-ID'],
+    ms: ['ms-MY'],
+  }
+  return map[code] || [`${code}-`]
 }
 
 function getVoiceSettings(): Record<string, string> {
@@ -50,6 +64,14 @@ function saveVoiceSettings(settings: Record<string, string>) {
   localStorage.setItem('bpms_tts_voices', JSON.stringify(settings))
 }
 
+// Friendly label: "vi-VN-Neural2-A" → "Neural2-A"
+function voiceLabel(id: string): string {
+  const parts = id.split('-')
+  // Skip locale prefix (first 2 parts like "vi-VN" or "cmn-CN")
+  const rest = parts.slice(2).join('-')
+  return rest || id
+}
+
 export default function LanguageSettingsPage() {
   const { t } = useLocale()
   const [languages, setLanguages] = useState<Language[]>([])
@@ -59,6 +81,7 @@ export default function LanguageSettingsPage() {
   const [saving, setSaving] = useState(false)
   const [voiceSettings, setVoiceSettings] = useState<Record<string, string>>(getVoiceSettings)
   const [previewingLang, setPreviewingLang] = useState<string | null>(null)
+  const [allVoices, setAllVoices] = useState<Voice[]>([])
   const audioRef = useRef<HTMLAudioElement | null>(null)
 
   const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:9090'
@@ -85,12 +108,18 @@ export default function LanguageSettingsPage() {
       .catch(() => setLoading(false))
   }, [API_URL, getToken])
 
-  useEffect(() => { fetchLanguages() }, [fetchLanguages])
-
-  // Cleanup audio on unmount
+  // Fetch available voices from AI provider
   useEffect(() => {
-    return () => { audioRef.current?.pause() }
-  }, [])
+    fetch(`${API_URL}/ai/v1/audio/voices`)
+      .then(r => r.json())
+      .then(d => {
+        if (d?.data) setAllVoices(d.data)
+      })
+      .catch(() => {})
+  }, [API_URL])
+
+  useEffect(() => { fetchLanguages() }, [fetchLanguages])
+  useEffect(() => { return () => { audioRef.current?.pause() } }, [])
 
   const handleAddLanguage = async () => {
     const token = getToken()
@@ -156,7 +185,7 @@ export default function LanguageSettingsPage() {
     }
 
     setPreviewingLang(langCode)
-    const voice = voiceSettings[langCode] || 'nova'
+    const voice = voiceSettings[langCode] || getDefaultVoice(langCode)
     const sample = SAMPLE_TEXT[langCode] || SAMPLE_TEXT.en
 
     try {
@@ -179,6 +208,23 @@ export default function LanguageSettingsPage() {
     } catch {
       setPreviewingLang(null)
     }
+  }
+
+  // Get voices matching a language code
+  function getVoicesForLang(code: string): Voice[] {
+    const prefixes = langCodeToPrefixes(code)
+    return allVoices.filter(v => {
+      const vLang = v.language || ''
+      return prefixes.some(p => vLang.startsWith(p.split('-')[0]) && vLang === p) ||
+             prefixes.some(p => v.id.startsWith(p))
+    })
+  }
+
+  // First female voice as default, or first voice
+  function getDefaultVoice(code: string): string {
+    const voices = getVoicesForLang(code)
+    const female = voices.find(v => v.gender === 'female')
+    return female?.id || voices[0]?.id || 'en-US-Neural2-F'
   }
 
   return (
@@ -232,7 +278,8 @@ export default function LanguageSettingsPage() {
       ) : (
         <div className="voice-lang-list">
           {languages.map(lang => {
-            const selectedVoice = voiceSettings[lang.code] || 'nova'
+            const voices = getVoicesForLang(lang.code)
+            const selectedVoice = voiceSettings[lang.code] || getDefaultVoice(lang.code)
             return (
               <div key={lang.id} className="voice-lang-card">
                 <div className="voice-lang-header">
@@ -244,22 +291,24 @@ export default function LanguageSettingsPage() {
                     </div>
                   </div>
                   <div style={{ display: 'flex', gap: '4px', alignItems: 'center' }}>
-                    <button
-                      className={`voice-preview-btn${previewingLang === lang.code ? ' active' : ''}`}
-                      onClick={() => handlePreview(lang.code)}
-                      title="Preview voice"
-                      type="button"
-                    >
-                      {previewingLang === lang.code ? (
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="none">
-                          <rect x="6" y="6" width="12" height="12" rx="2" />
-                        </svg>
-                      ) : (
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="none">
-                          <polygon points="6 3 20 12 6 21 6 3" />
-                        </svg>
-                      )}
-                    </button>
+                    {voices.length > 0 && (
+                      <button
+                        className={`voice-preview-btn${previewingLang === lang.code ? ' active' : ''}`}
+                        onClick={() => handlePreview(lang.code)}
+                        title="Preview voice"
+                        type="button"
+                      >
+                        {previewingLang === lang.code ? (
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+                            <rect x="6" y="6" width="12" height="12" rx="2" />
+                          </svg>
+                        ) : (
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+                            <polygon points="6 3 20 12 6 21 6 3" />
+                          </svg>
+                        )}
+                      </button>
+                    )}
                     {!lang.isDefault && (
                       <>
                         <button className="btn btn-ghost btn-sm" onClick={() => handleSetDefault(lang.id)}>{t('set_default')}</button>
@@ -268,18 +317,24 @@ export default function LanguageSettingsPage() {
                     )}
                   </div>
                 </div>
-                <div className="voice-options">
-                  {TTS_VOICES.map(v => (
-                    <button
-                      key={v.id}
-                      className={`voice-chip${selectedVoice === v.id ? ' active' : ''}`}
-                      onClick={() => handleVoiceChange(lang.code, v.id)}
-                    >
-                      <span className={`voice-gender-dot ${v.gender}`} />
-                      {v.label}
-                    </button>
-                  ))}
-                </div>
+                {voices.length > 0 ? (
+                  <div className="voice-options">
+                    {voices.map(v => (
+                      <button
+                        key={v.id}
+                        className={`voice-chip${selectedVoice === v.id ? ' active' : ''}`}
+                        onClick={() => handleVoiceChange(lang.code, v.id)}
+                      >
+                        <span className={`voice-gender-dot ${v.gender}`} />
+                        {voiceLabel(v.id)}
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <div style={{ fontSize: 12, color: 'var(--text-light)', padding: '4px 0' }}>
+                    No voices available for this language
+                  </div>
+                )}
               </div>
             )
           })}

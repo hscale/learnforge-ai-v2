@@ -119,12 +119,20 @@ function useSpeechRecognition() {
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:9090'
 let currentAudio: HTMLAudioElement | null = null
 
+// Default voice IDs per language (Google Cloud Neural2)
+const DEFAULT_VOICES: Record<string, string> = {
+  en: 'en-US-Neural2-F', vi: 'vi-VN-Neural2-A', ja: 'ja-JP-Neural2-B',
+  ko: 'ko-KR-Neural2-A', zh: 'cmn-CN-Neural2-A', fr: 'fr-FR-Neural2-A',
+  de: 'de-DE-Neural2-A', es: 'es-ES-Neural2-A', pt: 'pt-BR-Neural2-A',
+  th: 'th-TH-Neural2-C', id: 'id-ID-Neural2-A', ms: 'ms-MY-Neural2-A',
+}
+
 function getVoiceForLang(bcp47: string): string {
   try {
     const locale = bcp47.split('-')[0] // "en-US" → "en"
     const settings = JSON.parse(localStorage.getItem('bpms_tts_voices') || '{}')
-    return settings[locale] || 'nova'
-  } catch { return 'nova' }
+    return settings[locale] || DEFAULT_VOICES[locale] || 'en-US-Neural2-F'
+  } catch { return 'en-US-Neural2-F' }
 }
 
 function cleanTextForSpeech(text: string): string {
