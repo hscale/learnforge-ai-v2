@@ -837,5 +837,12 @@
   "channels_empty_hint": "Add a channel to send workflow notifications via Telegram, Slack, Email, and more.",
   "channels_type": "Channel Type",
   "channels_name": "Channel Name",
-  "channels_test": "Test Connection"
+  "channels_test": "Test Connection",
+  "channels_qr_scan": "Scan QR code with Zalo app",
+  "channels_qr_waiting": "Waiting for scan...",
+  "channels_qr_confirm": "Scanned! Confirm on your phone",
+  "channels_qr_success": "Connected successfully!",
+  "channels_qr_failed": "Connection failed. Try again.",
+  "channels_qr_connect": "Connect with QR Code",
+  "channels_qr_retry": "Retry"
 }

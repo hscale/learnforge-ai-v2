@@ -1,5 +1,5 @@
-import { useState, useEffect, useCallback } from 'react'
-import { IconPlus, IconTrash, IconHeartbeat, IconPlugConnected, IconBrandTelegram, IconBrandSlack, IconBrandDiscord, IconMail, IconBrandWhatsapp, IconWebhook, IconMessageCircle } from '@tabler/icons-react'
+import { useState, useEffect, useCallback, useRef } from 'react'
+import { IconPlus, IconTrash, IconHeartbeat, IconPlugConnected, IconBrandTelegram, IconBrandSlack, IconBrandDiscord, IconMail, IconBrandWhatsapp, IconWebhook, IconMessageCircle, IconQrcode, IconRefresh } from '@tabler/icons-react'
 import { useLocale } from '../hooks/useLocale'
 import { getValidToken } from '../graphql/client'
 
@@ -40,7 +40,7 @@ const CHANNEL_CONFIG: Record<string, { label: string; group: string; required: s
   whatsapp:        { label: 'WhatsApp Cloud API',group: 'Popular',       required: ['token', 'phone_number_id'], optional: ['verify_token'] },
   zalo_oa:         { label: 'Zalo OA',           group: 'Popular',       required: ['oa_access_token', 'app_id'], optional: ['oa_secret_key'] },
   zalo_zns:        { label: 'Zalo ZNS',          group: 'Popular',       required: ['app_id', 'secret_key', 'access_token'], optional: ['template_id'] },
-  zalo_personal:   { label: 'Zalo Personal',     group: 'Popular',       required: ['access_token'] },
+  zalo_personal:   { label: 'Zalo Personal',     group: 'Popular',       required: [], optional: [] },
   email_channel:   { label: 'Email (IMAP/SMTP)', group: 'Popular',       required: ['smtp_host', 'smtp_user', 'smtp_password', 'imap_host'], optional: ['smtp_port', 'imap_port', 'from_address'] },
   lark:            { label: 'Lark / Feishu',     group: 'Asia',          required: ['app_id', 'app_secret'] },
   dingtalk:        { label: 'DingTalk',          group: 'Asia',          required: ['app_key', 'app_secret'] },
@@ -91,6 +91,12 @@ export default function SettingsChannelsPage() {
   const [testing, setTesting] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
+  // Zalo QR flow state
+  const [qrSessionId, setQrSessionId] = useState<string | null>(null)
+  const [qrCodeBase64, setQrCodeBase64] = useState<string | null>(null)
+  const [qrStatus, setQrStatus] = useState<'idle' | 'loading' | 'waiting_scan' | 'waiting_confirm' | 'success' | 'failed'>('idle')
+  const qrPollRef = useRef<ReturnType<typeof setInterval> | null>(null)
+
   const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:9090'
 
   const metaFetch = useCallback(async (query: string, variables?: Record<string, unknown>) => {
@@ -119,6 +125,100 @@ export default function SettingsChannelsPage() {
   }, [metaFetch])
 
   useEffect(() => { fetchChannels() }, [fetchChannels])
+
+  const stopQrPolling = useCallback(() => {
+    if (qrPollRef.current) {
+      clearInterval(qrPollRef.current)
+      qrPollRef.current = null
+    }
+  }, [])
+
+  const resetQrState = useCallback(() => {
+    stopQrPolling()
+    setQrSessionId(null)
+    setQrCodeBase64(null)
+    setQrStatus('idle')
+  }, [stopQrPolling])
+
+  const startZaloQR = useCallback(async () => {
+    setQrStatus('loading')
+    setError(null)
+    setQrCodeBase64(null)
+    setQrSessionId(null)
+    stopQrPolling()
+    try {
+      const res = await metaFetch('mutation { startZaloQR }')
+      if (res?.errors?.[0]) {
+        setError(res.errors[0].message)
+        setQrStatus('failed')
+        return
+      }
+      const data = res?.data
+      if (!data?.session_id || !data?.qr_code_base64) {
+        setError('Invalid QR response from server')
+        setQrStatus('failed')
+        return
+      }
+      setQrSessionId(data.session_id)
+      setQrCodeBase64(data.qr_code_base64)
+      setQrStatus('waiting_scan')
+
+      // Start polling
+      const pollInterval = setInterval(async () => {
+        try {
+          const pollRes = await metaFetch('mutation($sessionId: String!) { pollZaloQR(sessionId: $sessionId) }', { sessionId: data.session_id })
+          const pollData = pollRes?.data
+          if (!pollData) return
+          if (pollData.status === 'waiting_confirm') {
+            setQrStatus('waiting_confirm')
+          } else if (pollData.status === 'success') {
+            setQrStatus('success')
+            clearInterval(pollInterval)
+            qrPollRef.current = null
+            // Auto-create channel with credentials
+            const creds = pollData.credentials || {}
+            setCreateForm(f => ({ ...f, config: creds }))
+            // Small delay then auto-create
+            setTimeout(async () => {
+              setSaving(true)
+              try {
+                const createRes = await metaFetch(
+                  'mutation($input: CreateChannelInput!) { createChannel(input: $input) { id } }',
+                  { input: { channel_type: 'zalo_personal', name: createForm.name || 'Zalo Personal', config: creds, enabled: true } }
+                )
+                if (createRes?.errors?.[0]) {
+                  setError(createRes.errors[0].message)
+                } else {
+                  setShowCreate(false)
+                  setCreateForm({ channel_type: '', name: '', config: {} })
+                  resetQrState()
+                  fetchChannels()
+                }
+              } catch (e: any) {
+                setError(e.message)
+              } finally {
+                setSaving(false)
+              }
+            }, 500)
+          } else if (pollData.status === 'failed') {
+            setQrStatus('failed')
+            setError(pollData.error || t('channels_qr_failed'))
+            clearInterval(pollInterval)
+            qrPollRef.current = null
+          }
+        } catch {
+          // ignore poll errors, keep trying
+        }
+      }, 2000)
+      qrPollRef.current = pollInterval
+    } catch (e: any) {
+      setError(e.message)
+      setQrStatus('failed')
+    }
+  }, [metaFetch, createForm.name, stopQrPolling, resetQrState, fetchChannels, t])
+
+  // Cleanup polling on unmount
+  useEffect(() => () => { stopQrPolling() }, [stopQrPolling])
 
   const handleCreate = async () => {
     if (!createForm.channel_type || !createForm.name) return
@@ -329,36 +429,86 @@ export default function SettingsChannelsPage() {
               />
             </label>
 
-            {/* Required config fields */}
-            {configFields.map(field => (
-              <label key={field} style={{ display: 'block', marginBottom: '1rem' }}>
-                <span style={{ fontSize: '0.85rem', color: 'var(--text-light)', display: 'block', marginBottom: 4 }}>
-                  {field.replace(/_/g, ' ')} <span style={{ color: 'var(--danger)' }}>*</span>
-                </span>
-                <input
-                  type={field.includes('token') || field.includes('secret') || field.includes('key') || field.includes('password') ? 'password' : 'text'}
-                  value={createForm.config[field] || ''}
-                  onChange={e => setCreateForm(f => ({ ...f, config: { ...f.config, [field]: e.target.value } }))}
-                  placeholder={field}
-                  style={{
-                    width: '100%', padding: '8px 12px', borderRadius: 8,
-                    border: '1px solid var(--border)', background: 'var(--bg-input)',
-                    color: 'var(--text)', fontSize: '0.9rem', boxSizing: 'border-box',
-                  }}
-                />
-              </label>
-            ))}
+            {/* Zalo Personal QR flow */}
+            {createForm.channel_type === 'zalo_personal' ? (
+              <div style={{ marginBottom: '1rem' }}>
+                {qrStatus === 'idle' && (
+                  <button
+                    onClick={startZaloQR}
+                    style={{
+                      display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+                      width: '100%', padding: '12px 16px', background: 'var(--primary)', color: 'var(--text-on-primary)',
+                      border: 'none', borderRadius: 8, cursor: 'pointer', fontSize: '0.9rem', fontWeight: 500,
+                    }}
+                  >
+                    <IconQrcode size={20} /> {t('channels_qr_connect')}
+                  </button>
+                )}
 
-            {/* Optional config fields */}
-            {optionalFields.length > 0 && (
-              <details style={{ marginBottom: '1rem' }}>
-                <summary style={{ fontSize: '0.85rem', color: 'var(--text-light)', cursor: 'pointer', marginBottom: 8 }}>
-                  Optional settings ({optionalFields.length})
-                </summary>
-                {optionalFields.map(field => (
-                  <label key={field} style={{ display: 'block', marginBottom: '0.75rem' }}>
+                {qrStatus === 'loading' && (
+                  <div style={{ textAlign: 'center', padding: '2rem 0', color: 'var(--text-light)' }}>
+                    {t('loading')}
+                  </div>
+                )}
+
+                {(qrStatus === 'waiting_scan' || qrStatus === 'waiting_confirm') && qrCodeBase64 && (
+                  <div style={{ textAlign: 'center' }}>
+                    <div style={{
+                      display: 'inline-block', padding: 16, background: 'white', borderRadius: 12,
+                      border: '1px solid var(--border)', marginBottom: 12,
+                    }}>
+                      <img
+                        src={`data:image/png;base64,${qrCodeBase64}`}
+                        alt="Zalo QR Code"
+                        style={{ width: 200, height: 200, display: 'block' }}
+                      />
+                    </div>
+                    <p style={{
+                      fontSize: '0.85rem', color: 'var(--text-light)', margin: '0 0 4px',
+                      display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
+                    }}>
+                      {qrStatus === 'waiting_scan' ? t('channels_qr_waiting') : t('channels_qr_confirm')}
+                    </p>
+                    <p style={{ fontSize: '0.78rem', color: 'var(--text-light)', margin: 0 }}>
+                      {t('channels_qr_scan')}
+                    </p>
+                  </div>
+                )}
+
+                {qrStatus === 'success' && (
+                  <div style={{
+                    textAlign: 'center', padding: '2rem 0', color: 'var(--success-text)',
+                    fontSize: '0.9rem', fontWeight: 500,
+                  }}>
+                    {t('channels_qr_success')}
+                  </div>
+                )}
+
+                {qrStatus === 'failed' && (
+                  <div style={{ textAlign: 'center', padding: '1rem 0' }}>
+                    <p style={{ color: 'var(--error-text)', fontSize: '0.85rem', margin: '0 0 12px' }}>
+                      {t('channels_qr_failed')}
+                    </p>
+                    <button
+                      onClick={() => { resetQrState(); startZaloQR() }}
+                      style={{
+                        display: 'inline-flex', alignItems: 'center', gap: 6,
+                        padding: '8px 16px', background: 'var(--primary)', color: 'var(--text-on-primary)',
+                        border: 'none', borderRadius: 8, cursor: 'pointer', fontSize: '0.85rem',
+                      }}
+                    >
+                      <IconRefresh size={16} /> {t('channels_qr_retry')}
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <>
+                {/* Required config fields */}
+                {configFields.map(field => (
+                  <label key={field} style={{ display: 'block', marginBottom: '1rem' }}>
                     <span style={{ fontSize: '0.85rem', color: 'var(--text-light)', display: 'block', marginBottom: 4 }}>
-                      {field.replace(/_/g, ' ')}
+                      {field.replace(/_/g, ' ')} <span style={{ color: 'var(--danger)' }}>*</span>
                     </span>
                     <input
                       type={field.includes('token') || field.includes('secret') || field.includes('key') || field.includes('password') ? 'password' : 'text'}
@@ -373,12 +523,39 @@ export default function SettingsChannelsPage() {
                     />
                   </label>
                 ))}
-              </details>
+
+                {/* Optional config fields */}
+                {optionalFields.length > 0 && (
+                  <details style={{ marginBottom: '1rem' }}>
+                    <summary style={{ fontSize: '0.85rem', color: 'var(--text-light)', cursor: 'pointer', marginBottom: 8 }}>
+                      Optional settings ({optionalFields.length})
+                    </summary>
+                    {optionalFields.map(field => (
+                      <label key={field} style={{ display: 'block', marginBottom: '0.75rem' }}>
+                        <span style={{ fontSize: '0.85rem', color: 'var(--text-light)', display: 'block', marginBottom: 4 }}>
+                          {field.replace(/_/g, ' ')}
+                        </span>
+                        <input
+                          type={field.includes('token') || field.includes('secret') || field.includes('key') || field.includes('password') ? 'password' : 'text'}
+                          value={createForm.config[field] || ''}
+                          onChange={e => setCreateForm(f => ({ ...f, config: { ...f.config, [field]: e.target.value } }))}
+                          placeholder={field}
+                          style={{
+                            width: '100%', padding: '8px 12px', borderRadius: 8,
+                            border: '1px solid var(--border)', background: 'var(--bg-input)',
+                            color: 'var(--text)', fontSize: '0.9rem', boxSizing: 'border-box',
+                          }}
+                        />
+                      </label>
+                    ))}
+                  </details>
+                )}
+              </>
             )}
 
             <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: '1.5rem' }}>
               <button
-                onClick={() => { setShowCreate(false); setError(null) }}
+                onClick={() => { setShowCreate(false); setError(null); resetQrState() }}
                 style={{
                   padding: '8px 16px', background: 'var(--bg)', border: '1px solid var(--border)',
                   borderRadius: 8, cursor: 'pointer', color: 'var(--text)', fontSize: '0.85rem',
@@ -386,17 +563,19 @@ export default function SettingsChannelsPage() {
               >
                 {t('cancel')}
               </button>
-              <button
-                onClick={handleCreate}
-                disabled={saving || !createForm.channel_type || !createForm.name}
-                style={{
-                  padding: '8px 16px', background: 'var(--primary)', color: 'var(--text-on-primary)',
-                  border: 'none', borderRadius: 8, cursor: 'pointer', fontSize: '0.85rem',
-                  opacity: saving || !createForm.channel_type || !createForm.name ? 0.5 : 1,
-                }}
-              >
-                {saving ? t('loading') : t('save')}
-              </button>
+              {createForm.channel_type !== 'zalo_personal' && (
+                <button
+                  onClick={handleCreate}
+                  disabled={saving || !createForm.channel_type || !createForm.name}
+                  style={{
+                    padding: '8px 16px', background: 'var(--primary)', color: 'var(--text-on-primary)',
+                    border: 'none', borderRadius: 8, cursor: 'pointer', fontSize: '0.85rem',
+                    opacity: saving || !createForm.channel_type || !createForm.name ? 0.5 : 1,
+                  }}
+                >
+                  {saving ? t('loading') : t('save')}
+                </button>
+              )}
             </div>
           </div>
         </div>
