@@ -153,6 +153,8 @@ func main() {
 		toolRegistry.Register("ai_bulk_update", aipkg.NewBulkUpdateExecutor(pool), aipkg.BulkUpdateDefinition())
 		toolRegistry.Register("ai_aggregate_query", aipkg.NewAggregateQueryExecutor(pool), aipkg.AggregateQueryDefinition())
 		toolRegistry.Register("navigate_ui", aipkg.NewNavigateUIExecutor(), aipkg.NavigateUIDefinition())
+		toolRegistry.Register("send_channel_message", aipkg.NewSendChannelMessageExecutor(channelSvc), aipkg.SendChannelMessageDefinition())
+		toolRegistry.Register("list_channels", aipkg.NewListChannelsExecutor(channelSvc), aipkg.ListChannelsDefinition())
 		moduleCreator = aipkg.NewCreateModuleExecutor(cfg.AI, defStore, registry)
 		toolRegistry.Register("ai_create_module", moduleCreator, aipkg.CreateModuleDefinition())
 
