@@ -455,6 +455,71 @@ function ManualTaskEditor({ config, onChange }: EditorProps) {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 interface EditorProps { config: any; onChange: (config: any) => void }
 
+// ─── Channel Editors ──────────────────────────────────────
+
+const CHANNEL_OPTIONS = [
+  { value: 'telegram', label: 'Telegram' },
+  { value: 'slack', label: 'Slack' },
+  { value: 'discord', label: 'Discord' },
+  { value: 'email', label: 'Email' },
+  { value: 'whatsapp', label: 'WhatsApp' },
+  { value: 'webhook', label: 'Webhook' },
+]
+
+function SendChannelEditor({ config, onChange }: EditorProps) {
+  const { t } = useLocale()
+  return (
+    <>
+      <div style={fieldStyle}>
+        <label style={labelStyle}>{t('channels_type')}</label>
+        <select style={inputStyle} value={config.channelType || ''} onChange={e => onChange({ ...config, channelType: e.target.value })}>
+          <option value="">-- Select channel --</option>
+          {CHANNEL_OPTIONS.map(ch => (
+            <option key={ch.value} value={ch.value}>{ch.label}</option>
+          ))}
+        </select>
+      </div>
+      <div style={fieldStyle}>
+        <label style={labelStyle}>Recipient</label>
+        <input style={inputStyle} value={config.recipient || ''} placeholder="{{record.email}} or chat ID" onChange={e => onChange({ ...config, recipient: e.target.value })} />
+        <div style={helpStyle}>Use {'{{record.fieldName}}'} for dynamic values</div>
+      </div>
+      {config.channelType === 'email' && (
+        <div style={fieldStyle}>
+          <label style={labelStyle}>Subject</label>
+          <input style={inputStyle} value={config.subject || ''} placeholder="{{record.name}} notification" onChange={e => onChange({ ...config, subject: e.target.value })} />
+        </div>
+      )}
+      <div style={fieldStyle}>
+        <label style={labelStyle}>Message</label>
+        <textarea style={{ ...inputStyle, minHeight: 80, resize: 'vertical' }} value={config.message || ''} placeholder="Hello! Your record {{record.name}} has been updated." onChange={e => onChange({ ...config, message: e.target.value })} />
+        <div style={helpStyle}>Supports {'{{record.fieldName}}'} and {'{{var.key}}'} templates</div>
+      </div>
+    </>
+  )
+}
+
+function ChannelMessageTriggerEditor({ config, onChange }: EditorProps) {
+  return (
+    <>
+      <div style={fieldStyle}>
+        <label style={labelStyle}>From Channel</label>
+        <select style={inputStyle} value={config.channelType || 'any'} onChange={e => onChange({ ...config, channelType: e.target.value })}>
+          <option value="any">Any channel</option>
+          {CHANNEL_OPTIONS.map(ch => (
+            <option key={ch.value} value={ch.value}>{ch.label}</option>
+          ))}
+        </select>
+      </div>
+      <div style={fieldStyle}>
+        <label style={labelStyle}>Message contains (optional)</label>
+        <input style={inputStyle} value={config.filter || ''} placeholder="e.g. help, order, urgent" onChange={e => onChange({ ...config, filter: e.target.value })} />
+        <div style={helpStyle}>Leave empty to trigger on all messages</div>
+      </div>
+    </>
+  )
+}
+
 // ─── Registration ──────────────────────────────────────────
 
 let editorsRegistered = false
@@ -476,6 +541,7 @@ export function registerBpmsEditors(): void {
     stageChanged: StageChangedEditor,
     scheduled: ScheduleEditor,
     manual: function ManualEditor() { const { t } = useLocale(); return <p style={helpStyle}>{t('manual_trigger_desc')}</p> },
+    channelMessage: ChannelMessageTriggerEditor,
 
     // Actions
     createRecord: CreateRecordEditor,
@@ -486,6 +552,7 @@ export function registerBpmsEditors(): void {
     createTask: CreateTaskEditor,
     addNote: AddNoteEditor,
     assignOwner: AssignOwnerEditor,
+    sendChannel: SendChannelEditor,
 
     // Human
     approval: ApprovalEditor,

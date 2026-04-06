@@ -19,6 +19,9 @@ const (
 	ProcessStarted      EventType = "process.started"
 	ProcessTransitioned EventType = "process.transitioned"
 	ProcessCompleted    EventType = "process.completed"
+
+	// Channel events (from channels-gateway)
+	ChannelMessageReceived EventType = "channel.message_received"
 )
 
 // Event represents something that happened in the system.

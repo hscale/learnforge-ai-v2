@@ -16,6 +16,13 @@ type Config struct {
 	DuraDX   DuraDXConfig
 	Storage  StorageConfig
 	AI       AIConfig
+	Channels ChannelsConfig
+}
+
+// ChannelsConfig holds channels gateway integration settings.
+type ChannelsConfig struct {
+	GatewayURL string // Base URL of channels-gateway (e.g. http://localhost:3200)
+	AdminToken string // Bearer token for gateway admin API
 }
 
 type AIConfig struct {
@@ -95,6 +102,10 @@ func Load() (*Config, error) {
 			BaseURL: envOr("AI_BASE_URL", "https://aiproxies.win/v1"),
 			APIKey:  envOr("AI_API_KEY", "apwin_prod_7f3k9m2x8n4p1q6w"),
 			Model:   envOr("AI_MODEL", "gemini-2.5-pro"),
+		},
+		Channels: ChannelsConfig{
+			GatewayURL: os.Getenv("CHANNELS_GATEWAY_URL"), // empty = channels disabled
+			AdminToken: os.Getenv("CHANNELS_ADMIN_TOKEN"),
 		},
 	}, nil
 }

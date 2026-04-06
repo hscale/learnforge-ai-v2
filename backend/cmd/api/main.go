@@ -10,6 +10,7 @@ import (
 	aipkg "bpms/internal/ai"
 	"bpms/internal/audit"
 	"bpms/internal/auth"
+	"bpms/internal/channel"
 	"bpms/internal/config"
 	"bpms/internal/core/repository"
 	"bpms/internal/core/service"
@@ -103,11 +104,14 @@ func main() {
 	// Workflow service
 	workflowSvc := workflow.NewService(pool)
 
+	// Channel service (proxy to channels-gateway)
+	channelSvc := channel.NewService(cfg.Channels.GatewayURL, cfg.Channels.AdminToken)
+
 	// Notification service
 	notifSvc := notification.NewService(pool)
 
 	// Workflow execution engine
-	actionRegistry := wfengine.NewActionRegistry(pool)
+	actionRegistry := wfengine.NewActionRegistry(pool, cfg.Channels.GatewayURL)
 	wfExecutor := wfengine.NewExecutor(pool, eventBus, actionRegistry, workflowSvc)
 	wfExecutor.SetNotificationService(notifSvc)
 	wfExecutor.RegisterWithBus(eventBus)
@@ -181,6 +185,9 @@ func main() {
 	}
 	workflowHandler := gql.NewWorkflowHandler(workflowSvc)
 	metadataHandler.SetWorkflowHandler(workflowHandler)
+	if channelSvc != nil {
+		metadataHandler.SetChannelService(channelSvc)
+	}
 	sseHandler := realtime.NewHandler(pool)
 
 	_ = automationEngine // self-registers via event bus
@@ -271,6 +278,12 @@ func main() {
 	r.Options("/ai/v1/audio/speech", aiProxy)
 	r.Get("/ai/v1/audio/voices", aiProxy)
 
+	// Channel webhook receiver (from channels-gateway, internal only)
+	if cfg.Channels.GatewayURL != "" {
+		channelWebhook := gql.NewChannelWebhookHandler(eventBus)
+		r.Post("/webhooks/channel-message", channelWebhook.ServeHTTP)
+	}
+
 	// Health check
 	r.Get("/healthz", func(w http.ResponseWriter, r *http.Request) {
 		if err := pool.Ping(r.Context()); err != nil {
@@ -336,6 +349,9 @@ func main() {
 		})
 	})
 
+	if cfg.Channels.GatewayURL != "" {
+		log.Printf("Channels gateway enabled (%s)", cfg.Channels.GatewayURL)
+	}
 	log.Printf("bpms API listening on :%s", cfg.Port)
 	log.Fatal(http.ListenAndServe(":"+cfg.Port, r))
 }
