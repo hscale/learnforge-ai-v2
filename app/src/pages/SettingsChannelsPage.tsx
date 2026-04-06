@@ -31,52 +31,48 @@ const CHANNEL_ICONS: Record<string, React.ElementType> = {
   webhook: IconWebhook,
 }
 
-// All supported channel types organized by category — shown when gateway
-// doesn't return its own channelTypes list (e.g. file mode or first setup)
-const ALL_CHANNEL_TYPES = [
-  { group: 'Popular', items: [
-    { value: 'telegram', label: 'Telegram' },
-    { value: 'slack', label: 'Slack' },
-    { value: 'discord', label: 'Discord' },
-    { value: 'whatsapp', label: 'WhatsApp Cloud API' },
-    { value: 'zalo_oa', label: 'Zalo OA' },
-    { value: 'zalo_zns', label: 'Zalo ZNS' },
-    { value: 'zalo_personal', label: 'Zalo Personal' },
-    { value: 'email_channel', label: 'Email (IMAP/SMTP)' },
-  ]},
-  { group: 'Asia', items: [
-    { value: 'lark', label: 'Lark / Feishu' },
-    { value: 'dingtalk', label: 'DingTalk' },
-    { value: 'wecom', label: 'WeCom' },
-    { value: 'qq', label: 'QQ' },
-    { value: 'wati', label: 'Wati' },
-    { value: 'mochat', label: 'MoChat' },
-    { value: 'linq', label: 'Linq' },
-  ]},
-  { group: 'Social', items: [
-    { value: 'twitter', label: 'Twitter / X' },
-    { value: 'bluesky', label: 'Bluesky' },
-    { value: 'reddit', label: 'Reddit' },
-  ]},
-  { group: 'Collaboration', items: [
-    { value: 'mattermost', label: 'Mattermost' },
-    { value: 'nextcloud_talk', label: 'Nextcloud Talk' },
-    { value: 'notion', label: 'Notion' },
-    { value: 'matrix', label: 'Matrix / Element' },
-  ]},
-  { group: 'Messaging', items: [
-    { value: 'signal', label: 'Signal' },
-    { value: 'imessage', label: 'iMessage' },
-    { value: 'whatsapp_web', label: 'WhatsApp Web' },
-    { value: 'irc', label: 'IRC' },
-  ]},
-  { group: 'Integration', items: [
-    { value: 'webhook', label: 'Webhook' },
-    { value: 'gmail_push', label: 'Gmail Push' },
-    { value: 'mqtt', label: 'MQTT' },
-    { value: 'nostr', label: 'Nostr' },
-  ]},
-]
+// All supported channel types with required config fields — matches gateway
+// /admin/channel-types but embedded as fallback when gateway is not connected
+const CHANNEL_CONFIG: Record<string, { label: string; group: string; required: string[]; optional?: string[] }> = {
+  telegram:        { label: 'Telegram',          group: 'Popular',       required: ['token'] },
+  slack:           { label: 'Slack',             group: 'Popular',       required: ['bot_token'], optional: ['app_token', 'signing_secret'] },
+  discord:         { label: 'Discord',           group: 'Popular',       required: ['token'] },
+  whatsapp:        { label: 'WhatsApp Cloud API',group: 'Popular',       required: ['token', 'phone_number_id'], optional: ['verify_token'] },
+  zalo_oa:         { label: 'Zalo OA',           group: 'Popular',       required: ['oa_access_token', 'app_id'], optional: ['oa_secret_key'] },
+  zalo_zns:        { label: 'Zalo ZNS',          group: 'Popular',       required: ['app_id', 'secret_key', 'access_token'], optional: ['template_id'] },
+  zalo_personal:   { label: 'Zalo Personal',     group: 'Popular',       required: ['access_token'] },
+  email_channel:   { label: 'Email (IMAP/SMTP)', group: 'Popular',       required: ['smtp_host', 'smtp_user', 'smtp_password', 'imap_host'], optional: ['smtp_port', 'imap_port', 'from_address'] },
+  lark:            { label: 'Lark / Feishu',     group: 'Asia',          required: ['app_id', 'app_secret'] },
+  dingtalk:        { label: 'DingTalk',          group: 'Asia',          required: ['app_key', 'app_secret'] },
+  wecom:           { label: 'WeCom',             group: 'Asia',          required: ['corp_id', 'agent_id', 'secret'] },
+  qq:              { label: 'QQ',                group: 'Asia',          required: ['app_id', 'token'] },
+  wati:            { label: 'Wati',              group: 'Asia',          required: ['api_url', 'token'] },
+  mochat:          { label: 'MoChat',            group: 'Asia',          required: ['api_url', 'token'] },
+  linq:            { label: 'Linq',              group: 'Asia',          required: ['api_key'] },
+  twitter:         { label: 'Twitter / X',       group: 'Social',        required: ['api_key', 'api_secret', 'access_token', 'access_secret'] },
+  bluesky:         { label: 'Bluesky',           group: 'Social',        required: ['handle', 'password'] },
+  reddit:          { label: 'Reddit',            group: 'Social',        required: ['client_id', 'client_secret', 'username', 'password'] },
+  mattermost:      { label: 'Mattermost',        group: 'Collaboration', required: ['server_url', 'token'] },
+  nextcloud_talk:  { label: 'Nextcloud Talk',    group: 'Collaboration', required: ['server_url', 'username', 'password'] },
+  notion:          { label: 'Notion',            group: 'Collaboration', required: ['token'] },
+  matrix:          { label: 'Matrix / Element',  group: 'Collaboration', required: ['homeserver_url', 'access_token'] },
+  signal:          { label: 'Signal',            group: 'Messaging',     required: ['signal_cli_url', 'phone_number'] },
+  imessage:        { label: 'iMessage',          group: 'Messaging',     required: ['db_path'] },
+  whatsapp_web:    { label: 'WhatsApp Web',      group: 'Messaging',     required: ['session_path'] },
+  webhook:         { label: 'Webhook',           group: 'Integration',   required: [], optional: ['webhook_secret', 'callback_url'] },
+  gmail_push:      { label: 'Gmail Push',        group: 'Integration',   required: ['credentials_json'] },
+  mqtt:            { label: 'MQTT',              group: 'Integration',   required: ['broker_url', 'topic'], optional: ['username', 'password'] },
+  nostr:           { label: 'Nostr',             group: 'Integration',   required: ['private_key'] },
+}
+
+// Group the channel config for the optgroup dropdown
+const CHANNEL_GROUPS = ['Popular', 'Asia', 'Social', 'Collaboration', 'Messaging', 'Integration']
+const ALL_CHANNEL_TYPES = CHANNEL_GROUPS.map(group => ({
+  group,
+  items: Object.entries(CHANNEL_CONFIG)
+    .filter(([, c]) => c.group === group)
+    .map(([value, c]) => ({ value, label: c.label })),
+}))
 
 const HEALTH_COLORS: Record<string, { bg: string; text: string }> = {
   healthy: { bg: 'var(--success-bg)', text: 'var(--success-text)' },
@@ -173,7 +169,12 @@ export default function SettingsChannelsPage() {
     }
   }
 
+  // Resolve required config fields: prefer gateway API, fallback to embedded CHANNEL_CONFIG
   const selectedType = channelTypes.find(ct => ct.type === createForm.channel_type)
+  const configFields = selectedType?.required_fields
+    || CHANNEL_CONFIG[createForm.channel_type]?.required
+    || []
+  const optionalFields = CHANNEL_CONFIG[createForm.channel_type]?.optional || []
 
   if (loading) {
     return <div style={{ padding: '2rem', color: 'var(--text-light)' }}>{t('loading')}</div>
@@ -328,16 +329,17 @@ export default function SettingsChannelsPage() {
               />
             </label>
 
-            {/* Dynamic config fields based on selected channel type */}
-            {selectedType?.required_fields?.map(field => (
+            {/* Required config fields */}
+            {configFields.map(field => (
               <label key={field} style={{ display: 'block', marginBottom: '1rem' }}>
                 <span style={{ fontSize: '0.85rem', color: 'var(--text-light)', display: 'block', marginBottom: 4 }}>
-                  {field.replace(/_/g, ' ')}
+                  {field.replace(/_/g, ' ')} <span style={{ color: 'var(--danger)' }}>*</span>
                 </span>
                 <input
-                  type={field.includes('token') || field.includes('secret') || field.includes('key') ? 'password' : 'text'}
+                  type={field.includes('token') || field.includes('secret') || field.includes('key') || field.includes('password') ? 'password' : 'text'}
                   value={createForm.config[field] || ''}
                   onChange={e => setCreateForm(f => ({ ...f, config: { ...f.config, [field]: e.target.value } }))}
+                  placeholder={field}
                   style={{
                     width: '100%', padding: '8px 12px', borderRadius: 8,
                     border: '1px solid var(--border)', background: 'var(--bg-input)',
@@ -347,23 +349,31 @@ export default function SettingsChannelsPage() {
               </label>
             ))}
 
-            {/* If no required_fields known, show a generic token field */}
-            {!selectedType && createForm.channel_type && (
-              <label style={{ display: 'block', marginBottom: '1rem' }}>
-                <span style={{ fontSize: '0.85rem', color: 'var(--text-light)', display: 'block', marginBottom: 4 }}>
-                  Token / API Key
-                </span>
-                <input
-                  type="password"
-                  value={createForm.config['token'] || ''}
-                  onChange={e => setCreateForm(f => ({ ...f, config: { ...f.config, token: e.target.value } }))}
-                  style={{
-                    width: '100%', padding: '8px 12px', borderRadius: 8,
-                    border: '1px solid var(--border)', background: 'var(--bg-input)',
-                    color: 'var(--text)', fontSize: '0.9rem', boxSizing: 'border-box',
-                  }}
-                />
-              </label>
+            {/* Optional config fields */}
+            {optionalFields.length > 0 && (
+              <details style={{ marginBottom: '1rem' }}>
+                <summary style={{ fontSize: '0.85rem', color: 'var(--text-light)', cursor: 'pointer', marginBottom: 8 }}>
+                  Optional settings ({optionalFields.length})
+                </summary>
+                {optionalFields.map(field => (
+                  <label key={field} style={{ display: 'block', marginBottom: '0.75rem' }}>
+                    <span style={{ fontSize: '0.85rem', color: 'var(--text-light)', display: 'block', marginBottom: 4 }}>
+                      {field.replace(/_/g, ' ')}
+                    </span>
+                    <input
+                      type={field.includes('token') || field.includes('secret') || field.includes('key') || field.includes('password') ? 'password' : 'text'}
+                      value={createForm.config[field] || ''}
+                      onChange={e => setCreateForm(f => ({ ...f, config: { ...f.config, [field]: e.target.value } }))}
+                      placeholder={field}
+                      style={{
+                        width: '100%', padding: '8px 12px', borderRadius: 8,
+                        border: '1px solid var(--border)', background: 'var(--bg-input)',
+                        color: 'var(--text)', fontSize: '0.9rem', boxSizing: 'border-box',
+                      }}
+                    />
+                  </label>
+                ))}
+              </details>
             )}
 
             <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: '1.5rem' }}>
