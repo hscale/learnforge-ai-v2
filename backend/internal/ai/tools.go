@@ -391,3 +391,43 @@ func AnalyzeProcessesDefinition() map[string]any {
 		},
 	}
 }
+
+func SendChannelMessageDefinition() map[string]any {
+	return map[string]any{
+		"name":        "send_channel_message",
+		"description": "Send a message through a configured messaging channel (Telegram, Slack, Zalo, Email, WhatsApp, etc.). Use when the user asks to send a message, notify someone, or communicate through a specific channel. Call list_channels first to see what channels are available.",
+		"input_schema": map[string]any{
+			"type": "object",
+			"properties": map[string]any{
+				"channel_type": map[string]any{
+					"type":        "string",
+					"description": "Channel type to send through: telegram, slack, discord, email, whatsapp, zalo_oa, zalo_zns, zalo_personal, webhook, etc.",
+				},
+				"recipient": map[string]any{
+					"type":        "string",
+					"description": "Recipient identifier — chat ID for Telegram, channel name for Slack, email address for email, phone number for WhatsApp/Zalo ZNS, etc.",
+				},
+				"message": map[string]any{
+					"type":        "string",
+					"description": "Message text content to send.",
+				},
+				"subject": map[string]any{
+					"type":        "string",
+					"description": "Optional subject line (for email channels only).",
+				},
+			},
+			"required": []string{"channel_type", "recipient", "message"},
+		},
+	}
+}
+
+func ListChannelsDefinition() map[string]any {
+	return map[string]any{
+		"name":        "list_channels",
+		"description": "List all configured messaging channels in the workspace. Shows channel type, name, health status. Call this before send_channel_message to see what channels are available.",
+		"input_schema": map[string]any{
+			"type":       "object",
+			"properties": map[string]any{},
+		},
+	}
+}

@@ -119,6 +119,19 @@ func (s *Service) TestChannel(ctx context.Context, channelID string) (map[string
 	return result, nil
 }
 
+// SendMessage sends a message through a channel via the gateway's /internal/send endpoint.
+func (s *Service) SendMessage(ctx context.Context, payload map[string]interface{}) (map[string]interface{}, error) {
+	body, err := s.doRequest(ctx, "POST", "/internal/send", payload)
+	if err != nil {
+		return nil, err
+	}
+	var result map[string]interface{}
+	if err := json.Unmarshal(body, &result); err != nil {
+		return nil, fmt.Errorf("parse send response: %w", err)
+	}
+	return result, nil
+}
+
 // StartZaloQR initiates a Zalo Personal QR code login session via the gateway.
 func (s *Service) StartZaloQR(ctx context.Context) (map[string]interface{}, error) {
 	body, err := s.doRequest(ctx, "POST", "/admin/zalo-personal/qr-start", nil)
