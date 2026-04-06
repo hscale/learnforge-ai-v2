@@ -134,7 +134,12 @@ export default function SettingsChannelsPage() {
 
   const stopQrPolling = useCallback(() => {
     if (qrPollRef.current) {
-      clearInterval(qrPollRef.current)
+      // Support both setInterval and { cancel } patterns
+      if (typeof (qrPollRef.current as any).cancel === 'function') {
+        (qrPollRef.current as any).cancel()
+      } else {
+        clearInterval(qrPollRef.current)
+      }
       qrPollRef.current = null
     }
   }, [])
@@ -169,28 +174,29 @@ export default function SettingsChannelsPage() {
       setQrCodeBase64(data.qr_code_base64)
       setQrStatus('waiting_scan')
 
-      // Start polling
-      const pollInterval = setInterval(async () => {
-        try {
-          const pollRes = await metaFetch('mutation($sessionId: String!) { pollZaloQR(sessionId: $sessionId) }', { sessionId: data.session_id })
-          const pollData = pollRes?.data
-          if (!pollData) return
-          if (pollData.status === 'waiting_confirm') {
-            setQrStatus('waiting_confirm')
-          } else if (pollData.status === 'success') {
-            setQrStatus('success')
-            clearInterval(pollInterval)
-            qrPollRef.current = null
-            // Auto-create channel with credentials
-            const creds = pollData.credentials || {}
-            setCreateForm(f => ({ ...f, config: creds }))
-            // Small delay then auto-create
-            setTimeout(async () => {
+      // Start sequential polling — each poll waits for the previous to complete
+      // Gateway polls Zalo's long-poll endpoint (up to 8s timeout per call)
+      let polling = true
+      qrPollRef.current = { cancel: () => { polling = false } } as unknown as ReturnType<typeof setInterval>
+      const channelName = createForm.name || 'Zalo Personal'
+      const doPoll = async () => {
+        while (polling) {
+          try {
+            const pollRes = await metaFetch('mutation($sessionId: String!) { pollZaloQR(sessionId: $sessionId) }', { sessionId: data.session_id })
+            const pollData = pollRes?.data
+            if (!pollData || !polling) break
+            if (pollData.status === 'waiting_confirm') {
+              setQrStatus('waiting_confirm')
+            } else if (pollData.status === 'success') {
+              setQrStatus('success')
+              polling = false
+              // Auto-create channel with credentials
+              const creds = pollData.credentials || {}
               setSaving(true)
               try {
                 const createRes = await metaFetch(
                   'mutation($input: CreateChannelInput!) { createChannel(input: $input) { id } }',
-                  { input: { channel_type: 'zalo_personal', name: createForm.name || 'Zalo Personal', config: creds, enabled: true } }
+                  { input: { channel_type: 'zalo_personal', name: channelName, config: creds, enabled: true } }
                 )
                 if (createRes?.errors?.[0]) {
                   setError(createRes.errors[0].message)
@@ -205,18 +211,21 @@ export default function SettingsChannelsPage() {
               } finally {
                 setSaving(false)
               }
-            }, 500)
-          } else if (pollData.status === 'failed') {
-            setQrStatus('failed')
-            setError(pollData.error || t('channels_qr_failed'))
-            clearInterval(pollInterval)
-            qrPollRef.current = null
+              return
+            } else if (pollData.status === 'failed') {
+              setQrStatus('failed')
+              setError(pollData.error || t('channels_qr_failed'))
+              polling = false
+              return
+            }
+          } catch {
+            // ignore poll errors, keep trying
           }
-        } catch {
-          // ignore poll errors, keep trying
+          // Wait 1s between polls (gateway handles the long-poll timeout internally)
+          if (polling) await new Promise(r => setTimeout(r, 1000))
         }
-      }, 2000)
-      qrPollRef.current = pollInterval
+      }
+      doPoll()
     } catch (e: any) {
       setError(e.message)
       setQrStatus('failed')
