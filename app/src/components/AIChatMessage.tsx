@@ -1,11 +1,31 @@
 import type { ChatMessage } from '../hooks/useAIChat'
 import { useLocale } from '../hooks/useLocale'
 
-interface Props {
-  message: ChatMessage
+function SpeakerIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+      <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+      <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+    </svg>
+  )
 }
 
-export default function AIChatMessage({ message }: Props) {
+function StopSpeakIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="6" y="6" width="12" height="12" rx="2" />
+    </svg>
+  )
+}
+
+interface Props {
+  message: ChatMessage
+  onSpeak?: () => void
+  isSpeaking?: boolean
+}
+
+export default function AIChatMessage({ message, onSpeak, isSpeaking }: Props) {
   const { t } = useLocale()
 
   if (message.type === 'user') {
@@ -21,6 +41,16 @@ export default function AIChatMessage({ message }: Props) {
       <div className="ai-msg ai-msg-assistant">
         <div className="ai-msg-bubble ai-msg-bubble-assistant">
           <MarkdownContent content={message.content} />
+          {onSpeak && (
+            <button
+              className={`ai-speak-btn ${isSpeaking ? 'ai-speak-btn-active' : ''}`}
+              onClick={onSpeak}
+              title={isSpeaking ? 'Stop speaking' : 'Read aloud'}
+              type="button"
+            >
+              {isSpeaking ? <StopSpeakIcon /> : <SpeakerIcon />}
+            </button>
+          )}
         </div>
       </div>
     )
@@ -67,7 +97,19 @@ export default function AIChatMessage({ message }: Props) {
   if (message.type === 'welcome') {
     return (
       <div className="ai-msg ai-msg-assistant">
-        <div className="ai-msg-bubble ai-msg-bubble-assistant">{message.content}</div>
+        <div className="ai-msg-bubble ai-msg-bubble-assistant">
+          {message.content}
+          {onSpeak && (
+            <button
+              className={`ai-speak-btn ${isSpeaking ? 'ai-speak-btn-active' : ''}`}
+              onClick={onSpeak}
+              title={isSpeaking ? 'Stop speaking' : 'Read aloud'}
+              type="button"
+            >
+              {isSpeaking ? <StopSpeakIcon /> : <SpeakerIcon />}
+            </button>
+          )}
+        </div>
       </div>
     )
   }
