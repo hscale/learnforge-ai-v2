@@ -112,12 +112,19 @@ function useSpeechRecognition() {
 function speakText(text: string, lang = 'en-US') {
   if (!('speechSynthesis' in window)) return
   window.speechSynthesis.cancel()
-  // Convert markdown tables to speakable text, then strip remaining markdown
+  // Convert markdown to speakable text
   const clean = tableToSpeech(text)
     .replace(/\*\*(.+?)\*\*/g, '$1')
     .replace(/`(.+?)`/g, '$1')
     .replace(/[-─]{3,}/g, '')
+    // Numbered lists: "1. text" → "Point 1, text" (prevents TTS stopping at "1.")
+    .replace(/^(\d+)\.\s+/gm, 'Point $1, ')
+    // Bullet lists: "- text" or "• text"
+    .replace(/^[-•]\s+/gm, ', ')
+    // Parenthesized examples: "(Ví dụ: ...)" — add pause
+    .replace(/\(([^)]+)\)/g, ', $1, ')
     .replace(/\n{2,}/g, '. ')
+    .replace(/\n/g, ', ')
     .trim()
   const utt = new SpeechSynthesisUtterance(clean)
   utt.lang = lang
