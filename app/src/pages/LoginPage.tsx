@@ -60,6 +60,10 @@ export default function LoginPage() {
       window.google.accounts.id.initialize({
         client_id: GOOGLE_CLIENT_ID,
         callback: handleCredentialResponse,
+        // FedCM uses browser-native credential picker (no popup/redirect)
+        // Works on Chrome 108+ (Android & desktop), Safari 16.4+
+        use_fedcm_for_prompt: true,
+        itp_support: true,
       })
       window.google.accounts.id.renderButton(googleBtnRef.current, {
         theme: 'outline',
@@ -120,7 +124,7 @@ export default function LoginPage() {
               onChange={e => setEmail(e.target.value)}
               required
               autoFocus
-              placeholder="you@company.com"
+              placeholder={t('email_placeholder')}
             />
           </label>
           <label>
@@ -130,7 +134,7 @@ export default function LoginPage() {
               value={password}
               onChange={e => setPassword(e.target.value)}
               required
-              placeholder="Your password"
+              placeholder={t('password_placeholder')}
             />
           </label>
           <button type="submit" className="btn btn-primary btn-full" disabled={loading}>
