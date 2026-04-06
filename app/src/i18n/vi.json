@@ -836,5 +836,13 @@
   "no_records_title": "Chưa có bản ghi nào",
   "no_records_subtitle": "Tạo bản ghi đầu tiên để bắt đầu",
   "cancel": "Hủy",
-  "save": "Lưu"
+  "save": "Lưu",
+  "channels_title": "Kênh liên lạc",
+  "channels_description": "Kết nối các nền tảng nhắn tin để gửi thông báo và nhận tin nhắn từ quy trình.",
+  "channels_add": "Thêm kênh",
+  "channels_empty": "Chưa cấu hình kênh nào",
+  "channels_empty_hint": "Thêm kênh để gửi thông báo quy trình qua Telegram, Slack, Email và nhiều hơn nữa.",
+  "channels_type": "Loại kênh",
+  "channels_name": "Tên kênh",
+  "channels_test": "Kiểm tra kết nối"
 }

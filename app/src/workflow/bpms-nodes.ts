@@ -94,6 +94,16 @@ const BUILTIN_TRIGGERS: Record<string, NodeTypeInfo> = {
     colorHex: '#64748b',
     defaultConfig: () => ({}),
   },
+  channelMessage: {
+    type: 'channelMessage',
+    label: 'Channel Message Received',
+    description: 'Fires when a message arrives from Telegram, Slack, or another channel',
+    icon: 'M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z',
+    category: 'trigger',
+    color: 'sky',
+    colorHex: '#0ea5e9',
+    defaultConfig: () => ({ channelType: 'any', filter: '' }),
+  },
 }
 
 const BUILTIN_ACTIONS: Record<string, NodeTypeInfo> = {
@@ -176,6 +186,16 @@ const BUILTIN_ACTIONS: Record<string, NodeTypeInfo> = {
     color: 'pink',
     colorHex: '#ec4899',
     defaultConfig: () => ({ strategy: 'specific_user', userId: '' }),
+  },
+  sendChannel: {
+    type: 'sendChannel',
+    label: 'Send Channel Message',
+    description: 'Send a message via Telegram, Slack, Email, or other configured channels',
+    icon: 'M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z',
+    category: 'action',
+    color: 'sky',
+    colorHex: '#0ea5e9',
+    defaultConfig: () => ({ channelType: '', recipient: '', message: '', subject: '' }),
   },
 }
 

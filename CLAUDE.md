@@ -128,6 +128,78 @@ ssh root@135.181.46.209 "su - postgres -c 'psql -d bpms'"
 
 ---
 
+## Marketing Website (isobpms.com)
+
+EmDash CMS site (Astro 6 SSR + SQLite). Separate from the BPMS app.
+
+| Component | URL | Server |
+|-----------|-----|--------|
+| Website | https://isobpms.com | 135.181.46.209 (port 4000) |
+
+### Source
+
+**Local source:** `website/templates/marketing/` — this is the production source, NOT `demos/simple/`.
+
+- `src/layouts/Base.astro` — main layout with nav, footer, theme switcher
+- `src/pages/contact.astro` — contact page (EN) + `vi/`, `ja/`, `ko/`, `fr/`, `zh/` variants
+- `src/pages/pricing.astro` — pricing page + language variants
+- `src/pages/index.astro` — homepage
+- `data.db` — local copy of CMS content (sync from server before building)
+
+### Server Layout
+
+```
+/opt/apps/isobpms-website/
+  dist/                   Astro SSR build output (deploy this)
+  data.db                 CMS content — NEVER overwrite on deploy
+  data.db-shm, data.db-wal  SQLite WAL files
+  node_modules/           Runtime deps (better-sqlite3, kysely)
+  seed/seed.json          Schema + demo content definition
+  uploads/                Media files
+  public/                 Static assets (favicon, logo)
+```
+
+**CRITICAL:** `/opt/apps/bpms/website/` is an OLD location — do NOT use it. The systemd service runs from `/opt/apps/isobpms-website/`.
+
+### Services
+
+```bash
+# systemd service
+systemctl status isobpms-website
+systemctl stop isobpms-website
+systemctl start isobpms-website
+journalctl -u isobpms-website -f
+
+# Nginx
+/etc/nginx/sites-available/isobpms.com    # Proxy → :4000
+```
+
+### Deploy Commands
+
+**IMPORTANT:** Only deploy `dist/`. NEVER overwrite `data.db` — it contains all CMS content (185 blog posts, pages, etc.).
+
+```bash
+# 1. Sync data.db from server to local (before building, to match production content)
+sshpass -p "$PASS" scp -o StrictHostKeyChecking=no $HOST:/opt/apps/isobpms-website/data.db website/templates/marketing/data.db
+
+# 2. Build from marketing template
+cd website/templates/marketing
+pnpm build
+
+# 3. Deploy only dist/
+tar czf /tmp/website-dist.tar.gz -C dist .
+sshpass -p "$PASS" scp -o StrictHostKeyChecking=no /tmp/website-dist.tar.gz $HOST:/tmp/website-dist.tar.gz
+sshpass -p "$PASS" ssh -o StrictHostKeyChecking=no $HOST "systemctl stop isobpms-website; fuser -k 4000/tcp 2>/dev/null; sleep 3; rm -rf /opt/apps/isobpms-website/dist && mkdir -p /opt/apps/isobpms-website/dist && tar xzf /tmp/website-dist.tar.gz -C /opt/apps/isobpms-website/dist && systemctl start isobpms-website"
+```
+
+### Contact Info
+
+- Email: `toi8x@netadx.ai`
+- Phone: `0965 134 969` (`+84965134969`)
+- Updated in: footer (Base.astro) + contact pages (6 languages)
+
+---
+
 ## Brand Assets
 
 `brand-assets/` contains official ISO BPMS brand identity, following the NetADX AI parent brand.

@@ -29,14 +29,22 @@ type ActionRegistry struct {
 }
 
 // NewActionRegistry creates a registry with built-in BPMS actions.
-func NewActionRegistry(pool *pgxpool.Pool) *ActionRegistry {
+// channelsGatewayURL is optional — when set, sendEmail routes through the
+// channels gateway instead of falling back to in-app notifications.
+func NewActionRegistry(pool *pgxpool.Pool, channelsGatewayURL string) *ActionRegistry {
 	r := &ActionRegistry{
 		handlers: make(map[string]ActionHandler),
 	}
 	r.Register("createRecord", &CreateRecordAction{pool: pool})
 	r.Register("updateRecord", &UpdateRecordAction{pool: pool})
 	r.Register("deleteRecord", &DeleteRecordAction{pool: pool})
-	r.Register("sendEmail", &NotifyAction{pool: pool}) // falls back to in-app notification until SMTP configured
+	if channelsGatewayURL != "" {
+		// Route email through channels gateway
+		r.Register("sendEmail", &SendChannelAction{gatewayURL: channelsGatewayURL})
+		r.Register("sendChannel", &SendChannelAction{gatewayURL: channelsGatewayURL})
+	} else {
+		r.Register("sendEmail", &NotifyAction{pool: pool}) // falls back to in-app notification
+	}
 	r.Register("sendNotification", &NotifyAction{pool: pool})
 	r.Register("createTask", &CreateTaskAction{pool: pool})
 	r.Register("addNote", &CreateRecordAction{pool: pool})
@@ -431,6 +439,80 @@ func (a *ValidateAction) Execute(ctx context.Context, config map[string]interfac
 	}
 
 	return map[string]interface{}{"valid": true}, nil
+}
+
+// SendChannelAction sends a message through the channels-gateway.
+type SendChannelAction struct {
+	gatewayURL string
+}
+
+func (a *SendChannelAction) Execute(ctx context.Context, config map[string]interface{}, wfCtx *ExecutionContext) (map[string]interface{}, error) {
+	if a.gatewayURL == "" {
+		return nil, fmt.Errorf("sendChannel: channels gateway not configured (set CHANNELS_GATEWAY_URL)")
+	}
+
+	channelType, _ := config["channelType"].(string)
+	if channelType == "" {
+		channelType, _ = config["channel"].(string)
+	}
+	if channelType == "" {
+		return nil, fmt.Errorf("sendChannel: channelType is required")
+	}
+
+	recipient, _ := config["recipient"].(string)
+	if recipient == "" {
+		return nil, fmt.Errorf("sendChannel: recipient is required")
+	}
+
+	message, _ := config["message"].(string)
+	if message == "" {
+		message = "Notification from workflow"
+	}
+
+	subject, _ := config["subject"].(string)
+
+	wsID, _ := wfCtx.Variables["__workspaceId"].(string)
+
+	payload := map[string]interface{}{
+		"channel_type": channelType,
+		"tenant_id":    wsID,
+		"message": map[string]interface{}{
+			"content":   message,
+			"recipient": recipient,
+			"subject":   subject,
+		},
+	}
+
+	body, err := json.Marshal(payload)
+	if err != nil {
+		return nil, fmt.Errorf("sendChannel: marshal payload: %w", err)
+	}
+
+	req, err := http.NewRequestWithContext(ctx, "POST", a.gatewayURL+"/internal/send", strings.NewReader(string(body)))
+	if err != nil {
+		return nil, fmt.Errorf("sendChannel: build request: %w", err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+
+	client := &http.Client{Timeout: 30 * 1e9}
+	resp, err := client.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("sendChannel: gateway request failed: %w", err)
+	}
+	defer resp.Body.Close()
+
+	respBody, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<16))
+
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("sendChannel: gateway returned %d: %s", resp.StatusCode, string(respBody))
+	}
+
+	log.Printf("workflow executor: sendChannel %s to %s via gateway", channelType, recipient)
+	return map[string]interface{}{
+		"channel":   channelType,
+		"recipient": recipient,
+		"status":    "sent",
+	}, nil
 }
 
 // --- Helpers ---

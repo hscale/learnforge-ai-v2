@@ -829,5 +829,13 @@
   "no_records_title": "No records yet",
   "no_records_subtitle": "Create your first record to get started",
   "cancel": "Cancel",
-  "save": "Save"
+  "save": "Save",
+  "channels_title": "Channels",
+  "channels_description": "Connect messaging platforms to send notifications and receive messages from workflows.",
+  "channels_add": "Add Channel",
+  "channels_empty": "No channels configured",
+  "channels_empty_hint": "Add a channel to send workflow notifications via Telegram, Slack, Email, and more.",
+  "channels_type": "Channel Type",
+  "channels_name": "Channel Name",
+  "channels_test": "Test Connection"
 }

@@ -9,6 +9,7 @@ import (
 
 	"bpms/internal/ai"
 	"bpms/internal/auth"
+	"bpms/internal/channel"
 	"bpms/internal/core/models"
 	"bpms/internal/engine/view"
 	"bpms/internal/graphql/middleware"
@@ -35,7 +36,11 @@ type MetadataHandler struct {
 	autoTranslateSvc  *i18nsvc.AutoTranslateService
 	moduleCreator     *ai.CreateModuleExecutor
 	permService       *permsvc.Service
+	channelService    *channel.Service
 }
+
+// SetChannelService sets the channel gateway proxy service.
+func (h *MetadataHandler) SetChannelService(s *channel.Service) { h.channelService = s }
 
 // SetPermissionService sets the permission service.
 func (h *MetadataHandler) SetPermissionService(s *permsvc.Service) { h.permService = s }
@@ -217,6 +222,50 @@ func (h *MetadataHandler) execute(ctx context.Context, req *Request) (interface{
 			case "installModuleFromManifest":
 				return h.resolveInstallModuleFromManifest(ctx, wsID, wsSchema, req.Variables)
 			}
+		}
+	}
+
+	// Channel operations (proxy to channels-gateway admin API)
+	if h.channelService != nil {
+		switch op {
+		case "channels":
+			return h.channelService.ListChannels(ctx, wsID.String())
+		case "channelTypes":
+			return h.channelService.ListChannelTypes(ctx)
+		case "createChannel":
+			if err := h.requirePermission(ctx, wsID, "settings.manage"); err != nil {
+				return nil, err
+			}
+			input, _ := req.Variables["input"].(map[string]interface{})
+			if input == nil {
+				return nil, fmt.Errorf("createChannel: input is required")
+			}
+			return h.channelService.CreateChannel(ctx, wsID.String(), input)
+		case "updateChannel":
+			if err := h.requirePermission(ctx, wsID, "settings.manage"); err != nil {
+				return nil, err
+			}
+			id, _ := req.Variables["id"].(string)
+			input, _ := req.Variables["input"].(map[string]interface{})
+			if id == "" || input == nil {
+				return nil, fmt.Errorf("updateChannel: id and input are required")
+			}
+			return h.channelService.UpdateChannel(ctx, id, input)
+		case "deleteChannel":
+			if err := h.requirePermission(ctx, wsID, "settings.manage"); err != nil {
+				return nil, err
+			}
+			id, _ := req.Variables["id"].(string)
+			if id == "" {
+				return nil, fmt.Errorf("deleteChannel: id is required")
+			}
+			return nil, h.channelService.DeleteChannel(ctx, id)
+		case "testChannel":
+			id, _ := req.Variables["id"].(string)
+			if id == "" {
+				return nil, fmt.Errorf("testChannel: id is required")
+			}
+			return h.channelService.TestChannel(ctx, id)
 		}
 	}
 
