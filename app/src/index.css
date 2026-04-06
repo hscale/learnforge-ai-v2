@@ -3482,6 +3482,59 @@ a.breadcrumb-segment:hover {
 .ai-toolbar-btn:hover { color: var(--accent); }
 .ai-toolbar-btn-active { color: var(--accent); }
 
+/* ── Speaking Bar (replaces input when TTS active) ── */
+.ai-speaking-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--accent-ring);
+  color: var(--accent);
+}
+.ai-speaking-label {
+  flex: 1;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+.ai-speaking-wave {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 20px;
+}
+.ai-wave-bar {
+  width: 3px;
+  border-radius: 2px;
+  background: var(--accent);
+  animation: ai-wave 1s ease-in-out infinite;
+}
+.ai-wave-bar:nth-child(1) { height: 6px; animation-delay: 0s; }
+.ai-wave-bar:nth-child(2) { height: 12px; animation-delay: 0.15s; }
+.ai-wave-bar:nth-child(3) { height: 18px; animation-delay: 0.3s; }
+.ai-wave-bar:nth-child(4) { height: 12px; animation-delay: 0.45s; }
+.ai-wave-bar:nth-child(5) { height: 6px; animation-delay: 0.6s; }
+@keyframes ai-wave {
+  0%, 100% { transform: scaleY(0.4); }
+  50% { transform: scaleY(1); }
+}
+.ai-speaking-stop {
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--text-on-primary);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background 0.15s;
+}
+.ai-speaking-stop:hover { background: var(--accent-hover); }
+
 /* Typing indicator */
 .ai-typing { display: flex; gap: 4px; padding: 10px 14px !important; }
 .ai-typing-dot {
