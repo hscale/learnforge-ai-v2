@@ -86,11 +86,16 @@ function useSpeechRecognition() {
     recognition.interimResults = true
     recognition.lang = lang
     recognition.onresult = (e: any) => {
-      let text = ''
+      let final = ''
+      let interim = ''
       for (let i = 0; i < e.results.length; i++) {
-        text += e.results[i][0].transcript
+        if (e.results[i].isFinal) {
+          final += e.results[i][0].transcript
+        } else {
+          interim = e.results[i][0].transcript
+        }
       }
-      setTranscript(text)
+      setTranscript(final + interim)
     }
     recognition.onerror = () => { setIsListening(false) }
     recognition.onend = () => { setIsListening(false) }
