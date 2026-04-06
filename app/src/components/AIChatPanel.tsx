@@ -318,47 +318,73 @@ export default function AIChatPanel({ isOpen, onClose }: Props) {
       </div>
 
       <div className="ai-panel-input">
-        <div className="ai-input-row">
-          {micSupported && (
+        {speakingId ? (
+          <div className="ai-speaking-bar">
+            <SpeakerIcon />
+            <div className="ai-speaking-wave">
+              <span className="ai-wave-bar" />
+              <span className="ai-wave-bar" />
+              <span className="ai-wave-bar" />
+              <span className="ai-wave-bar" />
+              <span className="ai-wave-bar" />
+            </div>
+            <span className="ai-speaking-label">{t('ai_chat_speaking') || 'Speaking...'}</span>
             <button
-              className={`ai-voice-btn ${isListening ? 'ai-voice-btn-active' : ''}`}
-              onClick={handleMicToggle}
-              title={isListening ? 'Stop listening' : 'Voice input'}
+              className="ai-speaking-stop"
+              onClick={() => { stopSpeaking(); setSpeakingId(null) }}
+              title="Stop"
               type="button"
             >
-              {isListening ? <MicOffIcon /> : <MicIcon />}
-              {isListening && <span className="ai-voice-pulse" />}
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+                <rect x="6" y="6" width="12" height="12" rx="2" />
+              </svg>
             </button>
-          )}
-          <textarea
-            ref={inputRef}
-            value={input}
-            onChange={e => setInput(e.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder={isListening ? 'Listening...' : t('ai_chat_placeholder')}
-            rows={1}
-            disabled={isLoading}
-            className="ai-input-field"
-          />
-          <button
-            className="ai-send-btn"
-            onClick={handleSend}
-            disabled={!input.trim() || isLoading}
-          >
-            {isLoading ? '...' : '→'}
-          </button>
-        </div>
-        <div className="ai-input-toolbar">
-          <button
-            className={`ai-toolbar-btn ${autoSpeak ? 'ai-toolbar-btn-active' : ''}`}
-            onClick={() => setAutoSpeak(!autoSpeak)}
-            title={autoSpeak ? 'Auto-speak ON' : 'Auto-speak OFF'}
-            type="button"
-          >
-            <AutoSpeakIcon active={autoSpeak} />
-            <span>Auto-speak</span>
-          </button>
-        </div>
+          </div>
+        ) : (
+          <>
+            <div className="ai-input-row">
+              {micSupported && (
+                <button
+                  className={`ai-voice-btn ${isListening ? 'ai-voice-btn-active' : ''}`}
+                  onClick={handleMicToggle}
+                  title={isListening ? 'Stop listening' : 'Voice input'}
+                  type="button"
+                >
+                  {isListening ? <MicOffIcon /> : <MicIcon />}
+                  {isListening && <span className="ai-voice-pulse" />}
+                </button>
+              )}
+              <textarea
+                ref={inputRef}
+                value={input}
+                onChange={e => setInput(e.target.value)}
+                onKeyDown={handleKeyDown}
+                placeholder={isListening ? 'Listening...' : t('ai_chat_placeholder')}
+                rows={1}
+                disabled={isLoading}
+                className="ai-input-field"
+              />
+              <button
+                className="ai-send-btn"
+                onClick={handleSend}
+                disabled={!input.trim() || isLoading}
+              >
+                {isLoading ? '...' : '→'}
+              </button>
+            </div>
+            <div className="ai-input-toolbar">
+              <button
+                className={`ai-toolbar-btn ${autoSpeak ? 'ai-toolbar-btn-active' : ''}`}
+                onClick={() => setAutoSpeak(!autoSpeak)}
+                title={autoSpeak ? 'Auto-speak ON' : 'Auto-speak OFF'}
+                type="button"
+              >
+                <AutoSpeakIcon active={autoSpeak} />
+                <span>Auto-speak</span>
+              </button>
+            </div>
+          </>
+        )}
       </div>
     </div>
   )
