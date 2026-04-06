@@ -256,6 +256,8 @@ func main() {
 	})
 	r.Post("/ai/v1/chat/completions", aiProxy)
 	r.Options("/ai/v1/chat/completions", aiProxy)
+	r.Post("/ai/v1/audio/speech", aiProxy)
+	r.Options("/ai/v1/audio/speech", aiProxy)
 
 	// Health check
 	r.Get("/healthz", func(w http.ResponseWriter, r *http.Request) {

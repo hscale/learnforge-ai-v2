@@ -1933,6 +1933,22 @@ tbody td {
   color: var(--text-light);
 }
 
+.topbar-icon-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-light);
+  transition: background 0.15s, color 0.15s;
+}
+.topbar-icon-btn:hover { background: var(--bg-input); color: var(--text); }
+.topbar-icon-btn-active { background: var(--primary-light); color: var(--primary); }
+
 /* ── Responsive: tablet ────────────────────────── */
 @media (max-width: 900px) {
   .record-detail-columns { grid-template-columns: 1fr; }
@@ -3217,43 +3233,21 @@ a.breadcrumb-segment:hover {
 .workflow-module-count { font-size: 11px; color: var(--text-light); }
 .workflow-module-badge { display: inline-block; padding: 1px 6px; border-radius: 4px; font-size: 10px; font-weight: 500; background: var(--info-bg); color: var(--info-text); margin-left: 8px; }
 
-/* ===== AI Chat Panel ===== */
-.ai-fab {
-  position: fixed;
-  bottom: 24px;
-  right: 24px;
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  background: var(--primary);
-  color: var(--text-on-primary);
-  border: none;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: var(--shadow-lg);
-  z-index: 1000;
-  transition: background 0.15s, transform 0.15s;
-}
-.ai-fab:hover { background: var(--primary-hover); transform: scale(1.05); }
-
+/* ===== AI Chat Panel (Right Side Panel) ===== */
 .ai-panel {
-  position: fixed;
-  bottom: 92px;
-  right: 24px;
-  width: 400px;
-  height: 60vh;
-  min-height: 320px;
-  max-height: 700px;
+  width: 380px;
+  min-width: 320px;
   background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  box-shadow: var(--shadow-lg);
-  z-index: 1001;
+  border-left: 1px solid var(--border);
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  flex-shrink: 0;
+  animation: ai-slide-in 0.2s ease-out;
+}
+@keyframes ai-slide-in {
+  from { width: 0; min-width: 0; opacity: 0; }
+  to { width: 380px; min-width: 320px; opacity: 1; }
 }
 
 .ai-panel-header {
@@ -3621,13 +3615,43 @@ a.breadcrumb-segment:hover {
   color: var(--text-light);
 }
 
+/* AI FAB button (bottom-right) */
+.ai-fab {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: var(--text-on-primary);
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--shadow-lg);
+  z-index: 999;
+  transition: background 0.15s, transform 0.15s;
+}
+.ai-fab:hover { background: var(--primary-hover); transform: scale(1.05); }
+
 /* Mobile responsive */
 @media (max-width: 768px) {
   .ai-panel {
-    width: calc(100vw - 32px);
-    right: 16px;
-    bottom: 84px;
-    height: 50vh;
+    position: fixed;
+    top: 0;
+    right: 0;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    z-index: 1001;
+    border-left: none;
+    border-radius: 0;
+    animation: none;
+  }
+  .ai-panel-input {
+    padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
   }
   .ai-fab { bottom: 16px; right: 16px; width: 48px; height: 48px; }
 }
