@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { useLocale } from '../hooks/useLocale'
 
 interface Language {
@@ -11,6 +11,45 @@ interface Language {
   isActive: boolean
 }
 
+// ── Voice config ─────────────────────────────────────────────────
+const TTS_VOICES = [
+  { id: 'nova', label: 'Nova', gender: 'female' },
+  { id: 'shimmer', label: 'Shimmer', gender: 'female' },
+  { id: 'coral', label: 'Coral', gender: 'female' },
+  { id: 'sage', label: 'Sage', gender: 'female' },
+  { id: 'ballad', label: 'Ballad', gender: 'female' },
+  { id: 'alloy', label: 'Alloy', gender: 'male' },
+  { id: 'echo', label: 'Echo', gender: 'male' },
+  { id: 'fable', label: 'Fable', gender: 'male' },
+  { id: 'onyx', label: 'Onyx', gender: 'male' },
+  { id: 'verse', label: 'Verse', gender: 'male' },
+]
+
+// Sample sentences per language for voice preview
+const SAMPLE_TEXT: Record<string, string> = {
+  en: 'Hello, I am your AI assistant. How can I help you today?',
+  vi: 'Xin chào, tôi là trợ lý AI của bạn. Hôm nay bạn cần gì?',
+  ja: 'こんにちは、私はAIアシスタントです。今日は何をお手伝いしましょうか？',
+  ko: '안녕하세요, 저는 AI 어시스턴트입니다. 오늘 무엇을 도와드릴까요?',
+  zh: '你好，我是你的AI助手。今天我能帮你什么？',
+  fr: 'Bonjour, je suis votre assistant IA. Comment puis-je vous aider ?',
+  de: 'Hallo, ich bin Ihr KI-Assistent. Wie kann ich Ihnen helfen?',
+  es: 'Hola, soy tu asistente de IA. ¿En qué puedo ayudarte hoy?',
+  pt: 'Olá, sou seu assistente de IA. Como posso ajudá-lo hoje?',
+  th: 'สวัสดี ฉันเป็นผู้ช่วย AI ของคุณ วันนี้ให้ฉันช่วยอะไร?',
+  id: 'Halo, saya asisten AI Anda. Apa yang bisa saya bantu hari ini?',
+}
+
+function getVoiceSettings(): Record<string, string> {
+  try {
+    return JSON.parse(localStorage.getItem('bpms_tts_voices') || '{}')
+  } catch { return {} }
+}
+
+function saveVoiceSettings(settings: Record<string, string>) {
+  localStorage.setItem('bpms_tts_voices', JSON.stringify(settings))
+}
+
 export default function LanguageSettingsPage() {
   const { t } = useLocale()
   const [languages, setLanguages] = useState<Language[]>([])
@@ -18,6 +57,9 @@ export default function LanguageSettingsPage() {
   const [showAddForm, setShowAddForm] = useState(false)
   const [newLang, setNewLang] = useState({ code: '', label: '', nativeLabel: '', direction: 'ltr', autoTranslate: true })
   const [saving, setSaving] = useState(false)
+  const [voiceSettings, setVoiceSettings] = useState<Record<string, string>>(getVoiceSettings)
+  const [previewingLang, setPreviewingLang] = useState<string | null>(null)
+  const audioRef = useRef<HTMLAudioElement | null>(null)
 
   const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:9090'
 
@@ -44,6 +86,11 @@ export default function LanguageSettingsPage() {
   }, [API_URL, getToken])
 
   useEffect(() => { fetchLanguages() }, [fetchLanguages])
+
+  // Cleanup audio on unmount
+  useEffect(() => {
+    return () => { audioRef.current?.pause() }
+  }, [])
 
   const handleAddLanguage = async () => {
     const token = getToken()
@@ -90,6 +137,48 @@ export default function LanguageSettingsPage() {
       }),
     })
     fetchLanguages()
+  }
+
+  const handleVoiceChange = (langCode: string, voiceId: string) => {
+    const updated = { ...voiceSettings, [langCode]: voiceId }
+    setVoiceSettings(updated)
+    saveVoiceSettings(updated)
+  }
+
+  const handlePreview = async (langCode: string) => {
+    if (audioRef.current) {
+      audioRef.current.pause()
+      audioRef.current = null
+    }
+    if (previewingLang === langCode) {
+      setPreviewingLang(null)
+      return
+    }
+
+    setPreviewingLang(langCode)
+    const voice = voiceSettings[langCode] || 'nova'
+    const sample = SAMPLE_TEXT[langCode] || SAMPLE_TEXT.en
+
+    try {
+      const resp = await fetch(`${API_URL}/ai/v1/audio/speech`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ model: 'tts-1', input: sample, voice }),
+      })
+      if (resp.ok && resp.headers.get('content-type')?.includes('audio')) {
+        const blob = await resp.blob()
+        const url = URL.createObjectURL(blob)
+        const audio = new Audio(url)
+        audioRef.current = audio
+        audio.onended = () => { URL.revokeObjectURL(url); setPreviewingLang(null); audioRef.current = null }
+        audio.onerror = () => { URL.revokeObjectURL(url); setPreviewingLang(null); audioRef.current = null }
+        audio.play()
+      } else {
+        setPreviewingLang(null)
+      }
+    } catch {
+      setPreviewingLang(null)
+    }
   }
 
   return (
@@ -141,39 +230,60 @@ export default function LanguageSettingsPage() {
       {loading ? (
         <p>{t('loading')}</p>
       ) : (
-        <table className="data-table">
-          <thead>
-            <tr>
-              <th>{t('code')}</th>
-              <th>{t('label')}</th>
-              <th>{t('native')}</th>
-              <th>{t('direction')}</th>
-              <th>{t('default')}</th>
-              <th>{t('status')}</th>
-              <th>{t('actions')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {languages.map(lang => (
-              <tr key={lang.id}>
-                <td><code>{lang.code}</code></td>
-                <td>{lang.label}</td>
-                <td>{lang.nativeLabel || '—'}</td>
-                <td>{lang.direction.toUpperCase()}</td>
-                <td>{lang.isDefault ? <span className="tag tag-success">{t('default')}</span> : '—'}</td>
-                <td>{lang.isActive ? <span className="tag tag-success">{t('active')}</span> : <span className="tag">{t('inactive')}</span>}</td>
-                <td>
-                  {!lang.isDefault && (
-                    <div style={{ display: 'flex', gap: '4px' }}>
-                      <button className="btn btn-ghost btn-sm" onClick={() => handleSetDefault(lang.id)}>{t('set_default')}</button>
-                      <button className="btn btn-ghost btn-sm btn-danger" onClick={() => handleRemove(lang.id)}>{t('remove')}</button>
+        <div className="voice-lang-list">
+          {languages.map(lang => {
+            const selectedVoice = voiceSettings[lang.code] || 'nova'
+            return (
+              <div key={lang.id} className="voice-lang-card">
+                <div className="voice-lang-header">
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <span className="voice-lang-name">{lang.nativeLabel || lang.label}</span>
+                      <code style={{ fontSize: 11, color: 'var(--text-light)' }}>{lang.code}</code>
+                      {lang.isDefault && <span className="tag tag-success" style={{ fontSize: 10 }}>{t('default')}</span>}
                     </div>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                  </div>
+                  <div style={{ display: 'flex', gap: '4px', alignItems: 'center' }}>
+                    <button
+                      className={`voice-preview-btn${previewingLang === lang.code ? ' active' : ''}`}
+                      onClick={() => handlePreview(lang.code)}
+                      title="Preview voice"
+                      type="button"
+                    >
+                      {previewingLang === lang.code ? (
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+                          <rect x="6" y="6" width="12" height="12" rx="2" />
+                        </svg>
+                      ) : (
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+                          <polygon points="6 3 20 12 6 21 6 3" />
+                        </svg>
+                      )}
+                    </button>
+                    {!lang.isDefault && (
+                      <>
+                        <button className="btn btn-ghost btn-sm" onClick={() => handleSetDefault(lang.id)}>{t('set_default')}</button>
+                        <button className="btn btn-ghost btn-sm btn-danger" onClick={() => handleRemove(lang.id)}>{t('remove')}</button>
+                      </>
+                    )}
+                  </div>
+                </div>
+                <div className="voice-options">
+                  {TTS_VOICES.map(v => (
+                    <button
+                      key={v.id}
+                      className={`voice-chip${selectedVoice === v.id ? ' active' : ''}`}
+                      onClick={() => handleVoiceChange(lang.code, v.id)}
+                    >
+                      <span className={`voice-gender-dot ${v.gender}`} />
+                      {v.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )
+          })}
+        </div>
       )}
     </>
   )
