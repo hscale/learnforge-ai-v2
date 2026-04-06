@@ -1,34 +1,38 @@
 /* ── Reset & Base ─────────────────────────────────── */
 :root {
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
+  --sans: 'Inter', system-ui, -apple-system, sans-serif;
   --mono: ui-monospace, Consolas, monospace;
 
   --bg: #ffffff;
   --bg-card: #ffffff;
-  --bg-sidebar: #fafafa;
+  --bg-sidebar: #f9fafb;
   --bg-topbar: #ffffff;
   --bg-input: #ffffff;
 
-  --text: #333333;
-  --text-light: #888888;
-  --text-heading: #1a1a1a;
-  --text-sidebar: #555555;
-  --text-sidebar-active: #1a1a1a;
+  --text: #374151;
+  --text-light: #6b7280;
+  --text-heading: #111827;
+  --text-sidebar: #4b5563;
+  --text-sidebar-active: #132f5e;
 
-  --primary: #1a1a1a;
-  --primary-hover: #333333;
-  --primary-light: #f5f5f5;
+  --primary: #132f5e;
+  --primary-hover: #0e2347;
+  --primary-light: #eef2f7;
 
-  --danger: #dc2626;
-  --danger-hover: #b91c1c;
+  --danger: #ef4444;
+  --danger-hover: #dc2626;
 
-  --border: #f0f0f0;
-  --border-focus: #1a1a1a;
+  --border: #e5e7eb;
+  --border-focus: #132f5e;
 
   /* Accent (interactive elements, links, checkboxes, focus rings) */
   --accent: #4f46e5;
   --accent-hover: #4338ca;
   --accent-ring: rgba(79, 70, 229, 0.12);
+
+  /* Brand secondary */
+  --secondary: #7bc03b;
+  --secondary-hover: #6aab2f;
 
   /* Semantic badge colors */
   --success-bg: #d1fae5;  --success-text: #065f46;
@@ -51,7 +55,7 @@
   --kanban-amount: #059669;
   --kanban-company: #6366f1;
 
-  --radius: 6px;
+  --radius: 8px;
   --radius-sm: 4px;
   --shadow: 0 1px 3px rgba(0,0,0,0.04);
   --shadow-lg: 0 4px 16px rgba(0,0,0,0.1);
