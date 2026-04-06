@@ -1,5 +1,20 @@
 # Changelog
 
+## [2026-04-06] channels-gateway integration
+
+- integrate channels-gateway (rust) as bpms sidecar for omnichannel messaging
+- add webhook forward mode to gateway (forward_mode=webhook, forward_url config)
+- add SendChannelAction workflow handler routing through gateway /internal/send
+- add channel CRUD proxy in /metadata endpoint (6 operations)
+- add POST /webhooks/channel-message inbound receiver + ChannelMessageReceived event
+- add Settings > Channels page (list, add, delete, test health)
+- add sendChannel action node + channelMessage trigger node in workflow builder
+- add property editors for channel nodes (channel picker, recipient, message template)
+- add 9 i18n keys (en + vi) for channel settings
+- deploy to production (app.isobpms.com)
+
+---
+
 ## 2026-04-06 — AI Chatbot Side Panel + TTS-1 Voice
 - Converted AI chatbot from floating popup to docked right side panel (380px)
 - Added topbar toggle button + FAB button with AI robot icon
