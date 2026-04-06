@@ -266,6 +266,17 @@ func (h *MetadataHandler) execute(ctx context.Context, req *Request) (interface{
 				return nil, fmt.Errorf("testChannel: id is required")
 			}
 			return h.channelService.TestChannel(ctx, id)
+		case "startZaloQR":
+			if err := h.requirePermission(ctx, wsID, "settings.manage"); err != nil {
+				return nil, err
+			}
+			return h.channelService.StartZaloQR(ctx)
+		case "pollZaloQR":
+			sessionID, _ := req.Variables["sessionId"].(string)
+			if sessionID == "" {
+				return nil, fmt.Errorf("pollZaloQR: sessionId is required")
+			}
+			return h.channelService.PollZaloQR(ctx, sessionID)
 		}
 	}
 

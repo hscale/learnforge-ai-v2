@@ -119,6 +119,32 @@ func (s *Service) TestChannel(ctx context.Context, channelID string) (map[string
 	return result, nil
 }
 
+// StartZaloQR initiates a Zalo Personal QR code login session via the gateway.
+func (s *Service) StartZaloQR(ctx context.Context) (map[string]interface{}, error) {
+	body, err := s.doRequest(ctx, "POST", "/admin/zalo-personal/qr-start", nil)
+	if err != nil {
+		return nil, err
+	}
+	var result map[string]interface{}
+	if err := json.Unmarshal(body, &result); err != nil {
+		return nil, fmt.Errorf("parse qr-start response: %w", err)
+	}
+	return result, nil
+}
+
+// PollZaloQR polls the status of a Zalo Personal QR login session.
+func (s *Service) PollZaloQR(ctx context.Context, sessionID string) (map[string]interface{}, error) {
+	body, err := s.doRequest(ctx, "POST", "/admin/zalo-personal/qr-poll/"+sessionID, nil)
+	if err != nil {
+		return nil, err
+	}
+	var result map[string]interface{}
+	if err := json.Unmarshal(body, &result); err != nil {
+		return nil, fmt.Errorf("parse qr-poll response: %w", err)
+	}
+	return result, nil
+}
+
 func (s *Service) doRequest(ctx context.Context, method, path string, payload interface{}) ([]byte, error) {
 	var bodyReader io.Reader
 	if payload != nil {

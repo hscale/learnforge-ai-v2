@@ -1,5 +1,14 @@
 # Changelog
 
+## [2026-04-06] zalo channels + full channel config
+
+- add 3 zalo channel adapters (oa, zns, personal) with webhook signature verification
+- expand channel-types discovery api from 6 to 30 supported types
+- embed required/optional config fields per channel type in frontend fallback
+- show grouped channel dropdown (popular, asia, social, collaboration, messaging, integration)
+- mark required fields with asterisk, optional in collapsible section
+- add zalo channels to workflow builder channel picker
+
 ## [2026-04-06] channels-gateway integration
 
 - integrate channels-gateway (rust) as bpms sidecar for omnichannel messaging

@@ -844,5 +844,12 @@
   "channels_empty_hint": "Thêm kênh để gửi thông báo quy trình qua Telegram, Slack, Email và nhiều hơn nữa.",
   "channels_type": "Loại kênh",
   "channels_name": "Tên kênh",
-  "channels_test": "Kiểm tra kết nối"
+  "channels_test": "Kiểm tra kết nối",
+  "channels_qr_scan": "Quét mã QR bằng ứng dụng Zalo",
+  "channels_qr_waiting": "Đang chờ quét...",
+  "channels_qr_confirm": "Đã quét! Xác nhận trên điện thoại",
+  "channels_qr_success": "Kết nối thành công!",
+  "channels_qr_failed": "Kết nối thất bại. Thử lại.",
+  "channels_qr_connect": "Kết nối bằng mã QR",
+  "channels_qr_retry": "Thử lại"
 }
