@@ -47,22 +47,88 @@ const QR_ROWS = [
   "1111111011111011100100011",
 ]
 
-function QrCode({ size = 80 }: { size?: number }) {
+// Total height: QR + padding + brand text
+const QR_PADDING = 12
+const BRAND_HEIGHT = 28
+
+function QrCode({ size = 160, onSave }: { size?: number; onSave?: () => void }) {
+  const canvasSize = size
+  const totalHeight = canvasSize + BRAND_HEIGHT
   const n = QR_ROWS.length
-  const cellSize = size / (n + 2) // +2 for quiet zone
+  const cellSize = canvasSize / (n + 2)
   const rects: JSX.Element[] = []
+  // Center logo clear zone (5x5 cells in middle)
+  const centerStart = Math.floor(n / 2) - 2
+  const centerEnd = Math.floor(n / 2) + 3
   for (let y = 0; y < n; y++) {
     for (let x = 0; x < n; x++) {
+      // Skip center zone for logo overlay
+      if (y >= centerStart && y < centerEnd && x >= centerStart && x < centerEnd) continue
       if (QR_ROWS[y][x] === '1') {
         rects.push(<rect key={`${y}-${x}`} x={(x + 1) * cellSize} y={(y + 1) * cellSize} width={cellSize} height={cellSize} />)
       }
     }
   }
+  // Center logo position
+  const logoSize = cellSize * 5
+  const logoX = (canvasSize - logoSize) / 2
+  const logoY = (canvasSize - logoSize) / 2
+
+  const svgId = 'qr-svg-download'
+
   return (
-    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} style={{ background: '#fff', borderRadius: 4 }}>
-      <g fill="var(--text, #1a1a1a)">{rects}</g>
+    <svg id={svgId} width={canvasSize} height={totalHeight} viewBox={`0 0 ${canvasSize} ${totalHeight}`}
+      style={{ background: '#fff', borderRadius: 6, cursor: onSave ? 'pointer' : undefined }}
+      onClick={onSave}
+    >
+      {/* QR modules */}
+      <g fill="#1a1a1a">{rects}</g>
+
+      {/* Center logo: white bg + workflow icon */}
+      <rect x={logoX - 2} y={logoY - 2} width={logoSize + 4} height={logoSize + 4} rx={4} fill="#fff" />
+      <svg x={logoX} y={logoY} width={logoSize} height={logoSize} viewBox="0 0 64 64">
+        <circle cx="32" cy="32" r="30" fill="#132f5e"/>
+        <rect x="12" y="24" width="12" height="12" rx="2" fill="#ffffff"/>
+        <rect x="28" y="14" width="12" height="12" rx="2" fill="#7bc03b"/>
+        <rect x="28" y="34" width="12" height="12" rx="2" fill="#ffffff" opacity="0.6"/>
+        <rect x="44" y="24" width="12" height="12" rx="2" fill="#7bc03b"/>
+        <line x1="24" y1="30" x2="28" y2="20" stroke="#ffffff" strokeWidth="1.5" strokeLinecap="round"/>
+        <line x1="24" y1="30" x2="28" y2="40" stroke="#ffffff" strokeWidth="1.5" strokeLinecap="round" opacity="0.6"/>
+        <line x1="40" y1="20" x2="44" y2="30" stroke="#7bc03b" strokeWidth="1.5" strokeLinecap="round"/>
+        <line x1="40" y1="40" x2="44" y2="30" stroke="#7bc03b" strokeWidth="1.5" strokeLinecap="round" opacity="0.6"/>
+      </svg>
+
+      {/* Brand text below QR */}
+      <text x={canvasSize / 2} y={canvasSize + 18} textAnchor="middle" fontFamily="system-ui, sans-serif" fontSize="13" fontWeight="700" fill="#132f5e">
+        ISO <tspan fill="#7bc03b">BPMS</tspan>
+      </text>
     </svg>
   )
+}
+
+function downloadQr() {
+  const svg = document.getElementById('qr-svg-download')
+  if (!svg) return
+  const svgData = new XMLSerializer().serializeToString(svg)
+  const canvas = document.createElement('canvas')
+  const scale = 3 // retina quality
+  const w = svg.clientWidth * scale
+  const h = svg.clientHeight * scale
+  canvas.width = w
+  canvas.height = h
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return
+  const img = new Image()
+  img.onload = () => {
+    ctx.fillStyle = '#ffffff'
+    ctx.fillRect(0, 0, w, h)
+    ctx.drawImage(img, 0, 0, w, h)
+    const link = document.createElement('a')
+    link.download = 'iso-bpms-qr.png'
+    link.href = canvas.toDataURL('image/png')
+    link.click()
+  }
+  img.src = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svgData)))
 }
 
 export default function LoginPage() {
@@ -193,8 +259,18 @@ export default function LoginPage() {
         </p>
 
         <div className="auth-qr">
-          <QrCode size={72} />
-          <span className="auth-qr-label">Scan to open on mobile</span>
+          <QrCode size={140} />
+          <div className="auth-qr-actions">
+            <span className="auth-qr-label">Scan to open on mobile</span>
+            <button type="button" className="auth-qr-save" onClick={downloadQr}>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              Save
+            </button>
+          </div>
         </div>
       </div>
     </div>
