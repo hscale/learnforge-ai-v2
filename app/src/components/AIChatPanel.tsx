@@ -115,29 +115,62 @@ function useSpeechRecognition() {
   return { isListening, transcript, start, stop, clear, isSupported }
 }
 
-// ── Speech Synthesis helpers ─────────────────────────────────────
-function speakText(text: string, lang = 'en-US') {
-  if (!('speechSynthesis' in window)) return
-  window.speechSynthesis.cancel()
-  // Convert markdown to speakable text
-  const clean = tableToSpeech(text)
+// ── Speech Synthesis helpers (TTS-1 via API + browser fallback) ──
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:9090'
+let currentAudio: HTMLAudioElement | null = null
+
+function cleanTextForSpeech(text: string): string {
+  return tableToSpeech(text)
     .replace(/\*\*(.+?)\*\*/g, '$1')
     .replace(/`(.+?)`/g, '$1')
     .replace(/[-─]{3,}/g, '')
-    // Numbered lists: "1. text" → "Point 1, text" (prevents TTS stopping at "1.")
     .replace(/^(\d+)\.\s+/gm, 'Point $1, ')
-    // Bullet lists: "- text" or "• text"
     .replace(/^[-•]\s+/gm, ', ')
-    // Parenthesized examples: "(Ví dụ: ...)" — add pause
     .replace(/\(([^)]+)\)/g, ', $1, ')
     .replace(/\n{2,}/g, '. ')
     .replace(/\n/g, ', ')
     .trim()
-  const utt = new SpeechSynthesisUtterance(clean)
-  utt.lang = lang
-  utt.rate = 1.05
-  utt.pitch = 1.0
-  window.speechSynthesis.speak(utt)
+}
+
+async function speakText(text: string, lang = 'en-US') {
+  stopSpeaking()
+  const clean = cleanTextForSpeech(text)
+  if (!clean) return
+
+  // Try server-side TTS-1 first
+  try {
+    const resp = await fetch(`${API_URL}/ai/v1/audio/speech`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'tts-1',
+        input: clean.slice(0, 4096),
+        voice: 'nova',
+      }),
+    })
+    if (resp.ok && resp.headers.get('content-type')?.includes('audio')) {
+      const blob = await resp.blob()
+      const url = URL.createObjectURL(blob)
+      const audio = new Audio(url)
+      currentAudio = audio
+      audio.onended = () => { URL.revokeObjectURL(url); currentAudio = null }
+      audio.onerror = () => { URL.revokeObjectURL(url); currentAudio = null }
+      audio.play()
+      return
+    }
+  } catch {
+    // API unavailable — fall through to browser TTS
+  }
+
+  // Fallback: browser SpeechSynthesis
+  if ('speechSynthesis' in window) {
+    window.speechSynthesis.cancel()
+    const utt = new SpeechSynthesisUtterance(clean)
+    utt.lang = lang
+    utt.rate = 1.05
+    utt.pitch = 1.0
+    window.speechSynthesis.speak(utt)
+  }
 }
 
 function tableToSpeech(text: string): string {
@@ -151,16 +184,13 @@ function tableToSpeech(text: string): string {
     const trimmed = line.trim()
     if (trimmed.startsWith('|') && trimmed.endsWith('|')) {
       const cells = trimmed.split('|').filter(Boolean).map(c => c.trim())
-      // Skip separator rows (|---|---|)
       if (cells.every(c => /^[-:]+$/.test(c))) continue
       if (!inTable) {
-        // First row = headers
         inTable = true
         headers = cells
         rowIndex = 0
         continue
       }
-      // Data row: "Row 1: Name is John, Email is john@example.com"
       rowIndex++
       const parts = cells.map((val, i) => `${headers[i] || 'column ' + (i + 1)} is ${val}`)
       result.push(`Row ${rowIndex}: ${parts.join(', ')}`)
@@ -177,6 +207,11 @@ function tableToSpeech(text: string): string {
 }
 
 function stopSpeaking() {
+  if (currentAudio) {
+    currentAudio.pause()
+    currentAudio.currentTime = 0
+    currentAudio = null
+  }
   if ('speechSynthesis' in window) window.speechSynthesis.cancel()
 }
 
@@ -232,12 +267,14 @@ export default function AIChatPanel({ isOpen, onClose }: Props) {
     const lastAssistant = [...newMsgs].reverse().find(m => m.type === 'assistant')
     if (lastAssistant && lastAssistant.content) {
       setSpeakingId(lastAssistant.id)
-      speakText(lastAssistant.content, toBcp47(locale))
-      // Clear speaking state when done
-      const utt = window.speechSynthesis
-      const check = setInterval(() => {
-        if (!utt.speaking) { setSpeakingId(null); clearInterval(check) }
-      }, 300)
+      speakText(lastAssistant.content, toBcp47(locale)).then(() => {
+        // Poll for completion (works for both Audio and SpeechSynthesis)
+        const check = setInterval(() => {
+          const audioPlaying = currentAudio && !currentAudio.paused
+          const synthPlaying = 'speechSynthesis' in window && window.speechSynthesis.speaking
+          if (!audioPlaying && !synthPlaying) { setSpeakingId(null); clearInterval(check) }
+        }, 300)
+      })
     }
   }, [messages, autoSpeak, locale])
 
@@ -252,10 +289,13 @@ export default function AIChatPanel({ isOpen, onClose }: Props) {
       setSpeakingId(null)
     } else {
       setSpeakingId(msg.id)
-      speakText(msg.content, toBcp47(locale))
-      const check = setInterval(() => {
-        if (!window.speechSynthesis.speaking) { setSpeakingId(null); clearInterval(check) }
-      }, 300)
+      speakText(msg.content, toBcp47(locale)).then(() => {
+        const check = setInterval(() => {
+          const audioPlaying = currentAudio && !currentAudio.paused
+          const synthPlaying = 'speechSynthesis' in window && window.speechSynthesis.speaking
+          if (!audioPlaying && !synthPlaying) { setSpeakingId(null); clearInterval(check) }
+        }, 300)
+      })
     }
   }, [speakingId, locale])
 
@@ -298,8 +338,6 @@ export default function AIChatPanel({ isOpen, onClose }: Props) {
   const displayMessages: ChatMessage[] = messages.length === 0
     ? [{ id: 'welcome', type: 'welcome', content: t('ai_chat_welcome'), timestamp: 0 }]
     : messages
-
-  if (!isOpen) return null
 
   return (
     <div className="ai-panel">

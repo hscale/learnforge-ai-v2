@@ -6,7 +6,7 @@ import { useTheme } from '../hooks/useTheme'
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import type { ReactNode } from 'react'
 import NotificationBell from './NotificationBell'
-import AIChatButton from './AIChatButton'
+import AIChatPanel from './AIChatPanel'
 import {
   IconSearch,
   IconSettings,
@@ -257,6 +257,19 @@ export default function Layout({ children }: { children: ReactNode }) {
 
   // Mobile sidebar state
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [aiChatOpen, setAiChatOpen] = useState(false)
+
+  // Global keyboard shortcut: Cmd/Ctrl+Shift+A for AI chat
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key === 'a') {
+        e.preventDefault()
+        setAiChatOpen(prev => !prev)
+      }
+    }
+    window.addEventListener('keydown', handler)
+    return () => window.removeEventListener('keydown', handler)
+  }, [])
 
   // Close mobile menu on route change
   useEffect(() => {
@@ -610,6 +623,18 @@ export default function Layout({ children }: { children: ReactNode }) {
             </nav>
           </div>
           <div className="topbar-right">
+            <button
+              className={`topbar-icon-btn${aiChatOpen ? ' topbar-icon-btn-active' : ''}`}
+              onClick={() => setAiChatOpen(prev => !prev)}
+              title={`AI Assistant (${navigator.platform.includes('Mac') ? '⌘' : 'Ctrl'}⇧A)`}
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="3" y="4" width="18" height="12" rx="3" />
+                <circle cx="9" cy="10" r="1.5" fill="currentColor" stroke="none" />
+                <circle cx="15" cy="10" r="1.5" fill="currentColor" stroke="none" />
+                <path d="M9 20l3-4 3 4" />
+              </svg>
+            </button>
             <NotificationBell />
             <div className="user-menu-wrapper" ref={userMenuRef}>
               <button
@@ -688,7 +713,17 @@ export default function Layout({ children }: { children: ReactNode }) {
         </header>
         <main className={`content${location.pathname.match(/^\/workflows\/.+/) ? ' content-fullscreen' : ''}`}>{children}</main>
       </div>
-      <AIChatButton />
+      {aiChatOpen && <AIChatPanel isOpen={aiChatOpen} onClose={() => setAiChatOpen(false)} />}
+      {!aiChatOpen && (
+        <button className="ai-fab" onClick={() => setAiChatOpen(true)} aria-label="AI Assistant" title={`AI Assistant (${navigator.platform.includes('Mac') ? '⌘' : 'Ctrl'}⇧A)`}>
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+            <rect x="3" y="4" width="18" height="12" rx="3" />
+            <circle cx="9" cy="10" r="1.5" fill="currentColor" stroke="none" />
+            <circle cx="15" cy="10" r="1.5" fill="currentColor" stroke="none" />
+            <path d="M9 20l3-4 3 4" />
+          </svg>
+        </button>
+      )}
     </div>
   )
 }

@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-04-06 — AI Chatbot Side Panel + TTS-1 Voice
+- Converted AI chatbot from floating popup to docked right side panel (380px)
+- Added topbar toggle button + FAB button with AI robot icon
+- Fixed mobile input overlap (100dvh + safe-area-inset-bottom)
+- Added server-side TTS-1 voice via aiproxies.win with browser SpeechSynthesis fallback
+- Added backend proxy route for /ai/v1/audio/speech
+
+---
+
 ## [2026-04-06] AI Chat Voice & Speech
 
 ### Added
