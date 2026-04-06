@@ -3595,18 +3595,25 @@ a.breadcrumb-segment:hover {
 }
 .ai-history-item {
   display: flex;
+  align-items: center;
+  width: 100%;
+  border-bottom: 1px solid var(--border);
+  background: transparent;
+}
+.ai-history-item:hover { background: var(--bg-input); }
+.ai-history-item-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
   flex-direction: column;
   gap: 2px;
-  width: 100%;
   padding: 8px 12px;
   border: none;
-  border-bottom: 1px solid var(--border);
   background: transparent;
   cursor: pointer;
   text-align: left;
   font-family: inherit;
 }
-.ai-history-item:hover { background: var(--bg-input); }
 .ai-history-title {
   font-size: 13px;
   color: var(--text);
@@ -3617,6 +3624,45 @@ a.breadcrumb-segment:hover {
 .ai-history-meta {
   font-size: 11px;
   color: var(--text-light);
+}
+.ai-history-actions {
+  display: flex;
+  gap: 2px;
+  padding-right: 8px;
+  opacity: 0;
+  transition: opacity 0.15s;
+  flex-shrink: 0;
+}
+.ai-history-item:hover .ai-history-actions { opacity: 1; }
+.ai-history-action-btn {
+  width: 24px;
+  height: 24px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  border-radius: 4px;
+  font-size: 13px;
+  color: var(--text-light);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.ai-history-action-btn:hover { background: var(--border); color: var(--text); }
+.ai-history-action-btn--danger:hover { background: var(--danger); color: var(--text-on-primary); }
+.ai-history-rename {
+  flex: 1;
+  padding: 4px 8px;
+}
+.ai-history-rename-input {
+  width: 100%;
+  padding: 4px 8px;
+  font-size: 13px;
+  border: 1px solid var(--border-focus);
+  border-radius: 4px;
+  background: var(--bg-input);
+  color: var(--text);
+  font-family: inherit;
+  outline: none;
 }
 
 /* AI FAB button (bottom-right) */

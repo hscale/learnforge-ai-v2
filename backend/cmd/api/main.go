@@ -295,6 +295,8 @@ func main() {
 			r.Get("/ai/conversations", aiHandler.ServeListConversations)
 			r.Get("/ai/conversations/recent", aiHandler.ServeMostRecent)
 			r.Get("/ai/conversations/*", aiHandler.ServeGetConversation)
+			r.Delete("/ai/conversations/*", aiHandler.ServeDeleteConversation)
+			r.Patch("/ai/conversations/*", aiHandler.ServeRenameConversation)
 		}
 
 		// SSE realtime events endpoint

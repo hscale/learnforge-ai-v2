@@ -249,6 +249,61 @@ func (h *Handler) ServeMostRecent(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(map[string]any{"conversation": conv, "messages": msgs})
 }
 
+// ServeDeleteConversation handles DELETE /ai/conversations/{id}.
+func (h *Handler) ServeDeleteConversation(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	userID, _ := uuid.Parse(auth.UserIDFromCtx(ctx))
+	wsID, _ := uuid.Parse(auth.WorkspaceIDFromCtx(ctx))
+	parts := strings.Split(r.URL.Path, "/")
+	convID, err := uuid.Parse(parts[len(parts)-1])
+	if err != nil {
+		http.Error(w, `{"error":"invalid conversation id"}`, http.StatusBadRequest)
+		return
+	}
+	convDB := h.service.sessionStore.ConversationStore()
+	if convDB == nil {
+		http.Error(w, `{"error":"not found"}`, http.StatusNotFound)
+		return
+	}
+	if err := convDB.DeleteConversation(ctx, convID, wsID, userID); err != nil {
+		http.Error(w, `{"error":"failed to delete"}`, http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Write([]byte(`{"ok":true}`))
+}
+
+// ServeRenameConversation handles PATCH /ai/conversations/{id}.
+func (h *Handler) ServeRenameConversation(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	userID, _ := uuid.Parse(auth.UserIDFromCtx(ctx))
+	wsID, _ := uuid.Parse(auth.WorkspaceIDFromCtx(ctx))
+	parts := strings.Split(r.URL.Path, "/")
+	convID, err := uuid.Parse(parts[len(parts)-1])
+	if err != nil {
+		http.Error(w, `{"error":"invalid conversation id"}`, http.StatusBadRequest)
+		return
+	}
+	var body struct {
+		Title string `json:"title"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body.Title == "" {
+		http.Error(w, `{"error":"title is required"}`, http.StatusBadRequest)
+		return
+	}
+	convDB := h.service.sessionStore.ConversationStore()
+	if convDB == nil {
+		http.Error(w, `{"error":"not found"}`, http.StatusNotFound)
+		return
+	}
+	if err := convDB.RenameConversation(ctx, convID, wsID, userID, body.Title); err != nil {
+		http.Error(w, `{"error":"failed to rename"}`, http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Write([]byte(`{"ok":true}`))
+}
+
 func writeSSE(w http.ResponseWriter, event string, data any) {
 	dataBytes, err := json.Marshal(data)
 	if err != nil {

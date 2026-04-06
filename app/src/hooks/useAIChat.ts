@@ -34,6 +34,8 @@ interface UseAIChatReturn {
   conversations: ConversationSummary[]
   loadConversation: (id: string) => void
   refreshConversations: () => void
+  deleteConversation: (id: string) => Promise<boolean>
+  renameConversation: (id: string, title: string) => Promise<boolean>
 }
 
 function parseDBMessages(messages: any[]): ChatMessage[] {
@@ -320,9 +322,42 @@ export function useAIChat(options?: UseAIChatOptions): UseAIChatReturn {
       .catch(e => console.error('loadConversation error:', e))
   }, [])
 
+  const deleteConversation = useCallback(async (convId: string): Promise<boolean> => {
+    const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:9090'
+    const headers = getAuthHeaders()
+    if (!headers.Authorization) return false
+    try {
+      const r = await fetch(`${API_URL}/ai/conversations/${convId}`, { method: 'DELETE', headers })
+      if (!r.ok) return false
+      // If deleting current session, clear it
+      if (sessionIdRef.current === convId) {
+        sessionIdRef.current = null
+        sessionStorage.removeItem('bpms_ai_session')
+        setMessages([])
+      }
+      setConversations(prev => prev.filter(c => c.id !== convId))
+      return true
+    } catch { return false }
+  }, [])
+
+  const renameConversation = useCallback(async (convId: string, title: string): Promise<boolean> => {
+    const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:9090'
+    const headers = { ...getAuthHeaders(), 'Content-Type': 'application/json' }
+    if (!headers.Authorization) return false
+    try {
+      const r = await fetch(`${API_URL}/ai/conversations/${convId}`, {
+        method: 'PATCH', headers, body: JSON.stringify({ title }),
+      })
+      if (!r.ok) return false
+      setConversations(prev => prev.map(c => c.id === convId ? { ...c, title } : c))
+      return true
+    } catch { return false }
+  }, [])
+
   return {
     messages, isLoading, sendMessage, clearSession,
     hasUnread, markRead,
     conversations, loadConversation, refreshConversations,
+    deleteConversation, renameConversation,
   }
 }
