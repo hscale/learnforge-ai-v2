@@ -18,6 +18,53 @@ declare global {
   }
 }
 
+// QR Code for https://app.isobpms.com — Version 2, 25×25, EC Level L
+const QR_ROWS = [
+  "1111111001001111001111111",
+  "1000001000111111001000001",
+  "1011101011101000101011101",
+  "1011101001110011101011101",
+  "1011101000100001001011101",
+  "1000001001000001001000001",
+  "1111111010101010101111111",
+  "0000000011101110000000000",
+  "1110111110110110111000100",
+  "1100100100110000101000001",
+  "0111011001000100001110111",
+  "1010000000010100110100010",
+  "1111011110001101111001011",
+  "0101110011011100101001001",
+  "1001011011111110001100111",
+  "0111100010101110010010010",
+  "1011101111110100111111000",
+  "0000000010110000100011011",
+  "1111111010100101101011011",
+  "1000001011110110100011001",
+  "1011101011001100111111011",
+  "1011101001111000010111100",
+  "1011101010111000000010001",
+  "1000001010101111101011010",
+  "1111111011111011100100011",
+]
+
+function QrCode({ size = 80 }: { size?: number }) {
+  const n = QR_ROWS.length
+  const cellSize = size / (n + 2) // +2 for quiet zone
+  const rects: JSX.Element[] = []
+  for (let y = 0; y < n; y++) {
+    for (let x = 0; x < n; x++) {
+      if (QR_ROWS[y][x] === '1') {
+        rects.push(<rect key={`${y}-${x}`} x={(x + 1) * cellSize} y={(y + 1) * cellSize} width={cellSize} height={cellSize} />)
+      }
+    }
+  }
+  return (
+    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} style={{ background: '#fff', borderRadius: 4 }}>
+      <g fill="var(--text, #1a1a1a)">{rects}</g>
+    </svg>
+  )
+}
+
 export default function LoginPage() {
   const { login, googleLogin } = useAuth()
   const { t } = useLocale()
@@ -144,6 +191,11 @@ export default function LoginPage() {
         <p className="auth-footer">
           {t('no_account')} <Link to="/signup">{t('sign_up')}</Link>
         </p>
+
+        <div className="auth-qr">
+          <QrCode size={72} />
+          <span className="auth-qr-label">Scan to open on mobile</span>
+        </div>
       </div>
     </div>
   )

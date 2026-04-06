@@ -285,6 +285,24 @@ input:focus, textarea:focus {
   font-size: 13px;
 }
 
+.auth-qr {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+  opacity: 0.6;
+  transition: opacity 0.2s;
+}
+.auth-qr:hover { opacity: 1; }
+.auth-qr-label {
+  font-size: 11px;
+  color: var(--text-light);
+  letter-spacing: 0.02em;
+}
+
 /* ── Layout ──────────────────────────────────────── */
 .app-layout {
   display: flex;
