@@ -113,10 +113,16 @@ export default function SettingsChannelsPage() {
     try {
       const [chRes, typesRes] = await Promise.all([
         metaFetch('{ channels { id tenant_id channel_type name enabled health_status health_message created_at } }'),
-        metaFetch('{ channelTypes { type label required_fields } }'),
+        metaFetch('{ channelTypes { channel_type display_name required_config optional_config } }'),
       ])
       setChannels(chRes?.data || [])
-      setChannelTypes(typesRes?.data || [])
+      // Map gateway field names to frontend interface
+      const rawTypes = typesRes?.data || []
+      setChannelTypes(rawTypes.map((ct: Record<string, unknown>) => ({
+        type: ct.channel_type || ct.type || '',
+        label: ct.display_name || ct.label || '',
+        required_fields: ct.required_config || ct.required_fields || [],
+      })))
     } catch (e) {
       console.error('fetch channels:', e)
     } finally {
