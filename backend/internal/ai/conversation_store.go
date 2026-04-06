@@ -174,6 +174,42 @@ func (cs *ConversationStore) GetConversation(ctx context.Context, convID, wsID, 
 	return &c, nil
 }
 
+// DeleteConversation deletes a conversation and its messages.
+func (cs *ConversationStore) DeleteConversation(ctx context.Context, convID, wsID, userID uuid.UUID) error {
+	_, err := cs.pool.Exec(ctx, `
+		DELETE FROM core.conversation_message WHERE conversation_id = $1
+	`, convID)
+	if err != nil {
+		return fmt.Errorf("delete messages: %w", err)
+	}
+	tag, err := cs.pool.Exec(ctx, `
+		DELETE FROM core.conversation
+		WHERE id = $1 AND workspace_id = $2 AND user_id = $3
+	`, convID, wsID, userID)
+	if err != nil {
+		return fmt.Errorf("delete conversation: %w", err)
+	}
+	if tag.RowsAffected() == 0 {
+		return fmt.Errorf("conversation not found")
+	}
+	return nil
+}
+
+// RenameConversation updates the title of a conversation.
+func (cs *ConversationStore) RenameConversation(ctx context.Context, convID, wsID, userID uuid.UUID, title string) error {
+	tag, err := cs.pool.Exec(ctx, `
+		UPDATE core.conversation SET title = $4, updated_at = now()
+		WHERE id = $1 AND workspace_id = $2 AND user_id = $3
+	`, convID, wsID, userID, title)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return fmt.Errorf("conversation not found")
+	}
+	return nil
+}
+
 // GetMostRecentConversation returns the user's most recent active conversation
 // within the given time window.
 func (cs *ConversationStore) GetMostRecentConversation(ctx context.Context, wsID, userID uuid.UUID, within time.Duration) (*ConversationRecord, error) {

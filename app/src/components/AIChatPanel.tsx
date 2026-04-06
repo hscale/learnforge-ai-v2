@@ -224,11 +224,15 @@ export default function AIChatPanel({ isOpen, onClose }: Props) {
   const { t, locale } = useLocale()
   const navigate = useNavigate()
   const { messages, isLoading, sendMessage, clearSession, markRead,
-    conversations, loadConversation, refreshConversations } = useAIChat({
+    conversations, loadConversation, refreshConversations,
+    deleteConversation, renameConversation } = useAIChat({
     onNavigate: (route: string) => navigate(route),
   })
   const [input, setInput] = useState('')
   const [showHistory, setShowHistory] = useState(false)
+  const [renamingId, setRenamingId] = useState<string | null>(null)
+  const [renameValue, setRenameValue] = useState('')
+  const renameInputRef = useRef<HTMLInputElement>(null)
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const [autoSpeak, setAutoSpeak] = useState(false)
@@ -374,16 +378,56 @@ export default function AIChatPanel({ isOpen, onClose }: Props) {
           {conversations.length === 0 ? (
             <div style={{ padding: '12px', color: 'var(--text-light)', fontSize: '12px' }}>No conversations yet</div>
           ) : conversations.map(c => (
-            <button
-              key={c.id}
-              className="ai-history-item"
-              onClick={() => { loadConversation(c.id); setShowHistory(false) }}
-            >
-              <span className="ai-history-title">{c.title || 'Untitled'}</span>
-              <span className="ai-history-meta">
-                {c.messageCount} msgs · {new Date(c.updatedAt).toLocaleDateString()}
-              </span>
-            </button>
+            <div key={c.id} className="ai-history-item">
+              {renamingId === c.id ? (
+                <form className="ai-history-rename" onSubmit={async (e) => {
+                  e.preventDefault()
+                  if (renameValue.trim()) {
+                    await renameConversation(c.id, renameValue.trim())
+                  }
+                  setRenamingId(null)
+                }}>
+                  <input
+                    ref={renameInputRef}
+                    className="ai-history-rename-input"
+                    value={renameValue}
+                    onChange={e => setRenameValue(e.target.value)}
+                    onBlur={() => setRenamingId(null)}
+                    onKeyDown={e => { if (e.key === 'Escape') setRenamingId(null) }}
+                    autoFocus
+                  />
+                </form>
+              ) : (
+                <button
+                  className="ai-history-item-main"
+                  onClick={() => { loadConversation(c.id); setShowHistory(false) }}
+                >
+                  <span className="ai-history-title">{c.title || 'Untitled'}</span>
+                  <span className="ai-history-meta">
+                    {c.messageCount} msgs · {new Date(c.updatedAt).toLocaleDateString()}
+                  </span>
+                </button>
+              )}
+              <div className="ai-history-actions">
+                <button
+                  className="ai-history-action-btn"
+                  title="Rename"
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    setRenamingId(c.id)
+                    setRenameValue(c.title || '')
+                  }}
+                >✎</button>
+                <button
+                  className="ai-history-action-btn ai-history-action-btn--danger"
+                  title="Delete"
+                  onClick={async (e) => {
+                    e.stopPropagation()
+                    await deleteConversation(c.id)
+                  }}
+                >✕</button>
+              </div>
+            </div>
           ))}
         </div>
       )}
