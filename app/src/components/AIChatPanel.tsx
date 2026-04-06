@@ -119,6 +119,14 @@ function useSpeechRecognition() {
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:9090'
 let currentAudio: HTMLAudioElement | null = null
 
+function getVoiceForLang(bcp47: string): string {
+  try {
+    const locale = bcp47.split('-')[0] // "en-US" → "en"
+    const settings = JSON.parse(localStorage.getItem('bpms_tts_voices') || '{}')
+    return settings[locale] || 'nova'
+  } catch { return 'nova' }
+}
+
 function cleanTextForSpeech(text: string): string {
   return tableToSpeech(text)
     .replace(/\*\*(.+?)\*\*/g, '$1')
@@ -145,7 +153,7 @@ async function speakText(text: string, lang = 'en-US') {
       body: JSON.stringify({
         model: 'tts-1',
         input: clean.slice(0, 4096),
-        voice: 'nova',
+        voice: getVoiceForLang(lang),
       }),
     })
     if (resp.ok && resp.headers.get('content-type')?.includes('audio')) {
