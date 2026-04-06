@@ -844,5 +844,6 @@
   "channels_qr_success": "Connected successfully!",
   "channels_qr_failed": "Connection failed. Try again.",
   "channels_qr_connect": "Connect with QR Code",
-  "channels_qr_retry": "Retry"
+  "channels_qr_retry": "Retry",
+  "channels_qr_not_configured": "Channels gateway is not running. Set CHANNELS_GATEWAY_URL to enable Zalo QR login."
 }

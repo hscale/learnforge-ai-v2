@@ -155,7 +155,7 @@ export default function SettingsChannelsPage() {
       }
       const data = res?.data
       if (!data?.session_id || !data?.qr_code_base64) {
-        setError('Invalid QR response from server')
+        setError(t('channels_qr_not_configured'))
         setQrStatus('failed')
         return
       }

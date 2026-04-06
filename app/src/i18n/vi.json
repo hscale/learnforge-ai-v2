@@ -851,5 +851,6 @@
   "channels_qr_success": "Kết nối thành công!",
   "channels_qr_failed": "Kết nối thất bại. Thử lại.",
   "channels_qr_connect": "Kết nối bằng mã QR",
-  "channels_qr_retry": "Thử lại"
+  "channels_qr_retry": "Thử lại",
+  "channels_qr_not_configured": "Cổng kênh chưa chạy. Thiết lập CHANNELS_GATEWAY_URL để bật đăng nhập QR Zalo."
 }
