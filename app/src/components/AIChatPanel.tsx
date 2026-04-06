@@ -112,17 +112,54 @@ function useSpeechRecognition() {
 function speakText(text: string, lang = 'en-US') {
   if (!('speechSynthesis' in window)) return
   window.speechSynthesis.cancel()
-  // Strip markdown
-  const clean = text
+  // Convert markdown tables to speakable text, then strip remaining markdown
+  const clean = tableToSpeech(text)
     .replace(/\*\*(.+?)\*\*/g, '$1')
     .replace(/`(.+?)`/g, '$1')
-    .replace(/\|[^\n]+\|/g, '')
-    .replace(/[-─]+/g, '')
+    .replace(/[-─]{3,}/g, '')
+    .replace(/\n{2,}/g, '. ')
+    .trim()
   const utt = new SpeechSynthesisUtterance(clean)
   utt.lang = lang
   utt.rate = 1.05
   utt.pitch = 1.0
   window.speechSynthesis.speak(utt)
+}
+
+function tableToSpeech(text: string): string {
+  const lines = text.split('\n')
+  const result: string[] = []
+  let headers: string[] = []
+  let inTable = false
+  let rowIndex = 0
+
+  for (const line of lines) {
+    const trimmed = line.trim()
+    if (trimmed.startsWith('|') && trimmed.endsWith('|')) {
+      const cells = trimmed.split('|').filter(Boolean).map(c => c.trim())
+      // Skip separator rows (|---|---|)
+      if (cells.every(c => /^[-:]+$/.test(c))) continue
+      if (!inTable) {
+        // First row = headers
+        inTable = true
+        headers = cells
+        rowIndex = 0
+        continue
+      }
+      // Data row: "Row 1: Name is John, Email is john@example.com"
+      rowIndex++
+      const parts = cells.map((val, i) => `${headers[i] || 'column ' + (i + 1)} is ${val}`)
+      result.push(`Row ${rowIndex}: ${parts.join(', ')}`)
+    } else {
+      if (inTable) {
+        inTable = false
+        headers = []
+        rowIndex = 0
+      }
+      result.push(line)
+    }
+  }
+  return result.join('\n')
 }
 
 function stopSpeaking() {
