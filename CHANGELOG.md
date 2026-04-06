@@ -1,5 +1,22 @@
 # Changelog
 
+## [2026-04-06] AI Chat Voice & Speech
+
+### Added
+- Voice input (speech-to-text) — mic button in AI chatbot using browser SpeechRecognition API
+- Voice output (text-to-speech) — speaker icon on assistant messages using browser SpeechSynthesis API
+- Auto-speak toggle — automatically reads new AI responses aloud
+- 5 B2B-style SVG icon components (mic, mic-off, speaker, speaker-mute, auto-speak)
+- CSS pulse animation for active recording indicator
+
+### Technical
+- `useSpeechRecognition()` hook — continuous mode, interim results, graceful degradation
+- `speakText()` helper — strips markdown before TTS, configurable language/rate
+- Zero backend changes — entirely browser-native Web Speech APIs
+- Verified in both light and dark themes via e2e testing
+
+---
+
 ## [2026-04-05] AI Navigate + UX Improvements + Vietnam Seed Data
 
 ### Added

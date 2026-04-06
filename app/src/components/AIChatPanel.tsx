@@ -5,6 +5,120 @@ import { useLocale } from '../hooks/useLocale'
 import AIChatMessage from './AIChatMessage'
 import type { ChatMessage, ConversationSummary } from '../hooks/useAIChat'
 
+// ── SVG Icons (B2B style, 20×20, 1.5px stroke) ──────────────────
+function MicIcon({ className }: { className?: string }) {
+  return (
+    <svg className={className} width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="9" y="2" width="6" height="12" rx="3" />
+      <path d="M5 10a7 7 0 0 0 14 0" />
+      <line x1="12" y1="17" x2="12" y2="21" />
+      <line x1="8" y1="21" x2="16" y2="21" />
+    </svg>
+  )
+}
+
+function MicOffIcon({ className }: { className?: string }) {
+  return (
+    <svg className={className} width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="9" y="2" width="6" height="12" rx="3" />
+      <path d="M5 10a7 7 0 0 0 14 0" />
+      <line x1="12" y1="17" x2="12" y2="21" />
+      <line x1="8" y1="21" x2="16" y2="21" />
+      <line x1="2" y1="2" x2="22" y2="22" />
+    </svg>
+  )
+}
+
+function SpeakerIcon({ className }: { className?: string }) {
+  return (
+    <svg className={className} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+      <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+      <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+    </svg>
+  )
+}
+
+function SpeakerMuteIcon({ className }: { className?: string }) {
+  return (
+    <svg className={className} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+      <line x1="23" y1="9" x2="17" y2="15" />
+      <line x1="17" y1="9" x2="23" y2="15" />
+    </svg>
+  )
+}
+
+function AutoSpeakIcon({ active }: { active: boolean }) {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" style={{ opacity: active ? 1 : 0.4 }}>
+      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+      <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+      {active && <circle cx="20" cy="6" r="3" fill="var(--accent)" stroke="none" />}
+    </svg>
+  )
+}
+
+// ── Speech Recognition Hook ──────────────────────────────────────
+function useSpeechRecognition() {
+  const [isListening, setIsListening] = useState(false)
+  const [transcript, setTranscript] = useState('')
+  const recognitionRef = useRef<any>(null)
+
+  const isSupported = typeof window !== 'undefined' &&
+    ('SpeechRecognition' in window || 'webkitSpeechRecognition' in window)
+
+  const start = useCallback((lang = 'en-US') => {
+    if (!isSupported) return
+    const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition
+    const recognition = new SR()
+    recognition.continuous = true
+    recognition.interimResults = true
+    recognition.lang = lang
+    recognition.onresult = (e: any) => {
+      let text = ''
+      for (let i = 0; i < e.results.length; i++) {
+        text += e.results[i][0].transcript
+      }
+      setTranscript(text)
+    }
+    recognition.onerror = () => { setIsListening(false) }
+    recognition.onend = () => { setIsListening(false) }
+    recognitionRef.current = recognition
+    recognition.start()
+    setIsListening(true)
+    setTranscript('')
+  }, [isSupported])
+
+  const stop = useCallback(() => {
+    recognitionRef.current?.stop()
+    setIsListening(false)
+  }, [])
+
+  return { isListening, transcript, start, stop, isSupported }
+}
+
+// ── Speech Synthesis helpers ─────────────────────────────────────
+function speakText(text: string, lang = 'en-US') {
+  if (!('speechSynthesis' in window)) return
+  window.speechSynthesis.cancel()
+  // Strip markdown
+  const clean = text
+    .replace(/\*\*(.+?)\*\*/g, '$1')
+    .replace(/`(.+?)`/g, '$1')
+    .replace(/\|[^\n]+\|/g, '')
+    .replace(/[-─]+/g, '')
+  const utt = new SpeechSynthesisUtterance(clean)
+  utt.lang = lang
+  utt.rate = 1.05
+  utt.pitch = 1.0
+  window.speechSynthesis.speak(utt)
+}
+
+function stopSpeaking() {
+  if ('speechSynthesis' in window) window.speechSynthesis.cancel()
+}
+
 interface Props {
   isOpen: boolean
   onClose: () => void
@@ -21,6 +135,10 @@ export default function AIChatPanel({ isOpen, onClose }: Props) {
   const [showHistory, setShowHistory] = useState(false)
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
+  const [autoSpeak, setAutoSpeak] = useState(false)
+  const [speakingId, setSpeakingId] = useState<string | null>(null)
+  const prevMsgCountRef = useRef(0)
+  const { isListening, transcript, start: startListening, stop: stopListening, isSupported: micSupported } = useSpeechRecognition()
 
   // Auto-scroll to bottom on new messages
   useEffect(() => {
@@ -36,6 +154,57 @@ export default function AIChatPanel({ isOpen, onClose }: Props) {
     }
     setShowHistory(false)
   }, [isOpen, markRead, refreshConversations])
+
+  // Sync voice transcript → input
+  useEffect(() => {
+    if (transcript) setInput(transcript)
+  }, [transcript])
+
+  // Auto-speak new assistant messages
+  useEffect(() => {
+    if (!autoSpeak || messages.length <= prevMsgCountRef.current) {
+      prevMsgCountRef.current = messages.length
+      return
+    }
+    const newMsgs = messages.slice(prevMsgCountRef.current)
+    prevMsgCountRef.current = messages.length
+    const lastAssistant = [...newMsgs].reverse().find(m => m.type === 'assistant')
+    if (lastAssistant && lastAssistant.content) {
+      setSpeakingId(lastAssistant.id)
+      speakText(lastAssistant.content)
+      // Clear speaking state when done
+      const utt = window.speechSynthesis
+      const check = setInterval(() => {
+        if (!utt.speaking) { setSpeakingId(null); clearInterval(check) }
+      }, 300)
+    }
+  }, [messages, autoSpeak])
+
+  // Stop speech when panel closes
+  useEffect(() => {
+    if (!isOpen) { stopSpeaking(); setSpeakingId(null) }
+  }, [isOpen])
+
+  const handleSpeak = useCallback((msg: ChatMessage) => {
+    if (speakingId === msg.id) {
+      stopSpeaking()
+      setSpeakingId(null)
+    } else {
+      setSpeakingId(msg.id)
+      speakText(msg.content)
+      const check = setInterval(() => {
+        if (!window.speechSynthesis.speaking) { setSpeakingId(null); clearInterval(check) }
+      }, 300)
+    }
+  }, [speakingId])
+
+  const handleMicToggle = useCallback(() => {
+    if (isListening) {
+      stopListening()
+    } else {
+      startListening()
+    }
+  }, [isListening, startListening, stopListening])
 
   // Keyboard shortcuts
   useEffect(() => {
@@ -119,7 +288,12 @@ export default function AIChatPanel({ isOpen, onClose }: Props) {
       )}
       <div className="ai-panel-messages">
         {displayMessages.map(msg => (
-          <AIChatMessage key={msg.id} message={msg} />
+          <AIChatMessage
+            key={msg.id}
+            message={msg}
+            onSpeak={msg.type === 'assistant' || msg.type === 'welcome' ? () => handleSpeak(msg) : undefined}
+            isSpeaking={speakingId === msg.id}
+          />
         ))}
         {isLoading && (
           <div className="ai-msg ai-msg-assistant">
@@ -134,23 +308,47 @@ export default function AIChatPanel({ isOpen, onClose }: Props) {
       </div>
 
       <div className="ai-panel-input">
-        <textarea
-          ref={inputRef}
-          value={input}
-          onChange={e => setInput(e.target.value)}
-          onKeyDown={handleKeyDown}
-          placeholder={t('ai_chat_placeholder')}
-          rows={1}
-          disabled={isLoading}
-          className="ai-input-field"
-        />
-        <button
-          className="ai-send-btn"
-          onClick={handleSend}
-          disabled={!input.trim() || isLoading}
-        >
-          {isLoading ? '...' : '→'}
-        </button>
+        <div className="ai-input-row">
+          {micSupported && (
+            <button
+              className={`ai-voice-btn ${isListening ? 'ai-voice-btn-active' : ''}`}
+              onClick={handleMicToggle}
+              title={isListening ? 'Stop listening' : 'Voice input'}
+              type="button"
+            >
+              {isListening ? <MicOffIcon /> : <MicIcon />}
+              {isListening && <span className="ai-voice-pulse" />}
+            </button>
+          )}
+          <textarea
+            ref={inputRef}
+            value={input}
+            onChange={e => setInput(e.target.value)}
+            onKeyDown={handleKeyDown}
+            placeholder={isListening ? 'Listening...' : t('ai_chat_placeholder')}
+            rows={1}
+            disabled={isLoading}
+            className="ai-input-field"
+          />
+          <button
+            className="ai-send-btn"
+            onClick={handleSend}
+            disabled={!input.trim() || isLoading}
+          >
+            {isLoading ? '...' : '→'}
+          </button>
+        </div>
+        <div className="ai-input-toolbar">
+          <button
+            className={`ai-toolbar-btn ${autoSpeak ? 'ai-toolbar-btn-active' : ''}`}
+            onClick={() => setAutoSpeak(!autoSpeak)}
+            title={autoSpeak ? 'Auto-speak ON' : 'Auto-speak OFF'}
+            type="button"
+          >
+            <AutoSpeakIcon active={autoSpeak} />
+            <span>Auto-speak</span>
+          </button>
+        </div>
       </div>
     </div>
   )
