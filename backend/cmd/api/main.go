@@ -4,6 +4,7 @@ import (
 	"context"
 	"log"
 	"net/http"
+	"strings"
 	"time"
 
 	aipkg "bpms/internal/ai"
@@ -201,8 +202,12 @@ func main() {
 
 	// AI proxy — forwards /ai/* to external AI API to avoid CORS
 	aiProxy := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		aiBaseURL := "https://aiproxies.win"
-		targetURL := aiBaseURL + r.URL.Path[3:] // strip "/ai" prefix
+		aiBaseURL := cfg.AI.BaseURL
+		if aiBaseURL == "" {
+			aiBaseURL = "https://aiproxies.win/v1"
+		}
+		// Strip /ai/v1 prefix to get the path after /v1
+		targetURL := strings.TrimSuffix(aiBaseURL, "/") + r.URL.Path[6:] // strip "/ai/v1" → keep "/chat/completions" etc.
 		if r.URL.RawQuery != "" {
 			targetURL += "?" + r.URL.RawQuery
 		}
@@ -212,12 +217,18 @@ func main() {
 			http.Error(w, err.Error(), http.StatusBadGateway)
 			return
 		}
-		// Forward headers
+		// Forward headers (skip hop-by-hop headers that break HTTP/2)
 		for k, vv := range r.Header {
+			kl := strings.ToLower(k)
+			if kl == "connection" || kl == "upgrade" || kl == "host" {
+				continue
+			}
 			for _, v := range vv {
 				proxyReq.Header.Add(k, v)
 			}
 		}
+		// Inject AI API key
+		proxyReq.Header.Set("Authorization", "Bearer "+cfg.AI.APIKey)
 
 		// Support streaming — flush chunks as they arrive
 		resp, err := http.DefaultClient.Do(proxyReq)
