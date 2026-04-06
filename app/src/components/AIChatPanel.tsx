@@ -105,7 +105,9 @@ function useSpeechRecognition() {
     setIsListening(false)
   }, [])
 
-  return { isListening, transcript, start, stop, isSupported }
+  const clear = useCallback(() => { setTranscript('') }, [])
+
+  return { isListening, transcript, start, stop, clear, isSupported }
 }
 
 // ── Speech Synthesis helpers ─────────────────────────────────────
@@ -192,7 +194,7 @@ export default function AIChatPanel({ isOpen, onClose }: Props) {
   const [autoSpeak, setAutoSpeak] = useState(false)
   const [speakingId, setSpeakingId] = useState<string | null>(null)
   const prevMsgCountRef = useRef(0)
-  const { isListening, transcript, start: startListening, stop: stopListening, isSupported: micSupported } = useSpeechRecognition()
+  const { isListening, transcript, start: startListening, stop: stopListening, clear: clearTranscript, isSupported: micSupported } = useSpeechRecognition()
 
   // Auto-scroll to bottom on new messages
   useEffect(() => {
@@ -275,8 +277,10 @@ export default function AIChatPanel({ isOpen, onClose }: Props) {
     if (input.trim() && !isLoading) {
       sendMessage(input.trim())
       setInput('')
+      clearTranscript()
+      if (isListening) stopListening()
     }
-  }, [input, isLoading, sendMessage])
+  }, [input, isLoading, sendMessage, clearTranscript, isListening, stopListening])
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && !e.shiftKey) {
