@@ -154,7 +154,7 @@ interface MetaObject {
 }
 
 export default function Layout({ children }: { children: ReactNode }) {
-  const { logout, user } = useAuth()
+  const { logout, user, isPlatformAdmin } = useAuth()
   const { locale, setLocale, t, languages } = useLocale()
   const { theme, setTheme } = useTheme()
   const inboxCounts = useInboxCount()
@@ -575,6 +575,20 @@ export default function Layout({ children }: { children: ReactNode }) {
           )
         })}
       </nav>
+
+      {/* Platform admin link (only for platform admins) */}
+      {isPlatformAdmin && (
+        <div style={{ padding: '8px 12px', flexShrink: 0 }}>
+          <NavLink
+            to="/platform"
+            className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}
+            style={{ fontSize: 12, color: 'var(--primary)' }}
+          >
+            <IconSettings size={16} stroke={1.5} style={{ flexShrink: 0 }} />
+            <span className="nav-label">{t('platform_admin')}</span>
+          </NavLink>
+        </div>
+      )}
 
       <div style={{ flexShrink: 0, height: 8 }} />
     </>

@@ -20,6 +20,8 @@ type User struct {
 	IsEmailVerified    bool       `json:"isEmailVerified" db:"is_email_verified"`
 	DefaultWorkspaceID *uuid.UUID `json:"defaultWorkspaceId" db:"default_workspace_id"`
 	GoogleSub          *string    `json:"googleSub" db:"google_sub"`
+	IsPlatformAdmin    bool       `json:"isPlatformAdmin" db:"is_platform_admin"`
+	IsDisabled         bool       `json:"isDisabled" db:"is_disabled"`
 	CreatedAt          time.Time  `json:"createdAt" db:"created_at"`
 	UpdatedAt          time.Time  `json:"updatedAt" db:"updated_at"`
 	DeletedAt          *time.Time `json:"deletedAt" db:"deleted_at"`

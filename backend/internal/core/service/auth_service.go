@@ -39,6 +39,33 @@ func NewAuthService(pool *pgxpool.Pool, token *auth.TokenService, migrator *migr
 
 // SignUp creates a new user + workspace and returns a login token.
 func (s *AuthService) SignUp(ctx context.Context, email, password, workspaceName, firstName, lastName string) (*models.User, *models.Workspace, auth.Token, error) {
+	// Check platform settings: signup enabled?
+	var signupEnabled bool
+	err := s.pool.QueryRow(ctx, `SELECT COALESCE((SELECT value::boolean FROM core.platform_setting WHERE key = 'signup_enabled'), true)`).Scan(&signupEnabled)
+	if err == nil && !signupEnabled {
+		return nil, nil, auth.Token{}, fmt.Errorf("signup is currently disabled")
+	}
+
+	// Check platform settings: allowed email domains?
+	var domainsJSON []byte
+	s.pool.QueryRow(ctx, `SELECT value FROM core.platform_setting WHERE key = 'allowed_email_domains'`).Scan(&domainsJSON)
+	if len(domainsJSON) > 0 {
+		var allowedDomains []string
+		if json.Unmarshal(domainsJSON, &allowedDomains) == nil && len(allowedDomains) > 0 {
+			emailDomain := email[strings.LastIndex(email, "@")+1:]
+			allowed := false
+			for _, d := range allowedDomains {
+				if strings.EqualFold(d, emailDomain) {
+					allowed = true
+					break
+				}
+			}
+			if !allowed {
+				return nil, nil, auth.Token{}, fmt.Errorf("email domain not allowed")
+			}
+		}
+	}
+
 	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
 	if err != nil {
 		return nil, nil, auth.Token{}, fmt.Errorf("hash password: %w", err)
@@ -121,13 +148,24 @@ func (s *AuthService) SignUp(ctx context.Context, email, password, workspaceName
 		return nil, nil, auth.Token{}, fmt.Errorf("create workspace schema: %w", err)
 	}
 
-	// Install CRM module (creates tables + seeds metadata)
-	crmManifest, err := module.LoadBuiltinModule("crm")
-	if err != nil {
-		return nil, nil, auth.Token{}, fmt.Errorf("load CRM module: %w", err)
+	// Install default modules from platform settings (fallback: CRM only)
+	defaultModules := []string{"crm"}
+	var modulesJSON []byte
+	s.pool.QueryRow(ctx, `SELECT value FROM core.platform_setting WHERE key = 'default_modules'`).Scan(&modulesJSON)
+	if len(modulesJSON) > 0 {
+		var parsed []string
+		if json.Unmarshal(modulesJSON, &parsed) == nil && len(parsed) > 0 {
+			defaultModules = parsed
+		}
 	}
-	if err := s.registry.Install(ctx, ws.ID, schema, crmManifest); err != nil {
-		return nil, nil, auth.Token{}, fmt.Errorf("install CRM module: %w", err)
+	for _, modName := range defaultModules {
+		manifest, err := module.LoadBuiltinModule(modName)
+		if err != nil {
+			continue // skip modules that don't exist
+		}
+		if err := s.registry.Install(ctx, ws.ID, schema, manifest); err != nil {
+			continue // skip failed installs
+		}
 	}
 
 	// Create core Member entity (metadata + table + initial record)
@@ -148,13 +186,17 @@ func (s *AuthService) SignUp(ctx context.Context, email, password, workspaceName
 func (s *AuthService) GetLoginTokenFromCredentials(ctx context.Context, email, password string) (auth.Token, error) {
 	var user models.User
 	err := s.pool.QueryRow(ctx, `
-		SELECT id, email, password_hash FROM core."user" WHERE email = $1 AND deleted_at IS NULL
-	`, email).Scan(&user.ID, &user.Email, &user.PasswordHash)
+		SELECT id, email, password_hash, is_disabled FROM core."user" WHERE email = $1 AND deleted_at IS NULL
+	`, email).Scan(&user.ID, &user.Email, &user.PasswordHash, &user.IsDisabled)
 	if err != nil {
 		if err == pgx.ErrNoRows {
 			return auth.Token{}, fmt.Errorf("invalid credentials")
 		}
 		return auth.Token{}, fmt.Errorf("query user: %w", err)
+	}
+
+	if user.IsDisabled {
+		return auth.Token{}, fmt.Errorf("account disabled")
 	}
 
 	if user.PasswordHash == nil {
@@ -199,6 +241,13 @@ func (s *AuthService) GetAccessTokensFromLoginToken(ctx context.Context, loginTo
 		wsID = *defaultWsID
 	}
 
+	// Check if workspace is suspended
+	var wsStatus string
+	s.pool.QueryRow(ctx, `SELECT subscription_status FROM core.workspace WHERE id = $1`, wsID).Scan(&wsStatus)
+	if wsStatus == "suspended" {
+		return auth.TokenPair{}, fmt.Errorf("workspace is suspended")
+	}
+
 	// Get member ID and role
 	var memberRole string
 	err = s.pool.QueryRow(ctx,
@@ -236,8 +285,12 @@ func (s *AuthService) GetAccessTokensFromLoginToken(ctx context.Context, loginTo
 		}
 	}
 
-	// Generate token pair (with role)
-	pair, err := s.token.GenerateTokenPair(userID, claims.Email, wsID.String(), memberID.String(), memberRole)
+	// Check if user is platform admin
+	var isPlatformAdmin bool
+	s.pool.QueryRow(ctx, `SELECT is_platform_admin FROM core."user" WHERE id = $1`, userID).Scan(&isPlatformAdmin)
+
+	// Generate token pair (with role and platform admin flag)
+	pair, err := s.token.GenerateTokenPair(userID, claims.Email, wsID.String(), memberID.String(), isPlatformAdmin, memberRole)
 	if err != nil {
 		return auth.TokenPair{}, err
 	}
@@ -270,6 +323,7 @@ func (s *AuthService) RenewToken(ctx context.Context, refreshTokenStr string) (a
 		claims.Email,
 		claims.WorkspaceID,
 		claims.WorkspaceMemberID,
+		claims.IsPlatformAdmin,
 		claims.Role,
 	)
 }

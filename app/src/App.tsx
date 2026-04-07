@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { Routes, Route, Navigate } from 'react-router-dom'
 import { useAuth } from './hooks/useAuth'
 import { useLocale } from './hooks/useLocale'
@@ -41,6 +42,20 @@ function GuestRoute({ children }: { children: React.ReactNode }) {
   if (isAuthenticated) return <Navigate to="/dashboard" replace />
   return <>{children}</>
 }
+
+function PlatformRoute({ children }: { children: React.ReactNode }) {
+  const { isAuthenticated, isPlatformAdmin } = useAuth()
+  if (!isAuthenticated) return <Navigate to="/login" replace />
+  if (!isPlatformAdmin) return <Navigate to="/dashboard" replace />
+  return <>{children}</>
+}
+
+// Lazy-loaded platform admin pages
+const PlatformLayout = lazy(() => import('./components/PlatformLayout'))
+const PlatformDashboardPage = lazy(() => import('./pages/platform/PlatformDashboardPage'))
+const PlatformWorkspacesPage = lazy(() => import('./pages/platform/PlatformWorkspacesPage'))
+const PlatformUsersPage = lazy(() => import('./pages/platform/PlatformUsersPage'))
+const PlatformSettingsPage = lazy(() => import('./pages/platform/PlatformSettingsPage'))
 
 function SettingsApisPage() {
   const { t } = useLocale()
@@ -191,6 +206,23 @@ export default function App() {
         }
       />
       <Route path="/inbox" element={<Navigate to="/tasks" replace />} />
+
+      {/* Platform admin routes (lazy-loaded) */}
+      <Route
+        path="/platform"
+        element={
+          <PlatformRoute>
+            <Suspense fallback={<div style={{ padding: 40, color: 'var(--text-light)' }}>Loading...</div>}>
+              <PlatformLayout />
+            </Suspense>
+          </PlatformRoute>
+        }
+      >
+        <Route index element={<Suspense fallback={null}><PlatformDashboardPage /></Suspense>} />
+        <Route path="workspaces" element={<Suspense fallback={null}><PlatformWorkspacesPage /></Suspense>} />
+        <Route path="users" element={<Suspense fallback={null}><PlatformUsersPage /></Suspense>} />
+        <Route path="settings" element={<Suspense fallback={null}><PlatformSettingsPage /></Suspense>} />
+      </Route>
     </Routes>
     </>
   )

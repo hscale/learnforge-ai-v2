@@ -19,6 +19,7 @@ interface AuthUser {
 
 interface AuthCtx {
   isAuthenticated: boolean
+  isPlatformAdmin: boolean
   user: AuthUser | null
   tokens: Tokens | null
   login: (email: string, password: string) => Promise<void>
@@ -89,6 +90,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const isAuthenticated = !!tokens?.accessToken?.token
 
+  // Decode isPlatformAdmin from JWT payload
+  const isPlatformAdmin = (() => {
+    try {
+      if (!tokens?.accessToken?.token) return false
+      const payload = JSON.parse(atob(tokens.accessToken.token.split('.')[1]))
+      return !!payload.isPlatformAdmin
+    } catch {
+      return false
+    }
+  })()
+
   // Fetch current user when tokens are available
   useEffect(() => {
     if (!isAuthenticated) {
@@ -153,7 +165,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   return (
-    <AuthContext.Provider value={{ isAuthenticated, user, tokens, login, signup, googleLogin, logout }}>
+    <AuthContext.Provider value={{ isAuthenticated, isPlatformAdmin, user, tokens, login, signup, googleLogin, logout }}>
       {children}
     </AuthContext.Provider>
   )

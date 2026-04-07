@@ -59,6 +59,7 @@ func (m *Migrator) RunCoreMigrations(ctx context.Context) error {
 		"migrations/020_role_permissions.sql",
 		"migrations/021_field_permission_constraint.sql",
 		"migrations/022_permission_definition.sql",
+		"migrations/023_platform_admin.sql",
 	}
 
 	for _, file := range files {

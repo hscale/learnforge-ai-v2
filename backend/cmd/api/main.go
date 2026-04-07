@@ -28,6 +28,7 @@ import (
 	navpkg "bpms/internal/navigation"
 	"bpms/internal/notification"
 	permpkg "bpms/internal/permission"
+	platformpkg "bpms/internal/platform"
 	"bpms/internal/realtime"
 	settingpkg "bpms/internal/setting"
 	"bpms/internal/workflow"
@@ -351,6 +352,15 @@ func main() {
 			w.Header().Set("Content-Type", "text/plain")
 			w.Write([]byte(sdl))
 		})
+	})
+
+	// Platform admin endpoints (require auth + platform admin role)
+	platformSvc := platformpkg.NewService(pool)
+	platformHandler := platformpkg.NewHandler(platformSvc)
+	r.Route("/platform/api", func(r chi.Router) {
+		r.Use(tokenSvc.Middleware)
+		r.Use(platformpkg.RequirePlatformAdmin)
+		platformHandler.RegisterRoutes(r)
 	})
 
 	if cfg.Channels.GatewayURL != "" {
