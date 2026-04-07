@@ -435,10 +435,19 @@ func ZaloContactsDefinition() map[string]any {
 func ZaloOAFollowersDefinition() map[string]any {
 	return map[string]any{
 		"name":        "zalo_oa_followers",
-		"description": "List followers of the connected Zalo Official Account. Returns OA-specific user IDs. Use these user IDs (not phone numbers) to send Zalo OA messages. Note: CS messages can only be sent to users who interacted with the OA within the last 7 days.",
+		"description": "List followers of the connected Zalo Official Account with pagination. Returns user IDs, display names, and avatars. Use these OA user IDs (not phone numbers) to send Zalo OA messages. CS messages can only be sent to users who interacted within 7 days.",
 		"input_schema": map[string]any{
-			"type":       "object",
-			"properties": map[string]any{},
+			"type": "object",
+			"properties": map[string]any{
+				"offset": map[string]any{
+					"type":        "integer",
+					"description": "Pagination offset (default 0). Use to get next page.",
+				},
+				"count": map[string]any{
+					"type":        "integer",
+					"description": "Number of followers per page (default 50, max 50).",
+				},
+			},
 		},
 	}
 }
