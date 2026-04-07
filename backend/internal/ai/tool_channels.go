@@ -75,6 +75,113 @@ func (e *SendChannelMessageExecutor) Execute(ctx context.Context, tc ToolContext
 	})
 }
 
+// --- Zalo Contacts Tool ---
+
+// ZaloContactsExecutor fetches the friend list from the connected Zalo Personal account.
+type ZaloContactsExecutor struct {
+	channelSvc *channel.Service
+}
+
+func NewZaloContactsExecutor(channelSvc *channel.Service) *ZaloContactsExecutor {
+	return &ZaloContactsExecutor{channelSvc: channelSvc}
+}
+
+func (e *ZaloContactsExecutor) Execute(ctx context.Context, tc ToolContext, input json.RawMessage) (json.RawMessage, error) {
+	if e.channelSvc == nil {
+		return json.Marshal(map[string]any{
+			"error": "Channels gateway is not configured. Ask the admin to set CHANNELS_GATEWAY_URL.",
+		})
+	}
+
+	// Find the first zalo_personal channel instance in this workspace
+	channels, err := e.channelSvc.ListChannels(ctx, tc.WorkspaceID.String())
+	if err != nil {
+		return json.Marshal(map[string]any{
+			"error": fmt.Sprintf("Failed to list channels: %s", err),
+		})
+	}
+
+	var instanceID string
+	for _, ch := range channels {
+		if ch["channel_type"] == "zalo_personal" {
+			if id, ok := ch["id"].(string); ok {
+				instanceID = id
+				break
+			}
+		}
+	}
+
+	if instanceID == "" {
+		return json.Marshal(map[string]any{
+			"error": "No Zalo Personal channel is configured in this workspace. Set one up in Settings > Channels first.",
+		})
+	}
+
+	contacts, err := e.channelSvc.ZaloContacts(ctx, instanceID)
+	if err != nil {
+		return json.Marshal(map[string]any{
+			"error": fmt.Sprintf("Failed to fetch Zalo contacts: %s", err),
+		})
+	}
+
+	// Simplify for AI consumption
+	simplified := make([]map[string]any, 0, len(contacts))
+	for _, c := range contacts {
+		simplified = append(simplified, map[string]any{
+			"user_id":      c["userId"],
+			"display_name": c["displayName"],
+			"zalo_name":    c["zaloName"],
+		})
+	}
+
+	return json.Marshal(map[string]any{
+		"contacts": simplified,
+		"count":    len(simplified),
+	})
+}
+
+// --- Zalo OA Followers Tool ---
+
+type ZaloOAFollowersExecutor struct {
+	channelSvc *channel.Service
+}
+
+func NewZaloOAFollowersExecutor(channelSvc *channel.Service) *ZaloOAFollowersExecutor {
+	return &ZaloOAFollowersExecutor{channelSvc: channelSvc}
+}
+
+func (e *ZaloOAFollowersExecutor) Execute(ctx context.Context, tc ToolContext, input json.RawMessage) (json.RawMessage, error) {
+	if e.channelSvc == nil {
+		return json.Marshal(map[string]any{"error": "Channels gateway is not configured."})
+	}
+
+	channels, err := e.channelSvc.ListChannels(ctx, tc.WorkspaceID.String())
+	if err != nil {
+		return json.Marshal(map[string]any{"error": fmt.Sprintf("Failed to list channels: %s", err)})
+	}
+
+	var instanceID string
+	for _, ch := range channels {
+		if ch["channel_type"] == "zalo_oa" {
+			if id, ok := ch["id"].(string); ok {
+				instanceID = id
+				break
+			}
+		}
+	}
+
+	if instanceID == "" {
+		return json.Marshal(map[string]any{"error": "No Zalo OA channel configured. Set one up in Settings > Channels first."})
+	}
+
+	result, err := e.channelSvc.ZaloOAFollowers(ctx, instanceID)
+	if err != nil {
+		return json.Marshal(map[string]any{"error": fmt.Sprintf("Failed to fetch OA followers: %s", err)})
+	}
+
+	return json.Marshal(result)
+}
+
 // --- List Channels Tool ---
 
 // ListChannelsExecutor lists configured channel instances for the workspace.

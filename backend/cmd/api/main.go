@@ -155,6 +155,8 @@ func main() {
 		toolRegistry.Register("navigate_ui", aipkg.NewNavigateUIExecutor(), aipkg.NavigateUIDefinition())
 		toolRegistry.Register("send_channel_message", aipkg.NewSendChannelMessageExecutor(channelSvc), aipkg.SendChannelMessageDefinition())
 		toolRegistry.Register("list_channels", aipkg.NewListChannelsExecutor(channelSvc), aipkg.ListChannelsDefinition())
+		toolRegistry.Register("zalo_contacts", aipkg.NewZaloContactsExecutor(channelSvc), aipkg.ZaloContactsDefinition())
+		toolRegistry.Register("zalo_oa_followers", aipkg.NewZaloOAFollowersExecutor(channelSvc), aipkg.ZaloOAFollowersDefinition())
 		moduleCreator = aipkg.NewCreateModuleExecutor(cfg.AI, defStore, registry)
 		toolRegistry.Register("ai_create_module", moduleCreator, aipkg.CreateModuleDefinition())
 
