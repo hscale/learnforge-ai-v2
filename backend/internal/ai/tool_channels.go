@@ -150,9 +150,20 @@ func NewZaloOAFollowersExecutor(channelSvc *channel.Service) *ZaloOAFollowersExe
 	return &ZaloOAFollowersExecutor{channelSvc: channelSvc}
 }
 
+type zaloOAFollowersInput struct {
+	Offset int `json:"offset"`
+	Count  int `json:"count"`
+}
+
 func (e *ZaloOAFollowersExecutor) Execute(ctx context.Context, tc ToolContext, input json.RawMessage) (json.RawMessage, error) {
 	if e.channelSvc == nil {
 		return json.Marshal(map[string]any{"error": "Channels gateway is not configured."})
+	}
+
+	var in zaloOAFollowersInput
+	_ = json.Unmarshal(input, &in)
+	if in.Count <= 0 {
+		in.Count = 50
 	}
 
 	channels, err := e.channelSvc.ListChannels(ctx, tc.WorkspaceID.String())
@@ -174,9 +185,20 @@ func (e *ZaloOAFollowersExecutor) Execute(ctx context.Context, tc ToolContext, i
 		return json.Marshal(map[string]any{"error": "No Zalo OA channel configured. Set one up in Settings > Channels first."})
 	}
 
-	result, err := e.channelSvc.ZaloOAFollowers(ctx, instanceID)
+	result, err := e.channelSvc.ZaloOAFollowers(ctx, instanceID, in.Offset, in.Count)
 	if err != nil {
 		return json.Marshal(map[string]any{"error": fmt.Sprintf("Failed to fetch OA followers: %s", err)})
+	}
+
+	// Add pagination hints for the AI
+	total, _ := result["total"].(float64)
+	nextOffset := in.Offset + in.Count
+	hasMore := nextOffset < int(total)
+	result["offset"] = in.Offset
+	result["has_more"] = hasMore
+	if hasMore {
+		result["next_offset"] = nextOffset
+		result["hint"] = fmt.Sprintf("Showing %d-%d of %d. Call again with offset=%d to see more.", in.Offset, nextOffset, int(total), nextOffset)
 	}
 
 	return json.Marshal(result)

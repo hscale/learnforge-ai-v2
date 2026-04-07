@@ -132,9 +132,10 @@ func (s *Service) SendMessage(ctx context.Context, payload map[string]interface{
 	return result, nil
 }
 
-// ZaloOAFollowers fetches followers from a Zalo OA channel instance.
-func (s *Service) ZaloOAFollowers(ctx context.Context, instanceID string) (map[string]interface{}, error) {
-	body, err := s.doRequest(ctx, "GET", "/admin/zalo-oa/followers/"+instanceID, nil)
+// ZaloOAFollowers fetches followers from a Zalo OA channel instance with pagination.
+func (s *Service) ZaloOAFollowers(ctx context.Context, instanceID string, offset, count int) (map[string]interface{}, error) {
+	path := fmt.Sprintf("/admin/zalo-oa/followers/%s?offset=%d&count=%d", instanceID, offset, count)
+	body, err := s.doRequest(ctx, "GET", path, nil)
 	if err != nil {
 		return nil, err
 	}
