@@ -365,7 +365,7 @@ func NavigateUIDefinition() map[string]any {
 			"properties": map[string]any{
 				"route": map[string]any{
 					"type":        "string",
-					"description": "The frontend route path to navigate to. Use: /dashboard, /crm, /workflows, /tasks, /objects/{namePlural} for any object, /settings, /settings/data-model, /settings/modules, /settings/members, /settings/roles, /settings/languages, /settings/translations, /settings/navigation, /settings/apis, /settings/audit-log, /settings/appearance, /settings/profile, /settings/general, /settings/workspaces",
+					"description": "The frontend route path to navigate to. Use: /dashboard, /crm, /workflows, /tasks, /objects/{namePlural} for object LIST pages (e.g. /objects/people), /object/{nameSingular}/{id} for a specific RECORD (e.g. /object/person/uuid — note singular!), /settings, /settings/data-model, /settings/modules, /settings/members, /settings/roles, /settings/languages, /settings/translations, /settings/navigation, /settings/apis, /settings/audit-log, /settings/appearance, /settings/profile, /settings/general, /settings/workspaces",
 				},
 				"label": map[string]any{
 					"type":        "string",
@@ -417,6 +417,28 @@ func SendChannelMessageDefinition() map[string]any {
 				},
 			},
 			"required": []string{"channel_type", "recipient", "message"},
+		},
+	}
+}
+
+func ZaloContactsDefinition() map[string]any {
+	return map[string]any{
+		"name":        "zalo_contacts",
+		"description": "List friends/contacts from the connected Zalo Personal account. Returns user IDs, display names, and Zalo names. Use this to find the correct recipient ID before sending a Zalo message.",
+		"input_schema": map[string]any{
+			"type":       "object",
+			"properties": map[string]any{},
+		},
+	}
+}
+
+func ZaloOAFollowersDefinition() map[string]any {
+	return map[string]any{
+		"name":        "zalo_oa_followers",
+		"description": "List followers of the connected Zalo Official Account. Returns OA-specific user IDs. Use these user IDs (not phone numbers) to send Zalo OA messages. Note: CS messages can only be sent to users who interacted with the OA within the last 7 days.",
+		"input_schema": map[string]any{
+			"type":       "object",
+			"properties": map[string]any{},
 		},
 	}
 }

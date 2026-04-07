@@ -38,7 +38,7 @@ const CHANNEL_CONFIG: Record<string, { label: string; group: string; required: s
   slack:           { label: 'Slack',             group: 'Popular',       required: ['bot_token'], optional: ['app_token', 'signing_secret'] },
   discord:         { label: 'Discord',           group: 'Popular',       required: ['token'] },
   whatsapp:        { label: 'WhatsApp Cloud API',group: 'Popular',       required: ['token', 'phone_number_id'], optional: ['verify_token'] },
-  zalo_oa:         { label: 'Zalo OA',           group: 'Popular',       required: ['oa_access_token', 'app_id'], optional: ['oa_secret_key'] },
+  zalo_oa:         { label: 'Zalo OA',           group: 'Popular',       required: ['oa_access_token', 'app_id'], optional: ['refresh_token', 'secret_key', 'oa_secret_key'] },
   zalo_zns:        { label: 'Zalo ZNS',          group: 'Popular',       required: ['app_id', 'secret_key', 'access_token'], optional: ['template_id'] },
   zalo_personal:   { label: 'Zalo Personal',     group: 'Popular',       required: [], optional: [] },
   email_channel:   { label: 'Email (IMAP/SMTP)', group: 'Popular',       required: ['smtp_host', 'smtp_user', 'smtp_password', 'imap_host'], optional: ['smtp_port', 'imap_port', 'from_address'] },

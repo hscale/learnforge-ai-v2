@@ -132,6 +132,19 @@ func (s *Service) SendMessage(ctx context.Context, payload map[string]interface{
 	return result, nil
 }
 
+// ZaloOAFollowers fetches followers from a Zalo OA channel instance.
+func (s *Service) ZaloOAFollowers(ctx context.Context, instanceID string) (map[string]interface{}, error) {
+	body, err := s.doRequest(ctx, "GET", "/admin/zalo-oa/followers/"+instanceID, nil)
+	if err != nil {
+		return nil, err
+	}
+	var result map[string]interface{}
+	if err := json.Unmarshal(body, &result); err != nil {
+		return nil, fmt.Errorf("parse followers response: %w", err)
+	}
+	return result, nil
+}
+
 // StartZaloQR initiates a Zalo Personal QR code login session via the gateway.
 func (s *Service) StartZaloQR(ctx context.Context) (map[string]interface{}, error) {
 	body, err := s.doRequest(ctx, "POST", "/admin/zalo-personal/qr-start", nil)
@@ -154,6 +167,20 @@ func (s *Service) PollZaloQR(ctx context.Context, sessionID string) (map[string]
 	var result map[string]interface{}
 	if err := json.Unmarshal(body, &result); err != nil {
 		return nil, fmt.Errorf("parse qr-poll response: %w", err)
+	}
+	return result, nil
+}
+
+// ZaloContacts fetches the friend list from a Zalo Personal channel instance.
+func (s *Service) ZaloContacts(ctx context.Context, instanceID string) ([]map[string]interface{}, error) {
+	body, err := s.doRequest(ctx, "GET", "/admin/zalo-personal/contacts/"+instanceID, nil)
+	if err != nil {
+		return nil, err
+	}
+
+	var result []map[string]interface{}
+	if err := json.Unmarshal(body, &result); err != nil {
+		return nil, fmt.Errorf("parse zalo contacts response: %w", err)
 	}
 	return result, nil
 }
