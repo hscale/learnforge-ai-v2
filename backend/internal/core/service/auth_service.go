@@ -148,6 +148,9 @@ func (s *AuthService) SignUp(ctx context.Context, email, password, workspaceName
 		return nil, nil, auth.Token{}, fmt.Errorf("create workspace schema: %w", err)
 	}
 
+	// Seed core navigation items (Dashboard, My Tasks, Pending Approvals, Workflows, Settings)
+	s.seedCoreNavItems(ctx, ws.ID)
+
 	// Install default modules from platform settings (fallback: CRM only)
 	defaultModules := []string{"crm"}
 	var modulesJSON []byte
@@ -805,6 +808,9 @@ func (s *AuthService) CreateWorkspaceForUser(ctx context.Context, displayName st
 		return auth.Token{}, fmt.Errorf("create workspace schema: %w", err)
 	}
 
+	// Seed core navigation items (Dashboard, My Tasks, Pending Approvals, Workflows, Settings)
+	s.seedCoreNavItems(ctx, wsID)
+
 	// Install CRM module
 	crmManifest, err := module.LoadBuiltinModule("crm")
 	if err != nil {
@@ -1020,4 +1026,26 @@ func (s *AuthService) createMemberEntity(ctx context.Context, workspaceID uuid.U
 	}
 
 	return nil
+}
+
+// seedCoreNavItems inserts navigation items that every workspace needs but are NOT
+// hardcoded in Layout.tsx (Dashboard, My Tasks, Pending Approvals are hardcoded).
+// Only Workflows and Settings come from the dynamic nav tree.
+// Uses ON CONFLICT DO NOTHING so it's safe to call on existing workspaces.
+func (s *AuthService) seedCoreNavItems(ctx context.Context, workspaceID uuid.UUID) {
+	coreItems := []struct {
+		key, label, icon, route, role string
+		order                        int
+	}{
+		{"workflows", "workflows", "M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zm0 8a1 1 0 011-1h6a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1v-2zm12 0a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z", "/workflows", "member", 900},
+		{"settings", "settings", "M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.066 2.573c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.573 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.066-2.573c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z", "/settings/data-model", "member", 950},
+	}
+	for _, item := range coreItems {
+		s.pool.Exec(ctx, `
+			INSERT INTO metadata.navigation_item
+				(id, workspace_id, key, label_key, icon, route, display_order, role_filter)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+			ON CONFLICT (workspace_id, key) DO NOTHING`,
+			uuid.New(), workspaceID, item.key, item.label, item.icon, item.route, item.order, item.role)
+	}
 }
