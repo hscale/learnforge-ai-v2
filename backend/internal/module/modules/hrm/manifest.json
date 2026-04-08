@@ -289,6 +289,86 @@
       }
     }
   ],
+  "starterWorkflows": [
+    {
+      "name": "Leave Request Approval Flow",
+      "description": "Routes new leave requests to the manager for approval and notifies the employee",
+      "triggerType": "hrm.leaveRequested",
+      "triggerConfig": {},
+      "definition": {
+        "steps": [
+          {
+            "id": "trigger-1",
+            "type": "hrm.leaveRequested",
+            "label": "Leave Requested",
+            "config": {}
+          },
+          {
+            "id": "action-1",
+            "type": "approval",
+            "label": "Manager Approval",
+            "config": {
+              "assignTo": "manager",
+              "title": "Leave request from {{record.employeeName}}: {{record.leaveType}} ({{record.startDate}} - {{record.endDate}})"
+            }
+          },
+          {
+            "id": "action-2",
+            "type": "sendNotification",
+            "label": "Notify Employee",
+            "config": {
+              "message": "Your leave request has been reviewed",
+              "channel": "employee"
+            }
+          }
+        ],
+        "connections": [
+          {"source": "trigger-1", "target": "action-1"},
+          {"source": "action-1", "target": "action-2"}
+        ]
+      }
+    },
+    {
+      "name": "New Employee Onboarding Tasks",
+      "description": "Creates onboarding tasks when a new employee record is added",
+      "triggerType": "recordCreated",
+      "triggerConfig": {"objectName": "employee"},
+      "definition": {
+        "steps": [
+          {
+            "id": "trigger-1",
+            "type": "recordCreated",
+            "label": "Employee Created",
+            "config": {"objectName": "employee"}
+          },
+          {
+            "id": "action-1",
+            "type": "createTask",
+            "label": "Setup Workstation",
+            "config": {
+              "title": "Setup workstation for {{record.nameFirstName}} {{record.nameLastName}}",
+              "dueInDays": 1,
+              "assignTo": "IT department"
+            }
+          },
+          {
+            "id": "action-2",
+            "type": "createTask",
+            "label": "Schedule Orientation",
+            "config": {
+              "title": "Schedule orientation for {{record.nameFirstName}} {{record.nameLastName}}",
+              "dueInDays": 2,
+              "assignTo": "HR manager"
+            }
+          }
+        ],
+        "connections": [
+          {"source": "trigger-1", "target": "action-1"},
+          {"source": "trigger-1", "target": "action-2"}
+        ]
+      }
+    }
+  ],
   "permissions": [
     {"key": "hrm.view_payroll", "label": "View Payroll", "description": "Can view employee payroll information", "category": "HRM"},
     {"key": "hrm.manage_payroll", "label": "Manage Payroll", "description": "Can create and approve payroll runs", "category": "HRM"},

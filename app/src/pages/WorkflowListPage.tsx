@@ -13,6 +13,7 @@ interface WorkflowEntry {
   moduleName?: string
   version: number
   updatedAt: string
+  createdBy?: string | null
 }
 
 function getTriggerLabels(t: (key: string) => string): Record<string, string> {
@@ -130,6 +131,12 @@ export default function WorkflowListPage() {
           {w.moduleName && (
             <span className="workflow-module-badge">{t(`module_${w.moduleName}`) || w.moduleName}</span>
           )}
+          {w.moduleName && !w.createdBy && w.version === 1 && (
+            <span style={{
+              marginLeft: 6, padding: '1px 6px', borderRadius: 8, fontSize: 10, fontWeight: 600,
+              background: 'var(--info-bg)', color: 'var(--info-text)', verticalAlign: 'middle',
+            }}>{t('starter')}</span>
+          )}
         </td>
         <td style={{ padding: '10px 12px' }}>
           <span style={{
@@ -203,7 +210,22 @@ export default function WorkflowListPage() {
       </p>
 
       {!loading && filtered.length === 0 ? (
-        <div className="empty-state">{t('no_workflows')}</div>
+        <div className="empty-state" style={{ padding: '48px 24px', textAlign: 'center' }}>
+          <IconBolt size={40} stroke={1} style={{ color: 'var(--text-light)', marginBottom: 12, opacity: 0.5 }} />
+          <h3 style={{ fontSize: 16, fontWeight: 500, margin: '0 0 8px', color: 'var(--text)' }}>
+            {t('no_workflows')}
+          </h3>
+          <p style={{ fontSize: 13, color: 'var(--text-light)', margin: '0 0 20px', maxWidth: 400, marginLeft: 'auto', marginRight: 'auto' }}>
+            {t('workflows_empty_hint')}
+          </p>
+          <button
+            className="btn btn-primary"
+            style={{ fontSize: 13, padding: '8px 20px', display: 'inline-flex', alignItems: 'center', gap: 6 }}
+            onClick={() => navigate('/workflows/new')}
+          >
+            <IconPlus size={14} stroke={2} /> {t('create_first_workflow')}
+          </button>
+        </div>
       ) : (
         <div>
           {moduleGroups.map(group => {

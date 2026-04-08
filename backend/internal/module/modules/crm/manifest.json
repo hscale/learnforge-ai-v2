@@ -191,6 +191,104 @@
       }
     }
   ],
+  "starterWorkflows": [
+    {
+      "name": "Welcome Email for New Leads",
+      "description": "Automatically sends a welcome email when a new contact is added to CRM",
+      "triggerType": "crm.newLead",
+      "triggerConfig": {},
+      "definition": {
+        "steps": [
+          {
+            "id": "trigger-1",
+            "type": "crm.newLead",
+            "label": "New Lead Added",
+            "config": {}
+          },
+          {
+            "id": "action-1",
+            "type": "sendEmail",
+            "label": "Send Welcome Email",
+            "config": {
+              "to": "{{record.emailsPrimaryEmail}}",
+              "subject": "Welcome! We'd love to connect",
+              "body": "Hi {{record.nameFirstName}},\n\nThank you for your interest. We look forward to working with you.\n\nBest regards"
+            }
+          }
+        ],
+        "connections": [
+          {"source": "trigger-1", "target": "action-1"}
+        ]
+      }
+    },
+    {
+      "name": "Follow-Up Task on Deal Won",
+      "description": "Creates a follow-up task when an opportunity moves to Won stage",
+      "triggerType": "crm.stageChanged",
+      "triggerConfig": {"objectName": "opportunity", "toStage": "WON"},
+      "definition": {
+        "steps": [
+          {
+            "id": "trigger-1",
+            "type": "crm.stageChanged",
+            "label": "Deal Stage → Won",
+            "config": {"objectName": "opportunity", "toStage": "WON"}
+          },
+          {
+            "id": "action-1",
+            "type": "crm.createFollowUp",
+            "label": "Create Onboarding Task",
+            "config": {
+              "title": "Onboard new customer: {{record.name}}",
+              "dueInDays": 3,
+              "assignTo": "owner"
+            }
+          },
+          {
+            "id": "action-2",
+            "type": "sendNotification",
+            "label": "Notify Team",
+            "config": {
+              "message": "Deal won: {{record.name}} — Follow-up task created",
+              "channel": "team"
+            }
+          }
+        ],
+        "connections": [
+          {"source": "trigger-1", "target": "action-1"},
+          {"source": "action-1", "target": "action-2"}
+        ]
+      }
+    },
+    {
+      "name": "Notify Sales Manager on New Opportunity",
+      "description": "Sends a notification when a new opportunity is created above a threshold",
+      "triggerType": "recordCreated",
+      "triggerConfig": {"objectName": "opportunity"},
+      "definition": {
+        "steps": [
+          {
+            "id": "trigger-1",
+            "type": "recordCreated",
+            "label": "Opportunity Created",
+            "config": {"objectName": "opportunity"}
+          },
+          {
+            "id": "action-1",
+            "type": "sendNotification",
+            "label": "Notify Sales Manager",
+            "config": {
+              "message": "New opportunity: {{record.name}} — Stage: {{record.stage}}",
+              "channel": "manager"
+            }
+          }
+        ],
+        "connections": [
+          {"source": "trigger-1", "target": "action-1"}
+        ]
+      }
+    }
+  ],
   "permissions": [
     {"key": "crm.view_pipeline", "label": "View Pipeline", "description": "Can view the sales pipeline board", "category": "CRM"},
     {"key": "crm.manage_pipeline", "label": "Manage Pipeline Stages", "description": "Can create, edit, and reorder pipeline stages", "category": "CRM"},

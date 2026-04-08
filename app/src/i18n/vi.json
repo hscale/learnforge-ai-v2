@@ -402,7 +402,10 @@
   "settings_tab": "Cài đặt",
 
   "confirm_delete_workflow": "Xóa quy trình này?",
-  "no_workflows": "Chưa có quy trình. Nhấn \"Quy trình mới\" để tạo.",
+  "no_workflows": "Chưa có quy trình",
+  "workflows_empty_hint": "Quy trình tự động hóa nghiệp vụ của bạn. Cài đặt module để nhận quy trình mẫu, hoặc tạo mới từ đầu.",
+  "create_first_workflow": "Tạo quy trình đầu tiên",
+  "starter": "Mẫu",
   "trigger_col": "Kích hoạt",
   "last_updated_col": "Cập nhật lần cuối",
   "untitled": "Không tiêu đề",

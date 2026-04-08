@@ -2,6 +2,7 @@ package module
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"log"
 
@@ -240,6 +241,40 @@ func (r *Registry) Install(ctx context.Context, workspaceID uuid.UUID, schema st
 	}
 	if len(allNodeDefs) > 0 {
 		log.Printf("  Registered %d workflow node types", len(allNodeDefs))
+	}
+
+	// Phase 3b: Create starter workflows from manifest
+	for _, sw := range manifest.StarterWorkflows {
+		defJSON, err := json.Marshal(sw.Definition)
+		if err != nil {
+			log.Printf("  Warning: failed to marshal starter workflow %s: %v", sw.Name, err)
+			continue
+		}
+		triggerJSON, err := json.Marshal(sw.TriggerConfig)
+		if err != nil {
+			triggerJSON = []byte("{}")
+		}
+		var desc *string
+		if sw.Description != "" {
+			desc = &sw.Description
+		}
+		var trigType *string
+		if sw.TriggerType != "" {
+			trigType = &sw.TriggerType
+		}
+		_, err = r.pool.Exec(ctx, `
+			INSERT INTO metadata.workflow_definition
+				(id, workspace_id, name, description, status, trigger_type, trigger_config,
+				 definition, version, module_name)
+			VALUES ($1, $2, $3, $4, 'draft', $5, $6, $7, 1, $8)
+			ON CONFLICT DO NOTHING
+		`, uuid.New(), workspaceID, sw.Name, desc, trigType, triggerJSON, defJSON, &manifest.Name)
+		if err != nil {
+			log.Printf("  Warning: failed to create starter workflow %s: %v", sw.Name, err)
+		}
+	}
+	if len(manifest.StarterWorkflows) > 0 {
+		log.Printf("  Created %d starter workflows", len(manifest.StarterWorkflows))
 	}
 
 	// Phase 4: Create workspace base tables (attachment, favorite, note_target, task_target)

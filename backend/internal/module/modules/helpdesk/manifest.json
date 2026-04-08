@@ -248,6 +248,85 @@
       }
     }
   ],
+  "starterWorkflows": [
+    {
+      "name": "Auto-Assign New Tickets",
+      "description": "Notifies the support team when a new ticket is created and assigns it",
+      "triggerType": "helpdesk.ticketCreated",
+      "triggerConfig": {},
+      "definition": {
+        "steps": [
+          {
+            "id": "trigger-1",
+            "type": "helpdesk.ticketCreated",
+            "label": "Ticket Created",
+            "config": {}
+          },
+          {
+            "id": "action-1",
+            "type": "assignOwner",
+            "label": "Assign to Support",
+            "config": {
+              "assignTo": "round-robin",
+              "team": "support"
+            }
+          },
+          {
+            "id": "action-2",
+            "type": "sendNotification",
+            "label": "Notify Support Team",
+            "config": {
+              "message": "New ticket: {{record.subject}} — Priority: {{record.priority}}",
+              "channel": "support"
+            }
+          }
+        ],
+        "connections": [
+          {"source": "trigger-1", "target": "action-1"},
+          {"source": "action-1", "target": "action-2"}
+        ]
+      }
+    },
+    {
+      "name": "SLA Breach Escalation",
+      "description": "Escalates to manager and raises priority when an SLA breach is detected",
+      "triggerType": "helpdesk.slaBreach",
+      "triggerConfig": {},
+      "definition": {
+        "steps": [
+          {
+            "id": "trigger-1",
+            "type": "helpdesk.slaBreach",
+            "label": "SLA Breached",
+            "config": {}
+          },
+          {
+            "id": "action-1",
+            "type": "helpdesk.escalateTicket",
+            "label": "Escalate Priority",
+            "config": {
+              "newPriority": "URGENT",
+              "notifyManager": true
+            }
+          },
+          {
+            "id": "action-2",
+            "type": "sendEmail",
+            "label": "Email Manager",
+            "config": {
+              "to": "{{manager.email}}",
+              "subject": "SLA Breach: {{record.subject}}",
+              "body": "Ticket #{{record.id}} has breached its SLA. Current priority has been escalated to URGENT."
+            }
+          }
+        ],
+        "connections": [
+          {"source": "trigger-1", "target": "action-1"},
+          {"source": "action-1", "target": "action-2"}
+        ]
+      }
+    }
+  ],
   "permissions": [
     {"key": "helpdesk.manage_tickets", "label": "Manage All Tickets", "description": "Can view, assign, and manage all support tickets", "category": "Helpdesk"},
     {"key": "helpdesk.manage_sla", "label": "Configure SLA Rules", "description": "Can create and edit SLA definitions", "category": "Helpdesk"},

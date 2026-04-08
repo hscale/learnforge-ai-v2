@@ -269,6 +269,76 @@
       }
     }
   ],
+  "starterWorkflows": [
+    {
+      "name": "New Lead Welcome Sequence",
+      "description": "Sends a welcome email and creates a follow-up task when a new lead is captured",
+      "triggerType": "marketing.leadCaptured",
+      "triggerConfig": {},
+      "definition": {
+        "steps": [
+          {
+            "id": "trigger-1",
+            "type": "marketing.leadCaptured",
+            "label": "Lead Captured",
+            "config": {}
+          },
+          {
+            "id": "action-1",
+            "type": "sendEmail",
+            "label": "Send Welcome Email",
+            "config": {
+              "to": "{{record.email}}",
+              "subject": "Thank you for your interest!",
+              "body": "Hi {{record.nameFirstName}},\n\nThank you for reaching out. A member of our team will contact you shortly."
+            }
+          },
+          {
+            "id": "action-2",
+            "type": "createTask",
+            "label": "Create Follow-Up",
+            "config": {
+              "title": "Follow up with lead: {{record.nameFirstName}} {{record.nameLastName}}",
+              "dueInDays": 1,
+              "assignTo": "sales"
+            }
+          }
+        ],
+        "connections": [
+          {"source": "trigger-1", "target": "action-1"},
+          {"source": "trigger-1", "target": "action-2"}
+        ]
+      }
+    },
+    {
+      "name": "Campaign Completion Report",
+      "description": "Notifies the marketing team when a campaign is completed",
+      "triggerType": "marketing.campaignCompleted",
+      "triggerConfig": {},
+      "definition": {
+        "steps": [
+          {
+            "id": "trigger-1",
+            "type": "marketing.campaignCompleted",
+            "label": "Campaign Completed",
+            "config": {}
+          },
+          {
+            "id": "action-1",
+            "type": "sendNotification",
+            "label": "Notify Marketing Team",
+            "config": {
+              "message": "Campaign '{{record.name}}' has completed. Review the results and plan next steps.",
+              "channel": "marketing"
+            }
+          }
+        ],
+        "connections": [
+          {"source": "trigger-1", "target": "action-1"}
+        ]
+      }
+    }
+  ],
   "permissions": [
     {"key": "marketing.manage_campaigns", "label": "Manage Campaigns", "description": "Can create, edit, and launch marketing campaigns", "category": "Marketing"},
     {"key": "marketing.send_emails", "label": "Send Marketing Emails", "description": "Can send email campaigns using templates", "category": "Marketing"},

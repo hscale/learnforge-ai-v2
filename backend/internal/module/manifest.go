@@ -2,18 +2,29 @@ package module
 
 // ModuleManifest defines a BPMS module (e.g., CRM, HRM, Project).
 type ModuleManifest struct {
-	Name         string                       `json:"name"`
-	Version      string                       `json:"version"`
-	Description  string                       `json:"description"`
-	Icon         string                       `json:"icon"`
-	Objects      []ObjectDef                  `json:"objects"`
-	Relations    []RelationDef                `json:"relations"`
-	Triggers     []WorkflowNodeDef            `json:"triggers,omitempty"`
-	Actions      []WorkflowNodeDef            `json:"actions,omitempty"`
-	Navigation   []NavigationDef              `json:"navigation,omitempty"`
-	Translations map[string]map[string]string `json:"translations,omitempty"` // lang → key → value
-	Settings     []SettingDef                 `json:"settings,omitempty"`
-	Permissions  []ManifestPermission         `json:"permissions,omitempty"`
+	Name             string                       `json:"name"`
+	Version          string                       `json:"version"`
+	Description      string                       `json:"description"`
+	Icon             string                       `json:"icon"`
+	Objects          []ObjectDef                  `json:"objects"`
+	Relations        []RelationDef                `json:"relations"`
+	Triggers         []WorkflowNodeDef            `json:"triggers,omitempty"`
+	Actions          []WorkflowNodeDef            `json:"actions,omitempty"`
+	StarterWorkflows []StarterWorkflowDef         `json:"starterWorkflows,omitempty"`
+	Navigation       []NavigationDef              `json:"navigation,omitempty"`
+	Translations     map[string]map[string]string `json:"translations,omitempty"` // lang → key → value
+	Settings         []SettingDef                 `json:"settings,omitempty"`
+	Permissions      []ManifestPermission         `json:"permissions,omitempty"`
+}
+
+// StarterWorkflowDef defines a pre-built workflow that ships with a module.
+// Created as "draft" on install so users can review and activate.
+type StarterWorkflowDef struct {
+	Name          string                 `json:"name"`
+	Description   string                 `json:"description"`
+	TriggerType   string                 `json:"triggerType"`
+	TriggerConfig map[string]interface{} `json:"triggerConfig,omitempty"`
+	Definition    map[string]interface{} `json:"definition"`
 }
 
 // ManifestPermission defines a permission contributed by a module.

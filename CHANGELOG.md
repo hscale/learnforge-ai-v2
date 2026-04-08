@@ -1,5 +1,35 @@
 # Changelog
 
+## [2026-04-08] Workflow Onboarding — Starter Workflows
+
+- feat: add starter workflows to module manifests (CRM 3, HRM 2, Helpdesk 2, Marketing 2)
+- feat: auto-create starter workflows on module install (Phase 3b in registry)
+- feat: add StarterWorkflowDef type to module manifest schema
+- ui: improve WorkflowListPage empty state with guidance and CTA
+- ui: add "Starter" badge on module-created workflows
+- i18n: add workflow onboarding keys (en + vi)
+
+## [053] Platform Super Admin Dashboard — 2026-04-07
+
+### Added
+- Platform admin dashboard at `/platform` with KPI cards (workspaces, users, records, storage)
+- Workspace management: list, search, detail view, suspend/activate
+- User management: list, search, detail with workspace memberships, disable/enable, promote/demote admin
+- Platform settings: platform name, signup toggle, allowed email domains, default modules
+- `is_platform_admin` and `is_disabled` columns on `core."user"` (migration 023)
+- `core.platform_setting` key-value table for global config
+- `isPlatformAdmin` JWT claim for access control
+- Platform admin middleware (401/403 enforcement)
+- `PlatformRoute` frontend guard, lazy-loaded platform pages
+- 62 i18n keys (EN + VI) for all platform admin pages
+- Platform-specific CSS classes using existing CSS variable system
+
+### Changed
+- Auth service: checks `is_disabled` on login, `subscription_status` on workspace access
+- Signup flow: respects `signup_enabled`, `allowed_email_domains`, `default_modules` settings
+- `GenerateTokenPair` now accepts `isPlatformAdmin` parameter
+- Main sidebar shows "Platform Admin" link for platform admins
+
 ## [2026-04-06] zalo channels + full channel config
 
 - add 3 zalo channel adapters (oa, zns, personal) with webhook signature verification

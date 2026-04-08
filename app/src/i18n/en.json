@@ -395,7 +395,10 @@
   "settings_tab": "Settings",
 
   "confirm_delete_workflow": "Delete this workflow?",
-  "no_workflows": "No workflows yet. Click \"New Workflow\" to create your first automation.",
+  "no_workflows": "No workflows yet",
+  "workflows_empty_hint": "Workflows automate your business processes. Install a module to get starter workflows, or create one from scratch.",
+  "create_first_workflow": "Create your first workflow",
+  "starter": "Starter",
   "trigger_col": "Trigger",
   "last_updated_col": "Last Updated",
   "untitled": "Untitled",
