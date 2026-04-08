@@ -6,6 +6,8 @@ Metadata-driven Business Process Management System. Go backend + React frontend.
 
 **No hardcoded entities.** All objects, fields, relations, processes, and automations are defined as metadata and interpreted at runtime.
 
+**B2B style** B2B style, svg icons, do not use emojies/icons(like 🗑️, ✅ etc..).
+
 **Repository:** github.com/netadx1ai/isobpms (private)
 
 ---
@@ -538,6 +540,8 @@ This creates the metadata AND the real DB table. Immediately queryable at `/grap
 - PostgreSQL 14+ with multi-tenant schemas (core, metadata, workspace_<id>) (009-ai-core-metadata)
 - Go 1.25 (backend), TypeScript + React 18 (frontend) + Chi v5, pgx v5, JWT (golang-jwt/v5), Vite, raw fetch (no Apollo for platform API) (053-platform-admin-dashboard)
 - PostgreSQL 14+ — `core` schema for platform tables (user flag, platform_setting) (053-platform-admin-dashboard)
+- TypeScript 5.x (React 18, Vite) + React 18, React Router, Apollo Client, @tabler/icons-react, existing useAIChat hook (054-ai-first-ux)
+- N/A (frontend-only; session storage for chat state, dashboard metrics via GraphQL) (054-ai-first-ux)
 
 ## Recent Changes
 - 001-bpms-modules: Added Go 1.25 (backend), React 18 + TypeScript (frontend) + Chi v5, pgx v5, Apollo Client, Vite

@@ -118,11 +118,11 @@ export default function OnboardingPage() {
     }
   }
 
-  const handleSkip = () => navigate('/dashboard')
+  const handleSkip = () => navigate('/ai')
   const handleFinish = () => {
     // Clear any i18n cache so translations reload with new modules
     Object.keys(localStorage).filter(k => k.startsWith('bpms_i18n_')).forEach(k => localStorage.removeItem(k))
-    navigate('/dashboard')
+    navigate('/ai')
   }
 
   return (

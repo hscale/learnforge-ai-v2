@@ -908,5 +908,23 @@
   "loading": "Loading...",
   "error_loading": "Failed to load data",
   "account_disabled": "Account Disabled",
-  "workspace_suspended": "Workspace Suspended"
+  "workspace_suspended": "Workspace Suspended",
+
+  "ai_home": "AI Chat",
+  "ai_greeting_morning": "Good morning",
+  "ai_greeting_afternoon": "Good afternoon",
+  "ai_greeting_evening": "Good evening",
+  "ai_greeting_subtitle": "How can I help you today?",
+  "ai_quick_action_tasks": "My Pending Tasks",
+  "ai_quick_action_approvals": "Pending Approvals",
+  "ai_quick_action_create": "Create Record",
+  "ai_quick_action_summary": "Today's Summary",
+  "ai_quick_action_overdue": "Overdue Items",
+  "ai_quick_action_activity": "Recent Activity",
+  "ai_ask_ai": "Ask AI",
+  "floating_chat_placeholder": "Ask AI anything...",
+  "mobile_nav_chat": "AI Chat",
+  "mobile_nav_tasks": "Tasks",
+  "mobile_nav_search": "Search",
+  "mobile_nav_menu": "Menu"
 }

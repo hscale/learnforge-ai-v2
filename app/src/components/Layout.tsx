@@ -7,6 +7,8 @@ import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import type { ReactNode } from 'react'
 import NotificationBell from './NotificationBell'
 import AIChatPanel from './AIChatPanel'
+import FloatingChatBar from './FloatingChatBar'
+import MobileBottomNav from './MobileBottomNav'
 import {
   IconSearch,
   IconSettings,
@@ -248,7 +250,7 @@ export default function Layout({ children }: { children: ReactNode }) {
       const newTokens = tokenData?.data?.getAccessTokensFromLoginToken?.tokens
       if (newTokens) {
         localStorage.setItem('bpms_tokens', JSON.stringify(newTokens))
-        window.location.href = '/tasks'
+        window.location.href = '/ai'
       }
     } catch {
       // ignore
@@ -258,6 +260,7 @@ export default function Layout({ children }: { children: ReactNode }) {
   // Mobile sidebar state
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [aiChatOpen, setAiChatOpen] = useState(false)
+  const isAiHomePage = location.pathname === '/ai'
 
   // Global keyboard shortcut: Cmd/Ctrl+Shift+A for AI chat
   useEffect(() => {
@@ -422,7 +425,7 @@ export default function Layout({ children }: { children: ReactNode }) {
     <>
       <div className="sidebar-brand">
         <div
-          onClick={() => { navigate('/dashboard'); closeMobileMenu() }}
+          onClick={() => { navigate('/ai'); closeMobileMenu() }}
           style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px', width: '100%' }}
         >
           {wsLogo ? (
@@ -459,6 +462,16 @@ export default function Layout({ children }: { children: ReactNode }) {
       </div>
 
       <nav className="sidebar-nav">
+        {/* AI Chat (home) — always first */}
+        <NavLink to="/ai" className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
+            <rect x="3" y="4" width="18" height="12" rx="3" />
+            <circle cx="9" cy="10" r="1.5" fill="currentColor" stroke="none" />
+            <circle cx="15" cy="10" r="1.5" fill="currentColor" stroke="none" />
+            <path d="M9 20l3-4 3 4" />
+          </svg>
+          <span className="nav-label">{t('ai_home')}</span>
+        </NavLink>
         {/* Dashboard + Inbox — always visible */}
         <NavLink to="/dashboard" className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}>
           <IconLayoutDashboard size={16} stroke={1.5} style={{ flexShrink: 0 }} />
@@ -594,14 +607,23 @@ export default function Layout({ children }: { children: ReactNode }) {
     </>
   )
 
+  // Handle floating chat bar send — open panel and send message
+  const handleFloatingChatSend = useCallback((message: string) => {
+    setAiChatOpen(true)
+    // Dispatch event so AIChatPanel can pick it up
+    setTimeout(() => {
+      window.dispatchEvent(new CustomEvent('bpms-ai-send', { detail: message }))
+    }, 100)
+  }, [])
+
   return (
     <div className="app-layout">
-      {/* Desktop sidebar */}
-      <aside className="sidebar sidebar-desktop">
+      {/* Desktop sidebar — collapsed by default */}
+      <aside className="sidebar sidebar-desktop sidebar-collapsed">
         {sidebarContent}
       </aside>
 
-      {/* Mobile sidebar overlay */}
+      {/* Mobile menu overlay (triggered by bottom nav Menu) */}
       {mobileMenuOpen && (
         <div className="mobile-sidebar-backdrop" onClick={closeMobileMenu} />
       )}
@@ -613,16 +635,8 @@ export default function Layout({ children }: { children: ReactNode }) {
       </aside>
 
       <div className="main-area">
-        <header className="topbar">
+        <header className="topbar topbar-desktop">
           <div className="topbar-left">
-            {/* Hamburger button — mobile only */}
-            <button
-              className="hamburger-btn"
-              onClick={() => setMobileMenuOpen(true)}
-              aria-label="Open menu"
-            >
-              <IconMenu2 size={20} stroke={2} />
-            </button>
             <nav className="breadcrumb">
               {breadcrumbSegments.map((seg, idx) => (
                 <span key={seg.path}>
@@ -637,18 +651,20 @@ export default function Layout({ children }: { children: ReactNode }) {
             </nav>
           </div>
           <div className="topbar-right">
-            <button
-              className={`topbar-icon-btn${aiChatOpen ? ' topbar-icon-btn-active' : ''}`}
-              onClick={() => setAiChatOpen(prev => !prev)}
-              title={`AI Assistant (${navigator.platform.includes('Mac') ? '⌘' : 'Ctrl'}⇧A)`}
-            >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="3" y="4" width="18" height="12" rx="3" />
-                <circle cx="9" cy="10" r="1.5" fill="currentColor" stroke="none" />
-                <circle cx="15" cy="10" r="1.5" fill="currentColor" stroke="none" />
-                <path d="M9 20l3-4 3 4" />
-              </svg>
-            </button>
+            {!isAiHomePage && (
+              <button
+                className={`topbar-icon-btn${aiChatOpen ? ' topbar-icon-btn-active' : ''}`}
+                onClick={() => setAiChatOpen(prev => !prev)}
+                title={`AI Assistant (${navigator.platform.includes('Mac') ? '⌘' : 'Ctrl'}⇧A)`}
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="3" y="4" width="18" height="12" rx="3" />
+                  <circle cx="9" cy="10" r="1.5" fill="currentColor" stroke="none" />
+                  <circle cx="15" cy="10" r="1.5" fill="currentColor" stroke="none" />
+                  <path d="M9 20l3-4 3 4" />
+                </svg>
+              </button>
+            )}
             <NotificationBell />
             <div className="user-menu-wrapper" ref={userMenuRef}>
               <button
@@ -725,19 +741,16 @@ export default function Layout({ children }: { children: ReactNode }) {
             </div>
           </div>
         </header>
-        <main className={`content${location.pathname.match(/^\/workflows\/.+/) ? ' content-fullscreen' : ''}`}>{children}</main>
+        <main className={`content${location.pathname.match(/^\/workflows\/.+/) ? ' content-fullscreen' : ''}${isAiHomePage ? ' content-ai-home' : ''}`}>{children}</main>
       </div>
-      {aiChatOpen && <AIChatPanel isOpen={aiChatOpen} onClose={() => setAiChatOpen(false)} />}
-      {!aiChatOpen && (
-        <button className="ai-fab" onClick={() => setAiChatOpen(true)} aria-label="AI Assistant" title={`AI Assistant (${navigator.platform.includes('Mac') ? '⌘' : 'Ctrl'}⇧A)`}>
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-            <rect x="3" y="4" width="18" height="12" rx="3" />
-            <circle cx="9" cy="10" r="1.5" fill="currentColor" stroke="none" />
-            <circle cx="15" cy="10" r="1.5" fill="currentColor" stroke="none" />
-            <path d="M9 20l3-4 3 4" />
-          </svg>
-        </button>
+      {/* AI side panel (non-AI-home pages only) */}
+      {!isAiHomePage && aiChatOpen && <AIChatPanel isOpen={aiChatOpen} onClose={() => setAiChatOpen(false)} />}
+      {/* Floating chat bar on non-AI pages (desktop only, hidden on mobile) */}
+      {!isAiHomePage && !aiChatOpen && (
+        <FloatingChatBar onSend={handleFloatingChatSend} />
       )}
+      {/* Mobile bottom nav */}
+      <MobileBottomNav onMenuToggle={() => setMobileMenuOpen(prev => !prev)} />
     </div>
   )
 }

@@ -271,6 +271,18 @@ export default function AIChatPanel({ isOpen, onClose }: Props) {
     setShowHistory(false)
   }, [isOpen, markRead, refreshConversations])
 
+  // Handle incoming AI query from floating bar / command palette
+  useEffect(() => {
+    const handler = (e: Event) => {
+      const msg = (e as CustomEvent).detail
+      if (msg && typeof msg === 'string' && isOpen) {
+        sendMessage(msg)
+      }
+    }
+    window.addEventListener('bpms-ai-send', handler)
+    return () => window.removeEventListener('bpms-ai-send', handler)
+  }, [sendMessage, isOpen])
+
   // Sync voice transcript → input
   useEffect(() => {
     if (transcript) setInput(transcript)

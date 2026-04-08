@@ -61,7 +61,7 @@ export default function PlatformLayout() {
         <div className="platform-sidebar-footer">
           <button
             className="platform-back-btn"
-            onClick={() => navigate('/dashboard')}
+            onClick={() => navigate('/ai')}
           >
             <IconArrowLeft size={14} stroke={1.5} />
             {t('back_to_workspace')}

@@ -915,5 +915,23 @@
   "loading": "Đang tải...",
   "error_loading": "Không thể tải dữ liệu",
   "account_disabled": "Tài khoản đã bị vô hiệu",
-  "workspace_suspended": "Workspace đã tạm ngưng"
+  "workspace_suspended": "Workspace đã tạm ngưng",
+
+  "ai_home": "Trợ lý AI",
+  "ai_greeting_morning": "Chào buổi sáng",
+  "ai_greeting_afternoon": "Chào buổi chiều",
+  "ai_greeting_evening": "Chào buổi tối",
+  "ai_greeting_subtitle": "Tôi có thể giúp gì cho bạn hôm nay?",
+  "ai_quick_action_tasks": "Công việc đang chờ",
+  "ai_quick_action_approvals": "Phê duyệt đang chờ",
+  "ai_quick_action_create": "Tạo bản ghi",
+  "ai_quick_action_summary": "Tổng kết hôm nay",
+  "ai_quick_action_overdue": "Mục quá hạn",
+  "ai_quick_action_activity": "Hoạt động gần đây",
+  "ai_ask_ai": "Hỏi AI",
+  "floating_chat_placeholder": "Hỏi AI bất cứ điều gì...",
+  "mobile_nav_chat": "Trợ lý AI",
+  "mobile_nav_tasks": "Công việc",
+  "mobile_nav_search": "Tìm kiếm",
+  "mobile_nav_menu": "Menu"
 }

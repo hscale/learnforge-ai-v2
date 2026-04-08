@@ -1,5 +1,29 @@
 # Changelog
 
+## [054] AI-First UX Redesign — 2026-04-08
+
+### Added
+- AI Chat as default landing page at `/ai` with full-width centered layout (720px max)
+- Time-aware greeting component (Good morning/afternoon/evening + user name)
+- 6 quick action metric cards on empty chat (pending tasks, approvals, overdue, create, summary, activity)
+- Collapsed sidebar (56px icons-only, hover-expands to 240px with smooth CSS transitions)
+- Floating chat bar at bottom of non-AI pages for persistent AI access
+- Mobile bottom navigation bar (AI Chat, Tasks, Search, Menu) replacing hamburger menu
+- Command palette (Cmd+K) AI fallback — "Ask AI: {query}" when no commands match
+- 18 new i18n keys (EN + VI) for all AI-first UI strings
+- 5 new components: AIHomePage, AIGreeting, QuickActionCards, FloatingChatBar, MobileBottomNav
+
+### Changed
+- Default authenticated redirect: `/dashboard` → `/ai` (App.tsx, GuestRoute, PlatformRoute)
+- Onboarding completion redirect: `/dashboard` → `/ai`
+- Workspace switch redirect: `/tasks` → `/ai`
+- Platform admin "back" button: `/dashboard` → `/ai`
+- AI topbar button and FAB hidden on /ai route (AI is the main content)
+- AIChatPanel listens for `bpms-ai-send` custom events from floating bar
+
+### Fixed
+- Mobile bottom nav overlapping AI chat input area (56px padding-bottom)
+
 ## [2026-04-08] Workflow Onboarding — Starter Workflows
 
 - feat: add starter workflows to module manifests (CRM 3, HRM 2, Helpdesk 2, Marketing 2)

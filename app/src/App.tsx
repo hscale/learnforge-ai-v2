@@ -4,6 +4,7 @@ import { useAuth } from './hooks/useAuth'
 import { useLocale } from './hooks/useLocale'
 import LoginPage from './pages/LoginPage'
 import SignupPage from './pages/SignupPage'
+import AIHomePage from './pages/AIHomePage'
 import CrmDashboard from './pages/CrmDashboard'
 import RecordListPage from './pages/RecordListPage'
 import RecordDetailPage from './pages/RecordDetailPage'
@@ -39,14 +40,14 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 
 function GuestRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated } = useAuth()
-  if (isAuthenticated) return <Navigate to="/dashboard" replace />
+  if (isAuthenticated) return <Navigate to="/ai" replace />
   return <>{children}</>
 }
 
 function PlatformRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, isPlatformAdmin } = useAuth()
   if (!isAuthenticated) return <Navigate to="/login" replace />
-  if (!isPlatformAdmin) return <Navigate to="/dashboard" replace />
+  if (!isPlatformAdmin) return <Navigate to="/ai" replace />
   return <>{children}</>
 }
 
@@ -104,12 +105,20 @@ export default function App() {
       <Route path="/login" element={<GuestRoute><LoginPage /></GuestRoute>} />
       <Route path="/signup" element={<GuestRoute><SignupPage /></GuestRoute>} />
       <Route path="/auth" element={<GuestRoute><LoginPage /></GuestRoute>} />
-      <Route path="/" element={<Navigate to="/dashboard" replace />} />
+      <Route path="/" element={<Navigate to="/ai" replace />} />
       <Route
         path="/onboarding"
         element={
           <ProtectedRoute>
             <OnboardingPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/ai"
+        element={
+          <ProtectedRoute>
+            <Layout><AIHomePage /></Layout>
           </ProtectedRoute>
         }
       />

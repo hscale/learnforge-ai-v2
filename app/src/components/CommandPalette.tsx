@@ -161,7 +161,12 @@ export default function CommandPalette() {
 
   const handleSelect = (result: SearchResult) => {
     setOpen(false)
-    if (result.type === 'navigation') {
+    if (result.type === 'ai_fallback') {
+      navigate('/ai')
+      setTimeout(() => {
+        window.dispatchEvent(new CustomEvent('bpms-ai-send', { detail: result.label }))
+      }, 200)
+    } else if (result.type === 'navigation') {
       const obj = objects.find(o => `nav-${o.namePlural}` === result.id)
       if (obj) navigate(`/objects/${obj.namePlural}`)
     } else {
@@ -169,15 +174,29 @@ export default function CommandPalette() {
     }
   }
 
+  // Build display results with AI fallback
+  const displayResults = query.trim()
+    ? [
+        ...results,
+        {
+          id: 'ai-fallback',
+          label: query.trim(),
+          subtitle: t('ai_ask_ai'),
+          singular: '',
+          type: 'ai_fallback',
+        },
+      ]
+    : results
+
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'ArrowDown') {
       e.preventDefault()
-      setSelectedIdx(prev => Math.min(prev + 1, results.length - 1))
+      setSelectedIdx(prev => Math.min(prev + 1, displayResults.length - 1))
     } else if (e.key === 'ArrowUp') {
       e.preventDefault()
       setSelectedIdx(prev => Math.max(prev - 1, 0))
-    } else if (e.key === 'Enter' && results[selectedIdx]) {
-      handleSelect(results[selectedIdx])
+    } else if (e.key === 'Enter' && displayResults[selectedIdx]) {
+      handleSelect(displayResults[selectedIdx])
     }
   }
 
@@ -203,27 +222,33 @@ export default function CommandPalette() {
 
         {loading && <div className="command-loading">{t('searching')}</div>}
 
-        {results.length > 0 && (
+        {displayResults.length > 0 && (
           <div className="command-results">
-            {results.map((r, i) => (
+            {displayResults.map((r, i) => (
               <div
                 key={r.id}
-                className={`command-result${i === selectedIdx ? ' selected' : ''}`}
+                className={`command-result${i === selectedIdx ? ' selected' : ''}${r.type === 'ai_fallback' ? ' command-result-ai' : ''}`}
                 onClick={() => handleSelect(r)}
                 onMouseEnter={() => setSelectedIdx(i)}
               >
                 <div className="command-result-left">
-                  <span className="command-result-label">{r.label}</span>
-                  <span className="command-result-sub">{r.subtitle}</span>
+                  {r.type === 'ai_fallback' && (
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, marginRight: 8 }}>
+                      <rect x="3" y="4" width="18" height="12" rx="3" />
+                      <circle cx="9" cy="10" r="1.5" fill="currentColor" stroke="none" />
+                      <circle cx="15" cy="10" r="1.5" fill="currentColor" stroke="none" />
+                      <path d="M9 20l3-4 3 4" />
+                    </svg>
+                  )}
+                  <span className="command-result-label">
+                    {r.type === 'ai_fallback' ? `${r.subtitle}: ${r.label}` : r.label}
+                  </span>
+                  {r.type !== 'ai_fallback' && <span className="command-result-sub">{r.subtitle}</span>}
                 </div>
                 <IconArrowRight size={14} stroke={1.5} className="command-result-arrow" />
               </div>
             ))}
           </div>
-        )}
-
-        {!loading && query.trim() && results.length === 0 && (
-          <div className="command-empty">{t('no_results')}</div>
         )}
       </div>
     </div>
