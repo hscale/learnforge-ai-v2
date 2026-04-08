@@ -4594,6 +4594,105 @@ a.breadcrumb-segment:hover {
 }
 
 /* ═══════════════════════════════════════════════════════════════
+   Sidebar User Section (bottom)
+   ═══════════════════════════════════════════════════════════════ */
+.sidebar-user-section {
+  flex-shrink: 0;
+  padding: 4px 8px 8px;
+  margin-top: auto;
+}
+.sidebar-user-divider {
+  height: 1px;
+  background: var(--border);
+  margin: 4px 4px 8px;
+}
+.sidebar-user-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 6px 8px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.15s;
+}
+.sidebar-user-btn:hover {
+  background: var(--primary-light);
+}
+.sidebar-user-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: var(--text-on-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+.sidebar-user-info {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-width: 0;
+}
+.sidebar-user-name {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-heading);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sidebar-user-email {
+  font-size: 10px;
+  color: var(--text-light);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sidebar-user-actions {
+  display: flex;
+  gap: 2px;
+  padding: 4px 4px 0;
+}
+.sidebar-user-action {
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-light);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s, color 0.15s;
+}
+.sidebar-user-action:hover {
+  background: var(--bg-input);
+  color: var(--text);
+}
+.sidebar-user-action--danger:hover {
+  background: var(--error-bg);
+  color: var(--danger);
+}
+/* Collapsed sidebar: hide user info, show only avatar */
+.sidebar-collapsed .sidebar-user-actions {
+  flex-direction: column;
+  align-items: center;
+}
+.sidebar-collapsed:hover .sidebar-user-actions {
+  flex-direction: row;
+}
+
+/* ═══════════════════════════════════════════════════════════════
    AI Home Page
    ═══════════════════════════════════════════════════════════════ */
 .content-ai-home {
@@ -4843,13 +4942,18 @@ a.breadcrumb-segment:hover {
 .floating-chat-bar {
   position: fixed;
   bottom: 0;
-  left: 56px;
+  left: 0;
   right: 0;
   padding: 8px 16px 12px;
+  padding-left: calc(56px + 16px);
   background: var(--bg-card);
   border-top: 1px solid var(--border);
-  z-index: 100;
+  z-index: 90;
   box-shadow: 0 -2px 8px rgba(0,0,0,0.06);
+  transition: padding-left 0.2s ease;
+}
+.app-layout:has(.sidebar-collapsed:hover) .floating-chat-bar {
+  padding-left: calc(240px + 16px);
 }
 .floating-chat-bar-inner {
   display: flex;

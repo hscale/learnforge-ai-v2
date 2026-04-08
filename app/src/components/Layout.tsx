@@ -603,7 +603,46 @@ export default function Layout({ children }: { children: ReactNode }) {
         </div>
       )}
 
-      <div style={{ flexShrink: 0, height: 8 }} />
+      {/* User profile section at sidebar bottom */}
+      <div className="sidebar-user-section">
+        <div className="sidebar-user-divider" />
+        <button
+          className="sidebar-user-btn"
+          onClick={() => { closeMobileMenu(); navigate('/settings/profile') }}
+          title={user?.email || ''}
+        >
+          <div className="sidebar-user-avatar">
+            {user?.firstName?.[0]?.toUpperCase() || 'U'}
+          </div>
+          <div className="sidebar-user-info nav-label">
+            <span className="sidebar-user-name">{user?.firstName} {user?.lastName}</span>
+            <span className="sidebar-user-email">{user?.email}</span>
+          </div>
+        </button>
+        <div className="sidebar-user-actions">
+          <button
+            className="sidebar-user-action"
+            onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+            title={theme === 'dark' ? t('theme_light') : t('theme_dark')}
+          >
+            {theme === 'dark' ? <IconSun size={16} stroke={1.5} /> : <IconMoon size={16} stroke={1.5} />}
+          </button>
+          <button
+            className="sidebar-user-action"
+            onClick={() => { closeMobileMenu(); navigate('/settings') }}
+            title={t('settings')}
+          >
+            <IconSettings size={16} stroke={1.5} />
+          </button>
+          <button
+            className="sidebar-user-action sidebar-user-action--danger"
+            onClick={() => { closeMobileMenu(); handleLogout() }}
+            title={t('logout')}
+          >
+            <IconLogout size={16} stroke={1.5} />
+          </button>
+        </div>
+      </div>
     </>
   )
 
