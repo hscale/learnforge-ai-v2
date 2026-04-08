@@ -1,5 +1,6 @@
-import { NavLink, Outlet } from 'react-router-dom'
-import { IconShieldLock, IconPalette, IconSettings, IconUsers, IconPackages, IconDatabase, IconWebhook, IconBuildingSkyscraper, IconFileText, IconLanguage, IconAbc, IconLock, IconLayoutList, IconPlugConnected } from '@tabler/icons-react'
+import { useState } from 'react'
+import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import { IconShieldLock, IconPalette, IconSettings, IconUsers, IconPackages, IconDatabase, IconWebhook, IconBuildingSkyscraper, IconFileText, IconLanguage, IconAbc, IconLock, IconLayoutList, IconPlugConnected, IconChevronDown, IconX } from '@tabler/icons-react'
 import { useLocale } from '../hooks/useLocale'
 
 const SETTINGS_SECTIONS = [
@@ -34,11 +35,57 @@ const SETTINGS_SECTIONS = [
   },
 ]
 
+const ALL_ITEMS = SETTINGS_SECTIONS.flatMap(s => s.items)
+
 export default function SettingsLayout() {
   const { t } = useLocale()
+  const location = useLocation()
+  const [mobileNavOpen, setMobileNavOpen] = useState(false)
+
+  const currentItem = ALL_ITEMS.find(item => location.pathname === item.path) || ALL_ITEMS[0]
+  const CurrentIcon = currentItem.icon
 
   return (
     <div className="settings-layout">
+      {/* Mobile nav selector */}
+      <div className="settings-mobile-nav">
+        <button
+          className="settings-mobile-nav-btn"
+          onClick={() => setMobileNavOpen(!mobileNavOpen)}
+        >
+          <CurrentIcon size={16} stroke={1.5} />
+          <span>{t(currentItem.labelKey)}</span>
+          <IconChevronDown size={16} stroke={1.5} style={{ marginLeft: 'auto', transform: mobileNavOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }} />
+        </button>
+        {mobileNavOpen && (
+          <div className="settings-mobile-dropdown">
+            <div className="settings-mobile-dropdown-header">
+              <span>{t('settings')}</span>
+              <button className="settings-mobile-dropdown-close" onClick={() => setMobileNavOpen(false)}>
+                <IconX size={18} stroke={1.5} />
+              </button>
+            </div>
+            {SETTINGS_SECTIONS.map(section => (
+              <div key={section.label}>
+                <div className="settings-section-header">{t(section.label)}</div>
+                {section.items.map(item => (
+                  <NavLink
+                    key={item.path}
+                    to={item.path}
+                    className={({ isActive }) => `settings-sidebar-item${isActive ? ' active' : ''}`}
+                    onClick={() => setMobileNavOpen(false)}
+                  >
+                    <item.icon size={15} stroke={1.5} />
+                    {t(item.labelKey)}
+                  </NavLink>
+                ))}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Desktop sidebar */}
       <aside className="settings-sidebar">
         {SETTINGS_SECTIONS.map(section => (
           <div key={section.label}>

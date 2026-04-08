@@ -149,6 +149,7 @@ export default function PlatformUsersPage() {
         <div className="platform-empty">{t('no_users')}</div>
       ) : (
         <>
+          <div className="platform-table-wrap">
           <table className="platform-table">
             <thead>
               <tr>
@@ -175,7 +176,8 @@ export default function PlatformUsersPage() {
                       </span>
                     </td>
                     <td>{new Date(user.createdAt).toLocaleDateString()}</td>
-                    <td style={{ display: 'flex', gap: 6 }}>
+                    <td>
+                      <div style={{ display: 'flex', gap: 6 }}>
                       {user.isDisabled ? (
                         <button className="platform-btn primary" onClick={e => { e.stopPropagation(); updateStatus(user.id, false) }}>{t('enable')}</button>
                       ) : (
@@ -186,6 +188,7 @@ export default function PlatformUsersPage() {
                       ) : (
                         <button className="platform-btn secondary" onClick={e => { e.stopPropagation(); toggleAdmin(user.id, true) }}>{t('promote_admin')}</button>
                       )}
+                      </div>
                     </td>
                   </tr>
                   {expandedId === user.id && detail && (
@@ -223,6 +226,7 @@ export default function PlatformUsersPage() {
               ))}
             </tbody>
           </table>
+          </div>
           <div className="platform-pagination">
             <span>{total} {t('users')}</span>
             <div style={{ display: 'flex', gap: 8 }}>
