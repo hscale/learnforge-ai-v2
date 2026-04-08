@@ -128,6 +128,7 @@ export default function PlatformWorkspacesPage() {
         <div className="platform-empty">{t('no_workspaces')}</div>
       ) : (
         <>
+          <div className="platform-table-wrap">
           <table className="platform-table">
             <thead>
               <tr>
@@ -186,6 +187,7 @@ export default function PlatformWorkspacesPage() {
               ))}
             </tbody>
           </table>
+          </div>
           <div className="platform-pagination">
             <span>{total} {t('workspaces')}</span>
             <div style={{ display: 'flex', gap: 8 }}>

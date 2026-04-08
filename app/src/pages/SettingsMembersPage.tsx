@@ -134,7 +134,7 @@ export default function SettingsMembersPage() {
 
   return (
     <div>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16, flexWrap: 'wrap', gap: 8 }}>
         <div>
           <h2 style={{ fontSize: 20, fontWeight: 600, marginBottom: 4 }}>{t('members_title')}</h2>
           <p style={{ color: 'var(--text-light)', fontSize: 13, margin: 0 }}>{t('team_members_desc')}</p>
@@ -149,7 +149,8 @@ export default function SettingsMembersPage() {
       ) : members.length === 0 ? (
         <div style={{ color: 'var(--text-light)', fontSize: 13 }}>{t('no_members_found')}</div>
       ) : (
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+        <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
+        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, minWidth: 600 }}>
           <thead>
             <tr style={{ borderBottom: '1px solid var(--border)', textAlign: 'left' }}>
               <th style={{ padding: '8px 12px', color: 'var(--text-light)', fontWeight: 500 }}>{t('name_col')}</th>
@@ -237,6 +238,7 @@ export default function SettingsMembersPage() {
             })}
           </tbody>
         </table>
+        </div>
       )}
 
       {showInvite && (

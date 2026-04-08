@@ -1,4 +1,5 @@
-import { NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { useState } from 'react'
+import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom'
 import { useLocale } from '../hooks/useLocale'
 import { useTheme } from '../hooks/useTheme'
 import {
@@ -11,6 +12,8 @@ import {
   IconMoon,
   IconLanguage,
   IconShieldLock,
+  IconMenu2,
+  IconX,
 } from '@tabler/icons-react'
 
 export default function PlatformLayout() {
@@ -18,6 +21,8 @@ export default function PlatformLayout() {
   const { theme, toggleTheme } = useTheme()
   const { toggleLocale, locale } = useLocale()
   const navigate = useNavigate()
+  const location = useLocation()
+  const [sidebarOpen, setSidebarOpen] = useState(false)
 
   const navItems = [
     { to: '/platform', label: t('platform_dashboard'), icon: IconLayoutDashboard, end: true },
@@ -26,11 +31,27 @@ export default function PlatformLayout() {
     { to: '/platform/settings', label: t('platform_settings'), icon: IconSettings },
   ]
 
+  const currentLabel = navItems.find(item =>
+    item.end ? location.pathname === item.to : location.pathname.startsWith(item.to)
+  )?.label || t('platform_admin')
+
   return (
     <div className="platform-layout">
-      <aside className="platform-sidebar">
+      {/* Mobile topbar */}
+      <div className="platform-mobile-topbar">
+        <button className="platform-mobile-menu-btn" onClick={() => setSidebarOpen(true)}>
+          <IconMenu2 size={20} stroke={1.5} />
+        </button>
+        <span className="platform-mobile-title">{currentLabel}</span>
+        <div style={{ width: 36 }} />
+      </div>
+
+      {/* Sidebar overlay for mobile */}
+      {sidebarOpen && <div className="platform-sidebar-overlay" onClick={() => setSidebarOpen(false)} />}
+
+      <aside className={`platform-sidebar ${sidebarOpen ? 'open' : ''}`}>
         <div className="platform-sidebar-header">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 1 }}>
             <IconShieldLock size={18} stroke={1.5} style={{ color: 'var(--primary)' }} />
             <div>
               <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-heading)', letterSpacing: '-0.01em' }}>
@@ -41,6 +62,9 @@ export default function PlatformLayout() {
               </div>
             </div>
           </div>
+          <button className="platform-sidebar-close" onClick={() => setSidebarOpen(false)}>
+            <IconX size={18} stroke={1.5} />
+          </button>
         </div>
         <nav className="platform-nav">
           {navItems.map(item => {
@@ -51,6 +75,7 @@ export default function PlatformLayout() {
                 to={item.to}
                 end={item.end}
                 className={({ isActive }) => `platform-nav-item ${isActive ? 'active' : ''}`}
+                onClick={() => setSidebarOpen(false)}
               >
                 <Icon size={16} stroke={1.5} />
                 <span>{item.label}</span>
