@@ -4511,6 +4511,7 @@ a.breadcrumb-segment:hover {
   width: 56px;
   transition: width 0.2s ease;
   overflow: visible;
+  z-index: 100;
 }
 .sidebar-collapsed:hover {
   width: 240px;
