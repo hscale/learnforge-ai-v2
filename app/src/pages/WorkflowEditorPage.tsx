@@ -50,6 +50,7 @@ export default function WorkflowEditorPage() {
   const [showDesc, setShowDesc] = useState(false)
   const [showAI, setShowAI] = useState(false)
   const [activeTab, setActiveTab] = useState<'builder' | 'executions'>('builder')
+  const [showMobilePalette, setShowMobilePalette] = useState(false)
 
   const store = useBuilderStore()
 
@@ -167,12 +168,8 @@ export default function WorkflowEditorPage() {
     <ReactFlowProvider>
     <div className={theme === 'dark' ? 'dark' : ''} style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
       {/* Top bar */}
-      <div style={{
-        display: 'flex', alignItems: 'center', gap: 8,
-        padding: '8px 12px', borderBottom: '1px solid var(--border)',
-        background: 'var(--bg-topbar)', flexShrink: 0,
-      }}>
-        <button className="btn btn-ghost" style={{ padding: '4px 8px', flexShrink: 0 }} onClick={() => navigate('/workflows')}>
+      <div className="wf-editor-toolbar">
+        <button className="btn btn-ghost wf-toolbar-btn" onClick={() => navigate('/workflows')}>
           <IconArrowLeft size={16} stroke={1.5} />
         </button>
 
@@ -196,6 +193,7 @@ export default function WorkflowEditorPage() {
               value={description}
               onChange={e => setDescription(e.target.value)}
               placeholder={t('add_workflow_desc')}
+              className="wf-desc-input"
               style={{
                 border: 'none', fontSize: 11, color: 'var(--text-light)',
                 outline: 'none', background: 'transparent', width: '100%',
@@ -205,6 +203,7 @@ export default function WorkflowEditorPage() {
           ) : (
             <button
               onClick={() => setShowDesc(true)}
+              className="wf-desc-btn"
               style={{
                 border: 'none', background: 'none', cursor: 'pointer',
                 fontSize: 11, color: 'var(--text-light)', padding: '0 6px',
@@ -216,7 +215,7 @@ export default function WorkflowEditorPage() {
         </div>
 
         {/* Status badge */}
-        <span style={{
+        <span className="wf-status-badge" style={{
           padding: '3px 10px', borderRadius: 12, fontSize: 11, fontWeight: 600,
           background: statusStyle.bg, color: statusStyle.text, textTransform: 'uppercase',
           flexShrink: 0,
@@ -227,21 +226,20 @@ export default function WorkflowEditorPage() {
         {/* Activate / Pause toggle */}
         {dbId && !isNew && (
           <button
-            className="btn btn-ghost"
-            style={{ padding: '4px 8px', display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, flexShrink: 0 }}
+            className="btn btn-ghost wf-toolbar-btn"
             onClick={handleToggleStatus}
             title={status === 'active' ? t('pause_workflow') : t('activate_workflow')}
           >
             {status === 'active'
               ? <IconPlayerPause size={14} stroke={1.5} />
               : <IconPlayerPlay size={14} stroke={1.5} />}
-            {status === 'active' ? t('pause_workflow') : t('activate_workflow')}
+            <span className="wf-toolbar-label">{status === 'active' ? t('pause_workflow') : t('activate_workflow')}</span>
           </button>
         )}
 
         {/* Tab switcher: Builder / Executions */}
         {dbId && !isNew && (
-          <div style={{ display: 'flex', borderRadius: 6, border: '1px solid var(--border)', overflow: 'hidden', flexShrink: 0 }}>
+          <div className="wf-tab-switcher">
             <button
               className={`btn ${activeTab === 'builder' ? 'btn-primary' : 'btn-ghost'}`}
               style={{ padding: '4px 12px', fontSize: 12, borderRadius: 0 }}
@@ -255,30 +253,28 @@ export default function WorkflowEditorPage() {
               onClick={() => setActiveTab('executions')}
             >
               <IconHistory size={14} stroke={1.5} />
-              {t('executions')}
+              <span className="wf-toolbar-label">{t('executions')}</span>
             </button>
           </div>
         )}
 
         {/* AI Assistant toggle */}
         <button
-          className={`btn ${showAI ? 'btn-primary' : 'btn-ghost'}`}
-          style={{ padding: '4px 8px', display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, flexShrink: 0 }}
+          className={`btn ${showAI ? 'btn-primary' : 'btn-ghost'} wf-toolbar-btn`}
           onClick={() => setShowAI(!showAI)}
           title={t('ai_assistant')}
         >
           <IconRobot size={14} stroke={1.5} />
-          {t('ai_label')}
+          <span className="wf-toolbar-label">{t('ai_label')}</span>
         </button>
 
         <button
-          className="btn btn-primary"
-          style={{ fontSize: 12, padding: '6px 16px', display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}
+          className="btn btn-primary wf-toolbar-btn"
           onClick={handleSave}
           disabled={saving}
         >
           <IconDeviceFloppy size={14} stroke={1.5} />
-          {saving ? t('saving') : t('save')}
+          <span className="wf-toolbar-label">{saving ? t('saving') : t('save')}</span>
         </button>
       </div>
 
@@ -288,14 +284,29 @@ export default function WorkflowEditorPage() {
           <WorkflowExecutionsPage workflowId={dbId} />
         </div>
       ) : (
-        <div style={{ display: 'flex', flex: 1, minHeight: 0 }}>
-          {/* Node palette (left) */}
-          <div style={{
-            width: 240, borderRight: '1px solid var(--border)',
-            overflow: 'auto', background: 'var(--bg-sidebar)', flexShrink: 0,
-          }}>
+        <div style={{ display: 'flex', flex: 1, minHeight: 0, position: 'relative' }}>
+          {/* Node palette (left) — hidden on mobile, toggled via button */}
+          <div className={`wf-palette${showMobilePalette ? ' wf-palette--mobile-open' : ''}`}>
             <NodePalette />
           </div>
+
+          {/* Mobile palette toggle button */}
+          <button
+            className="wf-palette-toggle"
+            onClick={() => setShowMobilePalette(prev => !prev)}
+            title="Toggle palette"
+          >
+            {showMobilePalette ? (
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            ) : (
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            )}
+          </button>
+
+          {/* Mobile palette backdrop */}
+          {showMobilePalette && (
+            <div className="wf-palette-backdrop" onClick={() => setShowMobilePalette(false)} />
+          )}
 
           {/* Canvas (center) */}
           <div style={{ flex: 1, position: 'relative' }}>

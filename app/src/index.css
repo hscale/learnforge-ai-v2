@@ -5025,6 +5025,53 @@ a.breadcrumb-segment:hover {
   display: none;
 }
 
+/* ═══════════════════════════════════════════════════════════════
+   Workflow Editor — responsive
+   ═══════════════════════════════════════════════════════════════ */
+.wf-editor-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-topbar);
+  flex-shrink: 0;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+}
+.wf-toolbar-btn {
+  padding: 4px 8px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.wf-toolbar-label {
+  /* visible on desktop, hidden on mobile via media query */
+}
+.wf-tab-switcher {
+  display: flex;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.wf-palette {
+  width: 240px;
+  border-right: 1px solid var(--border);
+  overflow: auto;
+  background: var(--bg-sidebar);
+  flex-shrink: 0;
+}
+.wf-palette-toggle {
+  display: none; /* hidden on desktop */
+}
+.wf-palette-backdrop {
+  display: none; /* hidden on desktop */
+}
+
 /* Command palette AI result */
 .command-result-ai {
   border-top: 1px solid var(--border);
@@ -5132,5 +5179,62 @@ a.breadcrumb-segment:hover {
   /* Mobile menu overlay (full screen) */
   .sidebar-mobile.open {
     z-index: 250;
+  }
+
+  /* Workflow editor mobile */
+  .wf-editor-toolbar {
+    gap: 4px;
+    padding: 6px 8px;
+  }
+  .wf-toolbar-label {
+    display: none;
+  }
+  .wf-desc-input, .wf-desc-btn {
+    display: none;
+  }
+  .wf-tab-switcher {
+    display: none;
+  }
+  .wf-palette {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 56px;
+    width: 280px;
+    z-index: 210;
+    border-right: 1px solid var(--border);
+    box-shadow: 4px 0 24px rgba(0,0,0,0.15);
+  }
+  .wf-palette--mobile-open {
+    display: flex;
+    flex-direction: column;
+  }
+  .wf-palette-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: fixed;
+    bottom: 72px;
+    left: 12px;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: none;
+    background: var(--primary);
+    color: var(--text-on-primary);
+    cursor: pointer;
+    z-index: 211;
+    box-shadow: var(--shadow-lg);
+  }
+  .wf-palette-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: var(--overlay);
+    z-index: 209;
+  }
+  .content-fullscreen {
+    padding-bottom: 56px !important;
   }
 }
