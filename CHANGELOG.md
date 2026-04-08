@@ -23,6 +23,10 @@
 
 ### Fixed
 - Mobile bottom nav overlapping AI chat input area (56px padding-bottom)
+- Sidebar user profile section at bottom (avatar, name, theme toggle, settings, logout) — accessible on mobile via Menu
+- Floating chat bar no longer overlaps expanded sidebar on hover (CSS `:has()` + `padding-left` transition)
+- Sidebar z-index raised above floating chat bar to prevent overlap
+- Workflow editor mobile responsive: palette hidden behind toggle button, toolbar compact icons-only, canvas fills screen
 
 ## [2026-04-08] Workflow Onboarding — Starter Workflows
 
