@@ -39,7 +39,10 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/event-stream")
 	w.Header().Set("Cache-Control", "no-cache")
 	w.Header().Set("Connection", "keep-alive")
-	w.Header().Set("Access-Control-Allow-Origin", "*")
+	// CORS headers come from the chi cors middleware on the parent router.
+	// Setting Access-Control-Allow-Origin here would overwrite the middleware's
+	// origin-specific value with "*", which the browser rejects when the chi
+	// middleware also sends Access-Control-Allow-Credentials: true.
 
 	// Acquire a dedicated connection for LISTEN
 	conn, err := h.pool.Acquire(r.Context())

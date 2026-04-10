@@ -93,7 +93,10 @@ export default function SettingsModulesPage() {
 
   const handleInstall = async (moduleName: string) => {
     setActionLoading(moduleName)
-    await metaFetch('mutation { installModule }', { module: moduleName })
+    const res = await metaFetch('mutation { installModule }', { module: moduleName })
+    if (res?.errors?.[0]?.message) {
+      alert(res.errors[0].message)
+    }
     clearTranslationCache()
     await fetchModules()
     setActionLoading(null)
