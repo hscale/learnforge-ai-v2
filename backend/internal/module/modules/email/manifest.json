@@ -1,0 +1,434 @@
+{
+  "name": "email",
+  "version": "1.0.0",
+  "description": "Email inbox, composer, threading, auto-link to CRM, workflows and starter templates",
+  "icon": "IconMail",
+  "objects": [
+    {
+      "nameSingular": "emailAccount",
+      "namePlural": "emailAccounts",
+      "labelSingular": "Email Account",
+      "labelPlural": "Email Accounts",
+      "description": "A connected mailbox owned by a user",
+      "icon": "IconMailbox",
+      "isSearchable": false,
+      "fields": [
+        {"name": "ownerId", "label": "Owner", "type": "UUID", "isNullable": false, "isUnique": false, "isSystem": false},
+        {"name": "channelInstanceId", "label": "Channel Instance", "type": "TEXT", "isNullable": false, "isUnique": true, "isSystem": false},
+        {"name": "displayName", "label": "Display Name", "type": "TEXT", "isNullable": false, "isUnique": false, "isSystem": false},
+        {"name": "emailAddress", "label": "Email Address", "type": "EMAIL", "isNullable": false, "isUnique": false, "isSystem": false},
+        {"name": "signature", "label": "Signature", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "ingestEnabled", "label": "Ingest Inbound Messages", "type": "BOOLEAN", "isNullable": false, "isUnique": false, "isSystem": false}
+      ]
+    },
+    {
+      "nameSingular": "emailThread",
+      "namePlural": "emailThreads",
+      "labelSingular": "Email Thread",
+      "labelPlural": "Email Threads",
+      "description": "A conversation made of one or more email messages",
+      "icon": "IconMessages",
+      "isSearchable": true,
+      "fields": [
+        {"name": "subject", "label": "Subject", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "participants", "label": "Participants", "type": "JSON", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "lastMessageAt", "label": "Last Message At", "type": "DATE_TIME", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "messageCount", "label": "Message Count", "type": "INTEGER", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "state", "label": "State", "type": "SELECT", "isNullable": false, "isUnique": false, "isSystem": false, "options": {"values": ["OPEN", "ARCHIVED", "SNOOZED", "TRASH"]}},
+        {"name": "personId", "label": "Person", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "companyId", "label": "Company", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "opportunityId", "label": "Opportunity", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false}
+      ]
+    },
+    {
+      "nameSingular": "emailMessage",
+      "namePlural": "emailMessages",
+      "labelSingular": "Email Message",
+      "labelPlural": "Email Messages",
+      "description": "A single sent or received email",
+      "icon": "IconMail",
+      "isSearchable": true,
+      "fields": [
+        {"name": "threadId", "label": "Thread", "type": "RELATION", "isNullable": false, "isUnique": false, "isSystem": false},
+        {"name": "accountId", "label": "Account", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "direction", "label": "Direction", "type": "SELECT", "isNullable": false, "isUnique": false, "isSystem": false, "options": {"values": ["INBOUND", "OUTBOUND"]}},
+        {"name": "status", "label": "Status", "type": "SELECT", "isNullable": false, "isUnique": false, "isSystem": false, "options": {"values": ["DRAFT", "QUEUED", "SENT", "FAILED", "BOUNCED", "RECEIVED"]}},
+        {"name": "messageId", "label": "Message ID", "type": "TEXT", "isNullable": true, "isUnique": true, "isSystem": false},
+        {"name": "inReplyTo", "label": "In Reply To", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "referencesHeader", "label": "References", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "fromAddress", "label": "From Address", "type": "EMAIL", "isNullable": false, "isUnique": false, "isSystem": false},
+        {"name": "fromName", "label": "From Name", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "toAddresses", "label": "To", "type": "JSON", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "ccAddresses", "label": "Cc", "type": "JSON", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "bccAddresses", "label": "Bcc", "type": "JSON", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "subject", "label": "Subject", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "bodyText", "label": "Body Text", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "bodyHtml", "label": "Body HTML", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "snippet", "label": "Snippet", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "receivedAt", "label": "Received At", "type": "DATE_TIME", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "sentAt", "label": "Sent At", "type": "DATE_TIME", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "isRead", "label": "Read", "type": "BOOLEAN", "isNullable": false, "isUnique": false, "isSystem": false},
+        {"name": "isStarred", "label": "Starred", "type": "BOOLEAN", "isNullable": false, "isUnique": false, "isSystem": false},
+        {"name": "ingestWarning", "label": "Ingest Warning", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "personId", "label": "Person", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "companyId", "label": "Company", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "opportunityId", "label": "Opportunity", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false}
+      ]
+    },
+    {
+      "nameSingular": "emailTemplate",
+      "namePlural": "emailTemplates",
+      "labelSingular": "Email Template",
+      "labelPlural": "Email Templates",
+      "description": "Reusable email subject and body with record variables",
+      "icon": "IconTemplate",
+      "isSearchable": true,
+      "fields": [
+        {"name": "name", "label": "Name", "type": "TEXT", "isNullable": false, "isUnique": true, "isSystem": false},
+        {"name": "subject", "label": "Subject", "type": "TEXT", "isNullable": false, "isUnique": false, "isSystem": false},
+        {"name": "body", "label": "Body", "type": "TEXT", "isNullable": false, "isUnique": false, "isSystem": false},
+        {"name": "category", "label": "Category", "type": "SELECT", "isNullable": false, "isUnique": false, "isSystem": false, "options": {"values": ["STARTER", "SALES", "SUPPORT", "MARKETING", "CUSTOM"]}},
+        {"name": "variables", "label": "Variables", "type": "JSON", "isNullable": true, "isUnique": false, "isSystem": false}
+      ]
+    },
+    {
+      "nameSingular": "emailAttachment",
+      "namePlural": "emailAttachments",
+      "labelSingular": "Email Attachment",
+      "labelPlural": "Email Attachments",
+      "description": "A file attached to an email message",
+      "icon": "IconPaperclip",
+      "isSearchable": false,
+      "fields": [
+        {"name": "messageId", "label": "Message", "type": "RELATION", "isNullable": false, "isUnique": false, "isSystem": false},
+        {"name": "filename", "label": "Filename", "type": "TEXT", "isNullable": false, "isUnique": false, "isSystem": false},
+        {"name": "contentType", "label": "Content Type", "type": "TEXT", "isNullable": false, "isUnique": false, "isSystem": false},
+        {"name": "sizeBytes", "label": "Size (bytes)", "type": "INTEGER", "isNullable": false, "isUnique": false, "isSystem": false},
+        {"name": "isInline", "label": "Inline", "type": "BOOLEAN", "isNullable": false, "isUnique": false, "isSystem": false},
+        {"name": "contentId", "label": "Content ID", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "filePath", "label": "File Path", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false}
+      ]
+    }
+  ],
+  "relations": [
+    {"type": "MANY_TO_ONE", "sourceObject": "emailMessage", "sourceField": "threadId", "targetObject": "emailThread"},
+    {"type": "MANY_TO_ONE", "sourceObject": "emailMessage", "sourceField": "accountId", "targetObject": "emailAccount"},
+    {"type": "MANY_TO_ONE", "sourceObject": "emailMessage", "sourceField": "personId", "targetObject": "person", "crossModule": true},
+    {"type": "MANY_TO_ONE", "sourceObject": "emailMessage", "sourceField": "companyId", "targetObject": "company", "crossModule": true},
+    {"type": "MANY_TO_ONE", "sourceObject": "emailMessage", "sourceField": "opportunityId", "targetObject": "opportunity", "crossModule": true},
+    {"type": "MANY_TO_ONE", "sourceObject": "emailThread", "sourceField": "personId", "targetObject": "person", "crossModule": true},
+    {"type": "MANY_TO_ONE", "sourceObject": "emailThread", "sourceField": "companyId", "targetObject": "company", "crossModule": true},
+    {"type": "MANY_TO_ONE", "sourceObject": "emailThread", "sourceField": "opportunityId", "targetObject": "opportunity", "crossModule": true},
+    {"type": "MANY_TO_ONE", "sourceObject": "emailAttachment", "sourceField": "messageId", "targetObject": "emailMessage"}
+  ],
+  "triggers": [
+    {
+      "type": "email.received",
+      "label": "Email Received",
+      "description": "Fires when a new inbound email is persisted",
+      "icon": "M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z",
+      "category": "trigger",
+      "color": "blue",
+      "colorHex": "#3b82f6",
+      "configSchema": {
+        "properties": {
+          "fromDomain": {"type": "string", "title": "From Domain (optional)"},
+          "subjectContains": {"type": "string", "title": "Subject Contains (optional)"}
+        }
+      }
+    },
+    {
+      "type": "email.sent",
+      "label": "Email Sent",
+      "description": "Fires when an outbound email is successfully delivered",
+      "icon": "M12 19l9 2-9-18-9 18 9-2zm0 0v-8",
+      "category": "trigger",
+      "color": "green",
+      "colorHex": "#22c55e",
+      "configSchema": {"properties": {}}
+    },
+    {
+      "type": "email.bounced",
+      "label": "Email Bounced",
+      "description": "Fires when an outbound email fails or bounces",
+      "icon": "M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z",
+      "category": "trigger",
+      "color": "red",
+      "colorHex": "#ef4444",
+      "configSchema": {"properties": {}}
+    },
+    {
+      "type": "email.threadStarted",
+      "label": "Email Thread Started",
+      "description": "Fires only when an inbound email starts a brand-new thread",
+      "icon": "M12 4v16m8-8H4",
+      "category": "trigger",
+      "color": "indigo",
+      "colorHex": "#4f46e5",
+      "configSchema": {"properties": {}}
+    },
+    {
+      "type": "email.fromVip",
+      "label": "Email From VIP Sender",
+      "description": "Fires when an inbound email arrives from a VIP address",
+      "icon": "M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.286 3.966a1 1 0 00.95.69h4.168c.969 0 1.371 1.24.588 1.81l-3.372 2.45a1 1 0 00-.364 1.118l1.287 3.966c.3.921-.755 1.688-1.54 1.118l-3.37-2.45a1 1 0 00-1.176 0l-3.371 2.45c-.784.57-1.838-.197-1.539-1.118l1.287-3.966a1 1 0 00-.364-1.118L2.05 9.393c-.784-.57-.38-1.81.588-1.81h4.168a1 1 0 00.95-.69l1.286-3.966z",
+      "category": "trigger",
+      "color": "amber",
+      "colorHex": "#f59e0b",
+      "configSchema": {"properties": {}}
+    }
+  ],
+  "actions": [
+    {
+      "type": "email.reply",
+      "label": "Reply to Email",
+      "description": "Reply to the current email thread",
+      "icon": "M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6",
+      "category": "action",
+      "color": "blue",
+      "colorHex": "#3b82f6",
+      "configSchema": {
+        "properties": {
+          "body": {"type": "string", "title": "Reply Body"},
+          "accountId": {"type": "string", "title": "From Account"}
+        }
+      }
+    },
+    {
+      "type": "email.replyAll",
+      "label": "Reply All",
+      "description": "Reply to all participants on the thread",
+      "icon": "M7 16l-4-4m0 0l4-4m-4 4h18",
+      "category": "action",
+      "color": "blue",
+      "colorHex": "#3b82f6",
+      "configSchema": {
+        "properties": {
+          "body": {"type": "string", "title": "Reply Body"},
+          "accountId": {"type": "string", "title": "From Account"}
+        }
+      }
+    },
+    {
+      "type": "email.forward",
+      "label": "Forward Email",
+      "description": "Forward an email to another recipient",
+      "icon": "M17 8l4 4m0 0l-4 4m4-4H3",
+      "category": "action",
+      "color": "violet",
+      "colorHex": "#8b5cf6",
+      "configSchema": {
+        "properties": {
+          "to": {"type": "string", "title": "Forward To"},
+          "note": {"type": "string", "title": "Optional Note"},
+          "accountId": {"type": "string", "title": "From Account"}
+        }
+      }
+    },
+    {
+      "type": "email.sendTemplate",
+      "label": "Send Email Template",
+      "description": "Render a template with record variables and send",
+      "icon": "M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z",
+      "category": "action",
+      "color": "indigo",
+      "colorHex": "#4f46e5",
+      "configSchema": {
+        "properties": {
+          "templateId": {"type": "string", "title": "Template"},
+          "toField": {"type": "string", "title": "Recipient Field (on the record)"},
+          "accountId": {"type": "string", "title": "From Account"}
+        }
+      }
+    }
+  ],
+  "starterWorkflows": [
+    {
+      "name": "Notify on VIP sender",
+      "description": "Send an in-app notification whenever a VIP sender emails you",
+      "triggerType": "email.fromVip",
+      "triggerConfig": {},
+      "definition": {
+        "steps": [
+          {"id": "trigger-1", "type": "email.fromVip", "label": "VIP sender", "config": {}},
+          {"id": "action-1", "type": "sendNotification", "label": "Notify owner", "config": {"message": "VIP email from {{record.fromAddress}}: {{record.subject}}", "channel": "owner"}}
+        ],
+        "connections": [
+          {"source": "trigger-1", "target": "action-1"}
+        ]
+      }
+    },
+    {
+      "name": "Auto-acknowledge support inbox",
+      "description": "Reply automatically to any new support email with a Welcome template",
+      "triggerType": "email.received",
+      "triggerConfig": {"subjectContains": "support"},
+      "definition": {
+        "steps": [
+          {"id": "trigger-1", "type": "email.received", "label": "Support email", "config": {"subjectContains": "support"}},
+          {"id": "action-1", "type": "email.sendTemplate", "label": "Send auto-ack", "config": {"templateId": "welcome", "toField": "fromAddress"}}
+        ],
+        "connections": [
+          {"source": "trigger-1", "target": "action-1"}
+        ]
+      }
+    },
+    {
+      "name": "Convert unknown sender to lead",
+      "description": "Create a new Person when an inbound email comes from an unknown address",
+      "triggerType": "email.threadStarted",
+      "triggerConfig": {},
+      "definition": {
+        "steps": [
+          {"id": "trigger-1", "type": "email.threadStarted", "label": "New thread", "config": {}},
+          {"id": "action-1", "type": "createRecord", "label": "Create Person", "config": {"objectName": "person", "data": {"emailsPrimaryEmail": "{{record.fromAddress}}", "nameFirstName": "{{record.fromName}}", "source": "INBOUND"}}}
+        ],
+        "connections": [
+          {"source": "trigger-1", "target": "action-1"}
+        ]
+      }
+    }
+  ],
+  "postInstallSql": [
+    "ALTER TABLE %SCHEMA%.email_message ADD COLUMN IF NOT EXISTS search_vector tsvector GENERATED ALWAYS AS (setweight(to_tsvector('simple', coalesce(from_address,'')), 'A') || setweight(to_tsvector('simple', coalesce(subject,'')), 'B') || setweight(to_tsvector('simple', coalesce(body_text,'')), 'C')) STORED",
+    "CREATE INDEX IF NOT EXISTS email_message_search_idx ON %SCHEMA%.email_message USING GIN (search_vector)"
+  ],
+  "seedRows": [
+    {
+      "objectName": "emailTemplate",
+      "uniqueBy": "name",
+      "rows": [
+        {
+          "name": "Welcome",
+          "subject": "Welcome, {{record.nameFirstName}}",
+          "body": "Hi {{record.nameFirstName}},\n\nThanks for getting in touch. We're excited to work with you and will follow up within one business day.\n\nBest regards,\nThe team",
+          "category": "STARTER"
+        },
+        {
+          "name": "Meeting confirmation",
+          "subject": "Confirmed: {{record.subject}}",
+          "body": "Hi {{record.nameFirstName}},\n\nConfirming our meeting. If anything changes please let me know.\n\nTalk soon",
+          "category": "STARTER"
+        },
+        {
+          "name": "Quote follow-up",
+          "subject": "Following up on the quote",
+          "body": "Hi {{record.nameFirstName}},\n\nJust checking in on the quote we sent. Happy to answer any questions or walk through the pricing together.\n\nBest regards",
+          "category": "STARTER"
+        }
+      ]
+    }
+  ],
+  "permissions": [
+    {"key": "email.read_all", "label": "Read All Mailboxes", "description": "Can read email across all users in the workspace", "category": "Email"},
+    {"key": "email.manage_templates", "label": "Manage Templates", "description": "Can create, edit, and delete workspace-shared email templates", "category": "Email"},
+    {"key": "email.manage_accounts", "label": "Manage Accounts", "description": "Can add, edit, and remove email accounts workspace-wide", "category": "Email"}
+  ],
+  "navigation": [
+    {"key": "mail", "label": "email.nav_mail", "icon": "M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z", "route": "/mail", "order": 25}
+  ],
+  "translations": {
+    "en": {
+      "nav_mail": "Mail",
+      "inbox": "Inbox",
+      "starred": "Starred",
+      "sent": "Sent",
+      "drafts": "Drafts",
+      "archive": "Archive",
+      "trash": "Trash",
+      "templates": "Templates",
+      "compose": "Compose",
+      "reply": "Reply",
+      "reply_all": "Reply all",
+      "forward": "Forward",
+      "archive_action": "Archive",
+      "delete": "Delete",
+      "mark_read": "Mark read",
+      "mark_unread": "Mark unread",
+      "star": "Star",
+      "unstar": "Unstar",
+      "search_placeholder": "Search mail",
+      "empty_inbox": "No messages in this folder",
+      "empty_thread": "Select a message to read",
+      "to": "To",
+      "cc": "Cc",
+      "bcc": "Bcc",
+      "subject": "Subject",
+      "body": "Body",
+      "attachments": "Attachments",
+      "send": "Send",
+      "discard": "Discard",
+      "save_draft": "Save draft",
+      "pick_template": "Pick template",
+      "show_images": "Show images",
+      "view_original": "View original",
+      "shortcut_help": "Keyboard shortcuts",
+      "related_emails": "Emails",
+      "no_related_emails": "No emails yet",
+      "ingest_enabled": "Ingest inbound messages",
+      "add_account": "Add account",
+      "failed_retry": "Retry send",
+      "object.emailAccount": "Email Account",
+      "object.emailAccounts": "Email Accounts",
+      "object.emailThread": "Email Thread",
+      "object.emailThreads": "Email Threads",
+      "object.emailMessage": "Email Message",
+      "object.emailMessages": "Email Messages",
+      "object.emailTemplate": "Email Template",
+      "object.emailTemplates": "Email Templates",
+      "object.emailAttachment": "Email Attachment",
+      "object.emailAttachments": "Email Attachments"
+    },
+    "vi": {
+      "nav_mail": "Thư",
+      "inbox": "Hộp thư đến",
+      "starred": "Đã gắn sao",
+      "sent": "Đã gửi",
+      "drafts": "Bản nháp",
+      "archive": "Lưu trữ",
+      "trash": "Thùng rác",
+      "templates": "Mẫu thư",
+      "compose": "Soạn thư",
+      "reply": "Trả lời",
+      "reply_all": "Trả lời tất cả",
+      "forward": "Chuyển tiếp",
+      "archive_action": "Lưu trữ",
+      "delete": "Xóa",
+      "mark_read": "Đánh dấu đã đọc",
+      "mark_unread": "Đánh dấu chưa đọc",
+      "star": "Gắn sao",
+      "unstar": "Bỏ gắn sao",
+      "search_placeholder": "Tìm trong thư",
+      "empty_inbox": "Không có thư trong thư mục này",
+      "empty_thread": "Chọn một thư để đọc",
+      "to": "Đến",
+      "cc": "Cc",
+      "bcc": "Bcc",
+      "subject": "Chủ đề",
+      "body": "Nội dung",
+      "attachments": "Tệp đính kèm",
+      "send": "Gửi",
+      "discard": "Hủy",
+      "save_draft": "Lưu nháp",
+      "pick_template": "Chọn mẫu",
+      "show_images": "Hiển thị hình ảnh",
+      "view_original": "Xem bản gốc",
+      "shortcut_help": "Phím tắt",
+      "related_emails": "Thư liên quan",
+      "no_related_emails": "Chưa có thư",
+      "ingest_enabled": "Nhận thư đến",
+      "add_account": "Thêm tài khoản",
+      "failed_retry": "Thử gửi lại",
+      "object.emailAccount": "Tài khoản email",
+      "object.emailAccounts": "Tài khoản email",
+      "object.emailThread": "Chuỗi thư",
+      "object.emailThreads": "Chuỗi thư",
+      "object.emailMessage": "Thư",
+      "object.emailMessages": "Thư",
+      "object.emailTemplate": "Mẫu thư",
+      "object.emailTemplates": "Mẫu thư",
+      "object.emailAttachment": "Tệp đính kèm",
+      "object.emailAttachments": "Tệp đính kèm"
+    }
+  }
+}

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
-import { IconShieldLock, IconPalette, IconSettings, IconUsers, IconPackages, IconDatabase, IconWebhook, IconBuildingSkyscraper, IconFileText, IconLanguage, IconAbc, IconLock, IconLayoutList, IconPlugConnected, IconChevronDown, IconX } from '@tabler/icons-react'
+import { IconShieldLock, IconPalette, IconSettings, IconUsers, IconPackages, IconDatabase, IconWebhook, IconBuildingSkyscraper, IconFileText, IconLanguage, IconAbc, IconLock, IconLayoutList, IconPlugConnected, IconChevronDown, IconX, IconMail } from '@tabler/icons-react'
 import { useLocale } from '../hooks/useLocale'
 
 const SETTINGS_SECTIONS = [
@@ -23,6 +23,7 @@ const SETTINGS_SECTIONS = [
       { labelKey: 'translations', path: '/settings/translations', icon: IconAbc },
       { labelKey: 'navigation', path: '/settings/navigation', icon: IconLayoutList },
       { labelKey: 'channels_title', path: '/settings/channels', icon: IconPlugConnected },
+      { labelKey: 'email_accounts_title', path: '/settings/email-accounts', icon: IconMail },
     ],
   },
   {

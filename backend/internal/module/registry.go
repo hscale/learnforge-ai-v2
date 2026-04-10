@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
+	"strings"
 
 	"bpms/internal/engine/entity"
 
@@ -32,16 +33,18 @@ func NewRegistry(pool *pgxpool.Pool, tableManager *entity.TableManager) *Registr
 func (r *Registry) Install(ctx context.Context, workspaceID uuid.UUID, schema string, manifest *ModuleManifest) error {
 	log.Printf("Installing module %s v%s into workspace %s", manifest.Name, manifest.Version, workspaceID)
 
-	// Check for duplicate installation
+	// Re-install is idempotent: the existing installation row (if any) is
+	// surfaced in the log but does NOT veto the flow. Every phase below uses
+	// UPSERT/ON CONFLICT DO NOTHING so re-running is safe and also picks up
+	// any manifest drift (new fields, nav items, translations, starter rows).
 	var existingCount int
-	err := r.pool.QueryRow(ctx,
+	if err := r.pool.QueryRow(ctx,
 		`SELECT COUNT(*) FROM metadata.module_installation WHERE workspace_id = $1 AND module_name = $2`,
-		workspaceID, manifest.Name).Scan(&existingCount)
-	if err != nil {
+		workspaceID, manifest.Name).Scan(&existingCount); err != nil {
 		return fmt.Errorf("check existing installation: %w", err)
 	}
 	if existingCount > 0 {
-		return fmt.Errorf("module %s is already installed in this workspace", manifest.Name)
+		log.Printf("  Module %s already installed — re-syncing manifest", manifest.Name)
 	}
 
 	// Create workspace schema if needed
@@ -277,6 +280,23 @@ func (r *Registry) Install(ctx context.Context, workspaceID uuid.UUID, schema st
 		log.Printf("  Created %d starter workflows", len(manifest.StarterWorkflows))
 	}
 
+	// Phase 3c: Seed rows from manifest (e.g., starter email templates)
+	if len(manifest.SeedRows) > 0 {
+		if err := r.SeedRowsFromManifest(ctx, schema, manifest); err != nil {
+			log.Printf("  Warning: seed rows: %v", err)
+		}
+	}
+
+	// Phase 3d: Post-install raw SQL (e.g., generated columns, GIN indexes).
+	// %SCHEMA% is replaced with the workspace schema at runtime. Use sparingly —
+	// this is an escape hatch for DDL that metadata can't express.
+	for _, rawSQL := range manifest.PostInstallSQL {
+		sql := strings.ReplaceAll(rawSQL, "%SCHEMA%", schema)
+		if _, err := r.pool.Exec(ctx, sql); err != nil {
+			log.Printf("  Warning: post-install SQL (%s): %v", manifest.Name, err)
+		}
+	}
+
 	// Phase 4: Create workspace base tables (attachment, favorite, note_target, task_target)
 	if err := r.createBaseTables(ctx, schema); err != nil {
 		return fmt.Errorf("create base tables: %w", err)
@@ -335,11 +355,14 @@ func (r *Registry) Install(ctx context.Context, workspaceID uuid.UUID, schema st
 		}
 	}
 
-	// Phase 5: Record module installation
-	_, err = r.pool.Exec(ctx, `
+	// Phase 5: Record module installation (idempotent on re-install)
+	_, err := r.pool.Exec(ctx, `
 		INSERT INTO metadata.module_installation
 			(id, workspace_id, module_name, module_version, created_at, updated_at)
 		VALUES ($1, $2, $3, $4, now(), now())
+		ON CONFLICT (workspace_id, module_name) DO UPDATE SET
+			module_version = EXCLUDED.module_version,
+			updated_at = now()
 	`, uuid.New(), workspaceID, manifest.Name, manifest.Version)
 	if err != nil {
 		return fmt.Errorf("record installation: %w", err)

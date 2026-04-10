@@ -2,6 +2,7 @@ import { useState, useRef, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAIChat } from '../hooks/useAIChat'
 import { useLocale } from '../hooks/useLocale'
+import { useMailThreadContext } from '../hooks/useMailThreadContext'
 import AIChatMessage from './AIChatMessage'
 import type { ChatMessage, ConversationSummary } from '../hooks/useAIChat'
 
@@ -239,11 +240,24 @@ interface Props {
 export default function AIChatPanel({ isOpen, onClose }: Props) {
   const { t, locale } = useLocale()
   const navigate = useNavigate()
-  const { messages, isLoading, sendMessage, clearSession, markRead,
+  const { messages, isLoading, sendMessage: rawSendMessage, clearSession, markRead,
     conversations, loadConversation, refreshConversations,
     deleteConversation, renameConversation } = useAIChat({
     onNavigate: (route: string) => navigate(route),
   })
+  const mailThreadId = useMailThreadContext()
+  const sendMessage = useCallback(
+    (text: string) => {
+      // When the user is viewing a mail thread, prepend a one-line context
+      // hint so phrases like "summarize this" or "draft a reply" resolve to
+      // the current thread without the user having to name it.
+      const decorated = mailThreadId
+        ? `[Context: you are currently viewing email thread ${mailThreadId}]\n${text}`
+        : text
+      rawSendMessage(decorated)
+    },
+    [mailThreadId, rawSendMessage],
+  )
   const [input, setInput] = useState('')
   const [showHistory, setShowHistory] = useState(false)
   const [renamingId, setRenamingId] = useState<string | null>(null)

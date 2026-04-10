@@ -31,6 +31,7 @@ import TranslationManager from './components/TranslationManager'
 import OnboardingPage from './pages/OnboardingPage'
 import SettingsNavigationPage from './pages/SettingsNavigationPage'
 import SettingsChannelsPage from './pages/SettingsChannelsPage'
+import SettingsEmailAccountsPage from './pages/SettingsEmailAccountsPage'
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated } = useAuth()
@@ -50,6 +51,19 @@ function PlatformRoute({ children }: { children: React.ReactNode }) {
   if (!isPlatformAdmin) return <Navigate to="/ai" replace />
   return <>{children}</>
 }
+
+// Lazy-loaded Mail module — heavy composer + sanitizer shouldn't inflate the main bundle
+const MailPage = lazy(() => import('./pages/MailPage'))
+
+const mailRouteElement = (
+  <ProtectedRoute>
+    <Layout>
+      <Suspense fallback={<div style={{ padding: 40, color: 'var(--text-light)' }}>Loading...</div>}>
+        <MailPage />
+      </Suspense>
+    </Layout>
+  </ProtectedRoute>
+)
 
 // Lazy-loaded platform admin pages
 const PlatformLayout = lazy(() => import('./components/PlatformLayout'))
@@ -178,6 +192,7 @@ export default function App() {
         <Route path="translations" element={<TranslationManager />} />
         <Route path="navigation" element={<SettingsNavigationPage />} />
         <Route path="channels" element={<SettingsChannelsPage />} />
+        <Route path="email-accounts" element={<SettingsEmailAccountsPage />} />
         <Route path="apis" element={<SettingsApisPage />} />
         <Route path="audit-log" element={<AuditLogPage />} />
       </Route>
@@ -215,6 +230,10 @@ export default function App() {
         }
       />
       <Route path="/inbox" element={<Navigate to="/tasks" replace />} />
+
+      <Route path="/mail" element={mailRouteElement} />
+      <Route path="/mail/:folder" element={mailRouteElement} />
+      <Route path="/mail/:folder/:threadId" element={mailRouteElement} />
 
       {/* Platform admin routes (lazy-loaded) */}
       <Route

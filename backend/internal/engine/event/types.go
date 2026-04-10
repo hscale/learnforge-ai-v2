@@ -22,6 +22,13 @@ const (
 
 	// Channel events (from channels-gateway)
 	ChannelMessageReceived EventType = "channel.message_received"
+
+	// Email module events (published by backend/internal/mail after persistence)
+	EmailReceived      EventType = "email.received"
+	EmailSent          EventType = "email.sent"
+	EmailBounced       EventType = "email.bounced"
+	EmailThreadStarted EventType = "email.thread_started"
+	EmailFromVip       EventType = "email.from_vip"
 )
 
 // Event represents something that happened in the system.

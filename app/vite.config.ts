@@ -17,6 +17,19 @@ const buildVersionPlugin = () => ({
   },
 })
 
+// Production builds must not silently fall back to localhost. If VITE_API_URL
+// isn't in the environment, fail fast so a misconfigured deploy can't ship
+// a bundle that calls http://localhost:9090 from a production origin.
+if (process.env.NODE_ENV !== 'development' && !process.env.VITE_API_URL) {
+  const isBuild = process.argv.includes('build')
+  if (isBuild) {
+    throw new Error(
+      'VITE_API_URL must be set for production builds. ' +
+        'Example: VITE_API_URL=https://app-api.isobpms.com npx vite build',
+    )
+  }
+}
+
 export default defineConfig({
   plugins: [react(), buildVersionPlugin()],
   resolve: {

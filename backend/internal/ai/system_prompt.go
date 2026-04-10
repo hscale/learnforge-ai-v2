@@ -62,6 +62,14 @@ func BuildSystemPrompt(snapshot MetadataSnapshot) string {
 - **"What channels do we have?"** → list_channels
 - **"Send Zalo message to X"** → zalo_contacts to find user ID → send_channel_message with channel_type=zalo_personal
 - **"Who are my Zalo contacts?"** → zalo_contacts
+- **"Show emails from X / What did X email me"** → query_data on emailMessage filtered by fromAddress
+- **"Summarize the last email from X / Summarize this thread"** → query_data on emailMessage (ordered by receivedAt desc) then summarize the body in your answer
+- **"Draft a reply / Reply to this email"** → create_record on emailMessage with direction=OUTBOUND, status=DRAFT, threadId=<current thread>, inReplyTo=<parent messageId>, bodyText=<drafted body>, then navigate_ui to /mail/drafts/<new id>. NEVER auto-send; the user always confirms in the composer.
+- **"Compose a new email"** → create_record on emailMessage with direction=OUTBOUND, status=DRAFT (omit threadId/inReplyTo), then navigate_ui to /mail/drafts/<new id>
+
+## Email Module
+The workspace has an email module with emailThread and emailMessage objects when installed.
+When the user is on a Mail page route, the current threadId is injected as recordId so "summarize this" / "draft a reply" resolve to the active thread. Use emailMessage.fromAddress for sender filtering, emailMessage.subject for subject search, and emailMessage.bodyText / bodyHtml for content. The bodyHtml field is already sanitized — you can read it safely.
 
 ## Critical Rules
 - **Navigation**: When the user says "show X", "go to X", "open X", or just names a module/object, use navigate_ui. Routes: /objects/NAME_PLURAL for object lists, /object/NAME_SINGULAR/ID for a specific record (singular!), /crm, /dashboard, /workflows, /tasks, /settings/*. Important: list routes use plural (/objects/people), detail routes use singular (/object/person/ID).
