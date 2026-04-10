@@ -1,5 +1,40 @@
 # Changelog
 
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## [Unreleased] — Email Module (PR #87)
+
+### Added
+- Email module with five metadata-driven objects (`emailAccount`, `emailThread`, `emailMessage`, `emailTemplate`, `emailAttachment`), nine relations including four cross-module links to CRM (person/company/opportunity), five workflow triggers (`email.received`, `email.sent`, `email.bounced`, `email.threadStarted`, `email.fromVip`), four workflow actions (`email.reply`, `email.replyAll`, `email.forward`, `email.sendTemplate`), three starter workflows (Notify on VIP sender, Auto-acknowledge support inbox, Convert unknown sender to lead), and three starter templates (Welcome, Meeting confirmation, Quote follow-up).
+- Native Go `backend/internal/mail/` package: Ingester subscribes to `ChannelMessageReceived`, parses MIME, resolves threads by `References` header chain, dedupes by RFC 5322 `Message-ID`, writes email_thread/email_message/email_attachment rows, stores attachment bytes under `/var/bpms/storage/email/<workspace>/<message>/`, auto-links inbound senders to CRM Person (by exact email) then Company (by exact domain). Sender delivers outbound messages via the channels-gateway and exposes `POST /mail/send`.
+- Lazy-loaded three-pane React `MailPage.tsx` with folder list, virtualized thread list, thread viewer with DOMPurify HTML rendering, modal composer with threading-aware reply/reply-all/forward (Reply-All self-cc exclusion), Gmail-style keyboard shortcuts (`j k r a f e # s / c ?`), shortcut help overlay, search, and module-missing empty state.
+- `RelatedEmails` sidebar component on CRM Person, Company, and Opportunity detail pages.
+- Settings → Email Accounts page — per-user account list, channel picker for linking, ingest-enabled toggle, delete.
+- Chatbot thread context injection: new `useMailThreadContext` hook + AIChatPanel `sendMessage` wrapper prepends a one-line context hint when the user is viewing `/mail/:folder/:threadId`, so "summarize this" and "draft a reply" resolve to the active thread with no backend changes.
+- Generic `SeedRowsDef` and `PostInstallSQL` manifest sections so any module can ship starter data and run one-off DDL without modifying the module registry.
+- Full-text search on emails via a tsvector GENERATED column + GIN index registered through the new `postInstallSql` hook.
+- `app/src/utils/time.ts` — `formatRelativeTimeShort` utility (ready for InboxPage and NotificationBell to adopt).
+- `app/src/utils/sanitizeHtml.ts` — shared DOMPurify policy.
+- 36 new EN + VI translation keys for the Mail UI, Settings → Email Accounts, and the chatbot flow.
+- AI system prompt additions teaching the chatbot the email object schema and the draft-reply flow (no new AI tool).
+
+### Changed
+- `Registry.Install` is now idempotent on re-install. Previously hard-errored on duplicate installation; now re-syncs the manifest and UPSERTs the `module_installation` row. Matches the existing UPSERT semantics of every other phase.
+- `vite.config.ts` fails the production build if `VITE_API_URL` is not set in the environment. Prevents silent `http://localhost:9090` fallback from being baked into the bundle.
+- `SettingsModulesPage.handleInstall` surfaces backend errors via `alert()` instead of silently proceeding.
+
+### Fixed
+- SSE `/events` endpoint was manually setting `Access-Control-Allow-Origin: *`, which clashed with the chi cors middleware's `AllowCredentials: true` (browsers reject wildcard origin when credentials are allowed). Removed the manual header; CORS now comes from the chi middleware alone.
+- `mail.Snippet` no longer byte-slices UTF-8 text. Now converts to `[]rune` before truncation so Vietnamese/Japanese/emoji bodies don't split mid-codepoint.
+- `mail.AutoLinkSender` dropped the unanchored `website LIKE '%domain%'` fallback. Was matching `notacme.test.com` when searching for `acme.test`, and the leading wildcard also defeated the btree index on `website`. Now uses exact `lower(domain_name) = $1`.
+- `MailPage` "Forward" button was wired to `openComposerNew` (blank composer). Now has a dedicated `openComposerForward` handler with proper `Fwd:` subject prefix and quoted-original body.
+- `MailPage` Reply-All excludes the current user's own email from the Cc list (self-cc prevention).
+- `MailPage` composer used a hardcoded `me@workspace.local` as from_address. Now uses the authenticated user's email from `useAuth()`.
+- `MailPage` drafts/sent folders previously showed inbox content. Now return empty until server-side message-direction filtering lands.
+
+### Removed
+- `MessageExists` pre-check from the mail ingest pipeline. Was a TOCTOU-racy redundant round-trip; the unique constraint on `message_id` is the authority, caught via `errors.As` on `*pgconn.PgError` with code `23505`.
+
 ## [054] AI-First UX Redesign — 2026-04-08
 
 ### Added
