@@ -277,3 +277,45 @@ State resets via `useEffect` on `plural` param change to prevent leaking across 
 - Wrapped in `<ReactFlowProvider>` (required by DuraDX)
 - Dark theme via `.dark` CSS class toggle on wrapper div
 - Workflow persistence via localStorage (future: backend API)
+
+## Email Module
+
+The Email module is the first BPMS module to combine metadata-driven storage with a native Go ingest service. Neither pure approach was acceptable: pure-metadata couldn't parse MIME, stream attachments, or resolve thread chains; pure-native would bypass the dynamic schema, break cross-module relations (Person/Company/Opportunity), and duplicate the CRUD/permissions stack. The hybrid design keeps all email rows in normal metadata tables (so they are queryable via GraphQL, filterable by views, editable in the generic record UI, and linkable from any object) while delegating MIME parsing, deduplication, threading, and channel I/O to a dedicated package.
+
+### Inbound Pipeline
+
+```
+channels-gateway webhook
+  → POST /webhooks/channel-message
+  → publish ChannelMessageReceived event
+  → mail.Ingester (subscribes on startup)
+    → parse MIME headers + body + attachments
+    → dedupe by RFC 5322 Message-ID (UNIQUE constraint, 23505 caught via errors.As)
+    → resolve thread via References header chain (fall back to new thread)
+    → write email_thread / email_message / email_attachment rows
+    → persist attachment bytes under /var/bpms/storage/email/<workspace>/<message>/
+    → AutoLinkSender: CRM Person by exact email → Company by exact domain
+    → publish email.received event
+```
+
+### Outbound Pipeline
+
+```
+composer draft (metadata CRUD writes email_message row, status=draft)
+  → POST /mail/send { messageId }
+  → mail.Sender loads draft
+    → resolve channel_instance via email_account.channelInstanceId
+    → channel.Service.SendMessage (routes through channels-gateway /internal/send)
+    → update email_message.status = sent (or failed with error)
+    → publish email.sent event
+```
+
+### Workflow Integration
+
+- **Triggers** — five node types (`email.received`, `email.sent`, `email.bounced`, `email.threadStarted`, `email.fromVip`) registered via manifest and auto-loaded into `metadata.workflow_node_type` on install.
+- **Actions** — four node types (`email.reply`, `email.replyAll`, `email.forward`, `email.sendTemplate`) mapped to `SendChannelAction` by the workflow executor, so no new executor code is needed.
+- **Starter workflows** — three pre-built examples (Notify on VIP sender, Auto-acknowledge support inbox, Convert unknown sender to lead) shipped as draft `workflow_definition` rows by the standard starter-workflow hook.
+
+### Chatbot Integration
+
+No new AI tool. The chatbot learns the email object schema and draft-reply flow via system prompt additions. A frontend `useMailThreadContext` hook plus an AIChatPanel `sendMessage` wrapper prepends a one-line context hint (current thread ID and subject) to user messages sent while viewing `/mail/:folder/:threadId`, so prompts like "summarize this" or "draft a reply" resolve to the active thread using existing metadata-query and record-update tools.
