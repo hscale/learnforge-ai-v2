@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
+	"strings"
 
 	"bpms/internal/engine/entity"
 
@@ -281,6 +282,16 @@ func (r *Registry) Install(ctx context.Context, workspaceID uuid.UUID, schema st
 	if len(manifest.SeedRows) > 0 {
 		if err := r.SeedRowsFromManifest(ctx, schema, manifest); err != nil {
 			log.Printf("  Warning: seed rows: %v", err)
+		}
+	}
+
+	// Phase 3d: Post-install raw SQL (e.g., generated columns, GIN indexes).
+	// %SCHEMA% is replaced with the workspace schema at runtime. Use sparingly —
+	// this is an escape hatch for DDL that metadata can't express.
+	for _, rawSQL := range manifest.PostInstallSQL {
+		sql := strings.ReplaceAll(rawSQL, "%SCHEMA%", schema)
+		if _, err := r.pool.Exec(ctx, sql); err != nil {
+			log.Printf("  Warning: post-install SQL (%s): %v", manifest.Name, err)
 		}
 	}
 

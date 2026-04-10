@@ -93,6 +93,7 @@ func main() {
 	// messages into the workspace email_thread / email_message / email_attachment tables.
 	mailIngester := mailpkg.NewIngester(pool, eventBus)
 	mailIngester.Register()
+	mailSender := mailpkg.NewSender(pool, eventBus, nil) // channelSvc wired below once it exists
 
 	// View engine
 	viewEngine := viewpkg.NewEngine(pool)
@@ -113,6 +114,7 @@ func main() {
 
 	// Channel service (proxy to channels-gateway)
 	channelSvc := channel.NewService(cfg.Channels.GatewayURL, cfg.Channels.AdminToken)
+	mailSender.SetChannelService(channelSvc)
 
 	// Notification service
 	notifSvc := notification.NewService(pool)
@@ -337,6 +339,9 @@ func main() {
 
 		// SSE realtime events endpoint
 		r.Get("/events", sseHandler.ServeHTTP)
+
+		// Mail module outbound send
+		r.Post("/mail/send", mailSender.ServeHTTP)
 
 		// Dynamic GraphQL schema endpoint
 		r.Get("/graphql/schema", func(w http.ResponseWriter, r *http.Request) {

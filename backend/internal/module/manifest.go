@@ -12,6 +12,7 @@ type ModuleManifest struct {
 	Actions          []WorkflowNodeDef            `json:"actions,omitempty"`
 	StarterWorkflows []StarterWorkflowDef         `json:"starterWorkflows,omitempty"`
 	SeedRows         []SeedRowsDef                `json:"seedRows,omitempty"`
+	PostInstallSQL   []string                     `json:"postInstallSql,omitempty"`
 	Navigation       []NavigationDef              `json:"navigation,omitempty"`
 	Translations     map[string]map[string]string `json:"translations,omitempty"` // lang → key → value
 	Settings         []SettingDef                 `json:"settings,omitempty"`

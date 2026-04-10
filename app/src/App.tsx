@@ -31,6 +31,7 @@ import TranslationManager from './components/TranslationManager'
 import OnboardingPage from './pages/OnboardingPage'
 import SettingsNavigationPage from './pages/SettingsNavigationPage'
 import SettingsChannelsPage from './pages/SettingsChannelsPage'
+import SettingsEmailAccountsPage from './pages/SettingsEmailAccountsPage'
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated } = useAuth()
@@ -191,6 +192,7 @@ export default function App() {
         <Route path="translations" element={<TranslationManager />} />
         <Route path="navigation" element={<SettingsNavigationPage />} />
         <Route path="channels" element={<SettingsChannelsPage />} />
+        <Route path="email-accounts" element={<SettingsEmailAccountsPage />} />
         <Route path="apis" element={<SettingsApisPage />} />
         <Route path="audit-log" element={<AuditLogPage />} />
       </Route>

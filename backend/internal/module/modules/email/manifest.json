@@ -289,6 +289,10 @@
       }
     }
   ],
+  "postInstallSql": [
+    "ALTER TABLE %SCHEMA%.email_message ADD COLUMN IF NOT EXISTS search_vector tsvector GENERATED ALWAYS AS (setweight(to_tsvector('simple', coalesce(from_address,'')), 'A') || setweight(to_tsvector('simple', coalesce(subject,'')), 'B') || setweight(to_tsvector('simple', coalesce(body_text,'')), 'C')) STORED",
+    "CREATE INDEX IF NOT EXISTS email_message_search_idx ON %SCHEMA%.email_message USING GIN (search_vector)"
+  ],
   "seedRows": [
     {
       "objectName": "emailTemplate",

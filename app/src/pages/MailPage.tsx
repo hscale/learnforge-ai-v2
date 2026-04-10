@@ -21,8 +21,11 @@ import {
 } from '@tabler/icons-react'
 import { useLocale } from '../hooks/useLocale'
 import { useAuth } from '../hooks/useAuth'
+import { getValidToken } from '../graphql/client'
 import { formatRelativeTimeShort } from '../utils/time'
 import { sanitizeEmailHtml } from '../utils/sanitizeHtml'
+
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:9090'
 
 const ThreadState = { OPEN: 'OPEN', ARCHIVED: 'ARCHIVED', TRASH: 'TRASH' } as const
 const MsgDirection = { INBOUND: 'INBOUND', OUTBOUND: 'OUTBOUND' } as const
@@ -397,12 +400,13 @@ export default function MailPage() {
     return () => window.removeEventListener('keydown', handler)
   }, [navigateNextPrev, openComposerReply, openComposerForward, archiveCurrent, trashCurrent, starLastMessage, openComposerNew])
 
-  const saveDraft = useCallback(() => {
+  const sendComposer = useCallback(async () => {
     const toList = composer.to
       .split(',')
       .map((s) => s.trim())
       .filter(Boolean)
-    createDraft({
+    if (toList.length === 0) return
+    const draftResult = await createDraft({
       variables: {
         threadId: composer.threadId,
         inReplyTo: composer.inReplyTo,
@@ -412,7 +416,19 @@ export default function MailPage() {
         bodyText: composer.body,
         bodyHtml: sanitizeEmailHtml(composer.body.replace(/\n/g, '<br />')),
       },
-    }).then(() => setComposer(emptyComposer))
+    })
+    const draftId = (draftResult.data as any)?.createOneEmailMessage?.id
+    if (!draftId) {
+      setComposer(emptyComposer)
+      return
+    }
+    const token = await getValidToken()
+    await fetch(`${API_URL}/mail/send`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ messageId: draftId }),
+    })
+    setComposer(emptyComposer)
   }, [composer, createDraft, user])
 
   if (moduleMissing) {
@@ -761,7 +777,7 @@ export default function MailPage() {
                 {t('discard')}
               </button>
               <button
-                onClick={saveDraft}
+                onClick={sendComposer}
                 style={{
                   padding: '8px 14px',
                   background: 'var(--primary)',
@@ -777,7 +793,7 @@ export default function MailPage() {
                 }}
               >
                 <IconSend size={14} />
-                {t('save_draft')}
+                {t('send')}
               </button>
             </div>
           </div>
