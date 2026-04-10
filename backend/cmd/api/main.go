@@ -19,6 +19,7 @@ import (
 	"bpms/internal/engine/event"
 	"bpms/internal/engine/process"
 	wfengine "bpms/internal/engine/workflow"
+	mailpkg "bpms/internal/mail"
 	viewpkg "bpms/internal/engine/view"
 	gql "bpms/internal/graphql"
 	i18npkg "bpms/internal/i18n"
@@ -87,6 +88,11 @@ func main() {
 	// Automation engine (subscribes to entity events)
 	automationEngine := automation.NewEngine(pool)
 	automationEngine.RegisterWithBus(eventBus)
+
+	// Mail ingest: subscribes to ChannelMessageReceived and persists email
+	// messages into the workspace email_thread / email_message / email_attachment tables.
+	mailIngester := mailpkg.NewIngester(pool, eventBus)
+	mailIngester.Register()
 
 	// View engine
 	viewEngine := viewpkg.NewEngine(pool)

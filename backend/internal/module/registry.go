@@ -277,6 +277,13 @@ func (r *Registry) Install(ctx context.Context, workspaceID uuid.UUID, schema st
 		log.Printf("  Created %d starter workflows", len(manifest.StarterWorkflows))
 	}
 
+	// Phase 3c: Seed rows from manifest (e.g., starter email templates)
+	if len(manifest.SeedRows) > 0 {
+		if err := r.SeedRowsFromManifest(ctx, schema, manifest); err != nil {
+			log.Printf("  Warning: seed rows: %v", err)
+		}
+	}
+
 	// Phase 4: Create workspace base tables (attachment, favorite, note_target, task_target)
 	if err := r.createBaseTables(ctx, schema); err != nil {
 		return fmt.Errorf("create base tables: %w", err)

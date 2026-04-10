@@ -51,6 +51,19 @@ function PlatformRoute({ children }: { children: React.ReactNode }) {
   return <>{children}</>
 }
 
+// Lazy-loaded Mail module — heavy composer + sanitizer shouldn't inflate the main bundle
+const MailPage = lazy(() => import('./pages/MailPage'))
+
+const mailRouteElement = (
+  <ProtectedRoute>
+    <Layout>
+      <Suspense fallback={<div style={{ padding: 40, color: 'var(--text-light)' }}>Loading...</div>}>
+        <MailPage />
+      </Suspense>
+    </Layout>
+  </ProtectedRoute>
+)
+
 // Lazy-loaded platform admin pages
 const PlatformLayout = lazy(() => import('./components/PlatformLayout'))
 const PlatformDashboardPage = lazy(() => import('./pages/platform/PlatformDashboardPage'))
@@ -215,6 +228,10 @@ export default function App() {
         }
       />
       <Route path="/inbox" element={<Navigate to="/tasks" replace />} />
+
+      <Route path="/mail" element={mailRouteElement} />
+      <Route path="/mail/:folder" element={mailRouteElement} />
+      <Route path="/mail/:folder/:threadId" element={mailRouteElement} />
 
       {/* Platform admin routes (lazy-loaded) */}
       <Route

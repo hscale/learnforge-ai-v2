@@ -38,12 +38,15 @@ func NewActionRegistry(pool *pgxpool.Pool, channelsGatewayURL string) *ActionReg
 	r.Register("createRecord", &CreateRecordAction{pool: pool})
 	r.Register("updateRecord", &UpdateRecordAction{pool: pool})
 	r.Register("deleteRecord", &DeleteRecordAction{pool: pool})
+	var emailHandler ActionHandler
 	if channelsGatewayURL != "" {
-		// Route email through channels gateway
-		r.Register("sendEmail", &SendChannelAction{gatewayURL: channelsGatewayURL})
-		r.Register("sendChannel", &SendChannelAction{gatewayURL: channelsGatewayURL})
+		emailHandler = &SendChannelAction{gatewayURL: channelsGatewayURL}
+		r.Register("sendChannel", emailHandler)
 	} else {
-		r.Register("sendEmail", &NotifyAction{pool: pool}) // falls back to in-app notification
+		emailHandler = &NotifyAction{pool: pool} // in-app fallback when gateway absent
+	}
+	for _, name := range []string{"sendEmail", "email.reply", "email.replyAll", "email.forward", "email.sendTemplate"} {
+		r.Register(name, emailHandler)
 	}
 	r.Register("sendNotification", &NotifyAction{pool: pool})
 	r.Register("createTask", &CreateTaskAction{pool: pool})

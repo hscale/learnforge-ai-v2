@@ -5,6 +5,7 @@ import { useMutation } from '@apollo/client/react'
 import { client } from '../graphql/client'
 import RecordForm from '../components/RecordForm'
 import RelatedRecords from '../components/RelatedRecords'
+import RelatedEmails from '../components/RelatedEmails'
 import ActivityTimeline from '../components/ActivityTimeline'
 import { snakeToLabel, pluralToSingular } from '../utils/strings'
 import { useLocale } from '../hooks/useLocale'
@@ -161,6 +162,7 @@ export default function RecordDetailPage() {
 
         <div className="record-detail-sidebar">
           <RelatedRecords singular={singular || ''} recordId={id || ''} />
+          <RelatedEmails singular={singular || ''} recordId={id || ''} />
           <ActivityTimeline singular={singular || ''} recordId={id || ''} />
         </div>
       </div>

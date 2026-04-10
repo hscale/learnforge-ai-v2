@@ -11,10 +11,21 @@ type ModuleManifest struct {
 	Triggers         []WorkflowNodeDef            `json:"triggers,omitempty"`
 	Actions          []WorkflowNodeDef            `json:"actions,omitempty"`
 	StarterWorkflows []StarterWorkflowDef         `json:"starterWorkflows,omitempty"`
+	SeedRows         []SeedRowsDef                `json:"seedRows,omitempty"`
 	Navigation       []NavigationDef              `json:"navigation,omitempty"`
 	Translations     map[string]map[string]string `json:"translations,omitempty"` // lang → key → value
 	Settings         []SettingDef                 `json:"settings,omitempty"`
 	Permissions      []ManifestPermission         `json:"permissions,omitempty"`
+}
+
+// SeedRowsDef seeds data rows into a module object's table on install.
+// The registry inserts each row into the workspace schema's table matching the camelCase object name.
+// Existing rows matched by uniqueBy are updated; otherwise inserted. Use sparingly — this is
+// for ship-in-box content like starter templates, not for user data.
+type SeedRowsDef struct {
+	ObjectName string                   `json:"objectName"`
+	UniqueBy   string                   `json:"uniqueBy,omitempty"`
+	Rows       []map[string]interface{} `json:"rows"`
 }
 
 // StarterWorkflowDef defines a pre-built workflow that ships with a module.
