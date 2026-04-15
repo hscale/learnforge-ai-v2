@@ -1,11 +1,11 @@
 {
-  "name": "ISO BPMS",
-  "short_name": "ISO BPMS",
-  "description": "Metadata-Driven Business Process Management",
+  "name": "LearnForge AI | TASCO",
+  "short_name": "LearnForge",
+  "description": "AI-Powered Course Generator for TASCO L&D",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#132f5e",
-  "theme_color": "#132f5e",
+  "background_color": "#1B2A4A",
+  "theme_color": "#1B2A4A",
   "icons": [
     {
       "src": "/favicon.svg",

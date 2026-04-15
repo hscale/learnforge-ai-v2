@@ -23,7 +23,7 @@ import './index.css'
         currentVersion = version
       } else if (version !== currentVersion) {
         // New build detected — reload on next navigation or after idle
-        console.log('[BPMS] New build detected, reloading...')
+        console.log('[LearnForge] New build detected, reloading...')
         window.location.reload()
       }
     } catch { /* ignore fetch errors */ }

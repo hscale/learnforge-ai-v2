@@ -129,7 +129,7 @@
   "other": "Khác",
   "signing_in": "Đang đăng nhập...",
   "creating_account": "Đang tạo tài khoản...",
-  "get_started": "Bắt đầu với ISO BPMS",
+  "get_started": "Bắt đầu với LearnForge AI",
 
   "member": "Thành viên",
   "members_list": "Thành viên",
@@ -697,7 +697,7 @@
   "link_google": "Liên kết Google",
   "profile_saved": "Đã lưu hồ sơ",
   "appearance_title": "Giao diện",
-  "appearance_desc": "Tùy chỉnh giao diện BPMS.",
+  "appearance_desc": "Tùy chỉnh giao diện LearnForge.",
   "theme_system": "Hệ thống",
   "theme_auto_desc": "Theo cài đặt thiết bị",
   "language_title": "Ngôn ngữ",
@@ -746,7 +746,7 @@
   "no_description": "Không có mô tả",
   "uninstall": "Gỡ cài đặt",
 
-  "onboard_welcome": "Chào mừng đến ISO BPMS",
+  "onboard_welcome": "Chào mừng đến LearnForge AI",
   "onboard_subtitle": "Hãy thiết lập không gian làm việc",
   "onboard_describe": "Mô tả doanh nghiệp",
   "onboard_ai_desc": "Cho chúng tôi biết bạn làm gì, AI sẽ thiết lập không gian làm việc phù hợp.",
