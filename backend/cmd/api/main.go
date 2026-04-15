@@ -12,6 +12,7 @@ import (
 	"bpms/internal/auth"
 	"bpms/internal/channel"
 	"bpms/internal/config"
+	"bpms/internal/dashscope"
 	"bpms/internal/core/repository"
 	"bpms/internal/core/service"
 	"bpms/internal/engine/automation"
@@ -23,6 +24,7 @@ import (
 	viewpkg "bpms/internal/engine/view"
 	gql "bpms/internal/graphql"
 	i18npkg "bpms/internal/i18n"
+	"bpms/internal/learnforge"
 	"bpms/internal/metadata"
 	"bpms/internal/migration"
 	"bpms/internal/module"
@@ -179,6 +181,21 @@ func main() {
 		log.Println("AI chatbot disabled (AI_API_KEY not set)")
 	}
 
+	// LearnForge AI course generation module
+	var learnforgeHandler *learnforge.Handler
+	if cfg.DashScope.APIKey != "" {
+		dsClient := dashscope.NewClient(cfg.DashScope.APIKey, cfg.DashScope.Endpoint)
+		lfStore := learnforge.NewStore(pool)
+		if err := lfStore.EnsureTables(ctx); err != nil {
+			log.Printf("WARNING: LearnForge table creation failed: %v", err)
+		}
+		lfPipeline := learnforge.NewPipeline(dsClient, lfStore)
+		learnforgeHandler = learnforge.NewHandler(lfStore, lfPipeline, cfg.Storage.Path)
+		log.Printf("LearnForge AI enabled (DashScope endpoint: %s)", cfg.DashScope.Endpoint)
+	} else {
+		log.Println("LearnForge AI disabled (DASHSCOPE_API_KEY not set)")
+	}
+
 	// GraphQL handlers
 	graphqlHandler := gql.NewHandler(pool, entityEngine, authSvc, tokenSvc)
 	graphqlHandler.SetProcessResolver(gql.NewProcessResolver(processEngine))
@@ -304,13 +321,13 @@ func main() {
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")
-		w.Write([]byte(`{"status":"ok","service":"bpms"}`))
+		w.Write([]byte(`{"status":"ok","service":"learnforge-ai"}`))
 	})
 
 	// API info
 	r.Get("/api", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		w.Write([]byte(`{"service":"bpms","version":"0.2.0"}`))
+		w.Write([]byte(`{"service":"learnforge-ai","version":"2.0.0","platform":"isobpms"}`))
 	})
 
 	// GraphQL Playground (GET /graphql serves a UI)
@@ -342,6 +359,11 @@ func main() {
 
 		// Mail module outbound send
 		r.Post("/mail/send", mailSender.ServeHTTP)
+
+		// LearnForge AI course generation endpoints
+		if learnforgeHandler != nil {
+			learnforgeHandler.RegisterRoutes(r)
+		}
 
 		// Dynamic GraphQL schema endpoint
 		r.Get("/graphql/schema", func(w http.ResponseWriter, r *http.Request) {
@@ -377,7 +399,7 @@ func main() {
 	if cfg.Channels.GatewayURL != "" {
 		log.Printf("Channels gateway enabled (%s)", cfg.Channels.GatewayURL)
 	}
-	log.Printf("bpms API listening on :%s", cfg.Port)
+	log.Printf("LearnForge AI v2 (isobpms) listening on :%s", cfg.Port)
 	log.Fatal(http.ListenAndServe(":"+cfg.Port, r))
 }
 

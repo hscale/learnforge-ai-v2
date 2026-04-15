@@ -9,14 +9,21 @@ import (
 
 // Config holds all application configuration.
 type Config struct {
-	Port     string
-	Database DatabaseConfig
-	JWT      JWTConfig
-	Redis    RedisConfig
-	DuraDX   DuraDXConfig
-	Storage  StorageConfig
-	AI       AIConfig
-	Channels ChannelsConfig
+	Port      string
+	Database  DatabaseConfig
+	JWT       JWTConfig
+	Redis     RedisConfig
+	DuraDX    DuraDXConfig
+	Storage   StorageConfig
+	AI        AIConfig
+	Channels  ChannelsConfig
+	DashScope DashScopeConfig
+}
+
+// DashScopeConfig holds Alibaba Cloud DashScope API settings for Qwen models.
+type DashScopeConfig struct {
+	APIKey   string
+	Endpoint string
 }
 
 // ChannelsConfig holds channels gateway integration settings.
@@ -73,7 +80,7 @@ func Load() (*Config, error) {
 	}
 
 	return &Config{
-		Port: envOr("PORT", "8080"),
+		Port: envOr("PORT", "9093"),
 		Database: DatabaseConfig{
 			URL:             dbURL,
 			MaxConns:        int32(envInt("DB_MAX_CONNS", 25)),
@@ -104,8 +111,12 @@ func Load() (*Config, error) {
 			Model:   envOr("AI_MODEL", "gemini-2.5-pro"),
 		},
 		Channels: ChannelsConfig{
-			GatewayURL: os.Getenv("CHANNELS_GATEWAY_URL"), // empty = channels disabled
+			GatewayURL: os.Getenv("CHANNELS_GATEWAY_URL"),
 			AdminToken: os.Getenv("CHANNELS_ADMIN_TOKEN"),
+		},
+		DashScope: DashScopeConfig{
+			APIKey:   os.Getenv("DASHSCOPE_API_KEY"),
+			Endpoint: envOr("DASHSCOPE_ENDPOINT", "https://coding-intl.dashscope.aliyuncs.com/apps/anthropic"),
 		},
 	}, nil
 }

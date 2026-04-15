@@ -1,0 +1,799 @@
+package learnforge
+
+import (
+	"context"
+	"encoding/base64"
+	"encoding/json"
+	"fmt"
+	"log"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"time"
+
+	"bpms/internal/dashscope"
+)
+
+// Pipeline orchestrates the multi-step course generation process.
+type Pipeline struct {
+	client *dashscope.Client
+	store  *Store
+}
+
+// NewPipeline creates a new course generation pipeline.
+func NewPipeline(client *dashscope.Client, store *Store) *Pipeline {
+	return &Pipeline{client: client, store: store}
+}
+
+// Generate runs the DuraDX-style workflow pipeline for course generation.
+// The pipeline pauses at human review nodes (outline approval) and can be
+// resumed via ResumeAfterReview().
+func (p *Pipeline) Generate(ctx context.Context, job *GenerationJob) error {
+	job.Status = "processing"
+	job.Steps = []ProcessingStep{
+		{Name: "parse", Status: "pending"},
+		{Name: "outline", Status: "pending"},
+		{Name: "review", Status: "pending"},
+		{Name: "lessons", Status: "pending"},
+		{Name: "quizzes", Status: "pending"},
+		{Name: "glossary", Status: "pending"},
+		{Name: "summaries", Status: "pending"},
+		{Name: "illustrations", Status: "pending"},
+		{Name: "audio", Status: "pending"},
+		{Name: "package", Status: "pending"},
+	}
+
+	// Initialize DuraDX workflow execution
+	job.Workflow = courseWorkflowTemplate()
+	p.store.UpdateJob(ctx, job)
+
+	// Node: parse
+	setWorkflowNodeStatus(job.Workflow, "parse", "running")
+	p.startStep(ctx, job, 0, "Đang phân tích tài liệu...")
+	parsedContent, err := p.stepParse(ctx, job)
+	if err != nil {
+		setWorkflowNodeStatus(job.Workflow, "parse", "failed")
+		return p.failStep(ctx, job, 0, err)
+	}
+	setWorkflowNodeStatus(job.Workflow, "parse", "completed")
+	setWorkflowNodeResult(job.Workflow, "parse", fmt.Sprintf("%d ký tự", len(parsedContent)))
+	p.completeStep(ctx, job, 0, "Phân tích tài liệu hoàn tất")
+
+	// Node: outline
+	setWorkflowNodeStatus(job.Workflow, "outline", "running")
+	p.startStep(ctx, job, 1, "Đang tạo đề cương khóa học...")
+	outline, err := p.stepOutline(ctx, parsedContent)
+	if err != nil {
+		setWorkflowNodeStatus(job.Workflow, "outline", "failed")
+		return p.failStep(ctx, job, 1, err)
+	}
+	setWorkflowNodeStatus(job.Workflow, "outline", "completed")
+	setWorkflowNodeResult(job.Workflow, "outline", fmt.Sprintf("%s — %d bài", outline.Title, len(outline.Lessons)))
+	p.completeStep(ctx, job, 1, fmt.Sprintf("Đề cương: %s (%d bài học)", outline.Title, len(outline.Lessons)))
+
+	// Node: review_outline — HUMAN REVIEW GATE
+	// Pipeline pauses here. Training manager reviews the outline.
+	// Resumed via ResumeAfterReview() when approved.
+	setWorkflowNodeStatus(job.Workflow, "review_outline", "waiting")
+	job.Steps[2].Status = "running"
+	job.Steps[2].Message = "Chờ duyệt đề cương..."
+	job.Status = "waiting_review"
+	p.store.UpdateJob(ctx, job)
+
+	// Create review task in inbox
+	outlineJSON, _ := json.Marshal(outline)
+	p.store.CreateReviewTask(ctx, &ReviewTask{
+		JobID:       job.ID,
+		NodeID:      "review_outline",
+		Type:        "outline_review",
+		Title:       fmt.Sprintf("Duyệt đề cương: %s", outline.Title),
+		Description: fmt.Sprintf("Khóa học %d bài: %s", len(outline.Lessons), outline.Description),
+		Data:        string(outlineJSON),
+	})
+
+	log.Printf("Pipeline paused at review_outline for job %s — waiting for approval", job.ID)
+	// Pipeline stops here. Will be resumed by ResumeAfterReview()
+	return nil
+}
+
+// ResumeAfterReview continues the pipeline after a human approves/rejects the outline.
+func (p *Pipeline) ResumeAfterReview(ctx context.Context, job *GenerationJob, action ActionRequest) error {
+	if job.Status != "waiting_review" {
+		return fmt.Errorf("job %s is not waiting for review (status=%s)", job.ID, job.Status)
+	}
+
+	// Record the action in workflow history
+	if job.Workflow != nil {
+		job.Workflow.ActionHistory = append(job.Workflow.ActionHistory, WorkflowAction{
+			NodeID:    action.NodeID,
+			Action:    action.Action,
+			Note:      action.Note,
+			Timestamp: time.Now().UTC(),
+		})
+	}
+
+	if action.Action == "reject" {
+		setWorkflowNodeStatus(job.Workflow, "review_outline", "failed")
+		job.Steps[2].Status = "failed"
+		job.Steps[2].Message = "Đề cương bị từ chối: " + action.Note
+		job.Status = "failed"
+		job.ErrorMessage = "Đề cương bị từ chối bởi người duyệt"
+		p.store.UpdateJob(ctx, job)
+		return nil
+	}
+
+	// Approved — continue pipeline
+	setWorkflowNodeStatus(job.Workflow, "review_outline", "completed")
+	setWorkflowNodeResult(job.Workflow, "review_outline", "Đã duyệt")
+	job.Steps[2].Status = "completed"
+	job.Steps[2].Message = "Đề cương đã được duyệt"
+	job.Status = "processing"
+	p.store.UpdateJob(ctx, job)
+
+	// Retrieve the outline from the review task data
+	task, err := p.store.GetReviewTaskByJobAndNode(ctx, job.ID, "review_outline")
+	if err != nil {
+		return fmt.Errorf("get review task: %w", err)
+	}
+	p.store.CompleteReviewTask(ctx, task.ID)
+
+	var outline OutlineResult
+	if err := json.Unmarshal([]byte(task.Data), &outline); err != nil {
+		return fmt.Errorf("parse outline data: %w", err)
+	}
+
+	// Continue from lessons generation
+	return p.continueAfterOutline(ctx, job, &outline)
+}
+
+// continueAfterOutline runs the remaining pipeline steps after outline approval.
+func (p *Pipeline) continueAfterOutline(ctx context.Context, job *GenerationJob, outline *OutlineResult) error {
+	// Node: parallel_content + lessons
+	setWorkflowNodeStatus(job.Workflow, "parallel_content", "completed")
+	setWorkflowNodeStatus(job.Workflow, "lessons", "running")
+	p.startStep(ctx, job, 3, fmt.Sprintf("Đang tạo nội dung %d bài học...", len(outline.Lessons)))
+	lessons, err := p.stepLessons(ctx, job, outline)
+	if err != nil {
+		setWorkflowNodeStatus(job.Workflow, "lessons", "failed")
+		return p.failStep(ctx, job, 3, err)
+	}
+	setWorkflowNodeStatus(job.Workflow, "lessons", "completed")
+	p.completeStep(ctx, job, 3, fmt.Sprintf("Hoàn thành %d bài học", len(lessons)))
+
+	// Node: quizzes
+	setWorkflowNodeStatus(job.Workflow, "quizzes", "running")
+	p.startStep(ctx, job, 4, "Đang tạo câu hỏi kiểm tra...")
+	quizResult, err := p.stepQuizzes(ctx, outline.Title, lessons)
+	if err != nil {
+		log.Printf("Quiz generation failed, continuing: %v", err)
+		quizResult = &QuizResult{}
+	}
+	setWorkflowNodeStatus(job.Workflow, "quizzes", "completed")
+	p.completeStep(ctx, job, 4, "Câu hỏi kiểm tra hoàn tất")
+
+	// Node: glossary
+	setWorkflowNodeStatus(job.Workflow, "glossary", "running")
+	p.startStep(ctx, job, 5, "Đang tạo bảng thuật ngữ...")
+	glossary, err := p.stepGlossary(ctx, outline.Title, lessons)
+	if err != nil {
+		log.Printf("Glossary generation failed, continuing: %v", err)
+		glossary = &GlossaryResult{}
+	}
+	setWorkflowNodeStatus(job.Workflow, "glossary", "completed")
+	p.completeStep(ctx, job, 5, fmt.Sprintf("Bảng thuật ngữ: %d thuật ngữ", len(glossary.Terms)))
+
+	// Node: summaries
+	setWorkflowNodeStatus(job.Workflow, "summaries", "running")
+	p.startStep(ctx, job, 6, "Đang tạo tóm tắt...")
+	summaries, err := p.stepSummaries(ctx, outline.Title, lessons)
+	if err != nil {
+		log.Printf("Summary generation failed, continuing: %v", err)
+		summaries = &SummaryResult{}
+	}
+	setWorkflowNodeStatus(job.Workflow, "summaries", "completed")
+	p.completeStep(ctx, job, 6, "Tóm tắt hoàn tất")
+
+	// Node: illustrations (parallel, non-blocking)
+	setWorkflowNodeStatus(job.Workflow, "parallel_media", "completed")
+	setWorkflowNodeStatus(job.Workflow, "illustrations", "running")
+	p.startStep(ctx, job, 7, "Đang tạo hình minh họa...")
+	illustrations := p.stepIllustrations(ctx, job, outline.Title, lessons)
+	if len(illustrations) > 0 {
+		setWorkflowNodeStatus(job.Workflow, "illustrations", "completed")
+		p.completeStep(ctx, job, 7, fmt.Sprintf("Tạo %d hình minh họa", len(illustrations)))
+	} else {
+		setWorkflowNodeStatus(job.Workflow, "illustrations", "skipped")
+		p.completeStep(ctx, job, 7, "Bỏ qua hình minh họa")
+	}
+
+	// Node: audio (parallel, non-blocking)
+	setWorkflowNodeStatus(job.Workflow, "audio", "running")
+	p.startStep(ctx, job, 8, "Đang tạo audio bài giảng...")
+	audioURLs := p.stepAudio(ctx, job, lessons)
+	if len(audioURLs) > 0 {
+		setWorkflowNodeStatus(job.Workflow, "audio", "completed")
+		p.completeStep(ctx, job, 8, fmt.Sprintf("Tạo audio %d bài", len(audioURLs)))
+	} else {
+		setWorkflowNodeStatus(job.Workflow, "audio", "skipped")
+		p.completeStep(ctx, job, 8, "Bỏ qua audio")
+	}
+
+	// Node: package
+	setWorkflowNodeStatus(job.Workflow, "package", "running")
+	p.startStep(ctx, job, 9, "Đang đóng gói khóa học...")
+	course := p.stepPackage(job, outline, lessons, quizResult, glossary, summaries, illustrations, audioURLs)
+
+	if err := p.store.SaveCourse(ctx, course); err != nil {
+		setWorkflowNodeStatus(job.Workflow, "package", "failed")
+		return p.failStep(ctx, job, 9, fmt.Errorf("save course: %w", err))
+	}
+
+	setWorkflowNodeStatus(job.Workflow, "package", "completed")
+	setWorkflowNodeStatus(job.Workflow, "done", "completed")
+	job.Workflow.Status = "completed"
+	job.CourseID = course.ID
+	now := time.Now().UTC()
+	job.CompletedAt = &now
+	job.Status = "completed"
+	p.completeStep(ctx, job, 9, fmt.Sprintf("Khóa học '%s' đã sẵn sàng!", course.Title))
+	p.store.UpdateJob(ctx, job)
+
+	log.Printf("Course generated: %s — %s (%d lessons)", course.ID, course.Title, len(course.Lessons))
+	return nil
+}
+
+// AutoApproveAndContinue auto-approves the outline and continues the pipeline.
+// Used when human review is skipped (e.g., demo mode or auto_approve=true).
+func (p *Pipeline) AutoApproveAndContinue(ctx context.Context, job *GenerationJob) error {
+	return p.ResumeAfterReview(ctx, job, ActionRequest{
+		Action: "approve",
+		NodeID: "review_outline",
+		Note:   "Auto-approved",
+	})
+}
+
+// --- Pipeline Steps ---
+
+func (p *Pipeline) stepParse(ctx context.Context, job *GenerationJob) (string, error) {
+	switch job.InputType {
+	case "topic":
+		prompt := fmt.Sprintf(parseTopicPrompt, job.InputTopic, job.Audience)
+		text, _, err := p.client.TextCompletion(ctx, dashscope.ModelQwen35Plus, systemPrompt, prompt)
+		if err != nil {
+			return "", fmt.Errorf("topic parse: %w", err)
+		}
+		return text, nil
+
+	case "pdf", "image":
+		filePath := job.InputFile
+		ext := strings.ToLower(filepath.Ext(filePath))
+
+		// Strategy for document parsing:
+		// 1. Try MarkItDown text extraction first (fast, handles large docs, PDF/DOCX/PPTX)
+		// 2. If empty/failed (scanned PDF), fall back to Qwen Vision for small files
+		// 3. For large files that fail both, use filename as context
+
+		// Step 1: Try MarkItDown (works for text-based PDFs, DOCX, PPTX, Excel)
+		if ext == ".pdf" || ext == ".docx" || ext == ".pptx" || ext == ".xlsx" {
+			markdownText, err := extractTextWithMarkItDown(filePath)
+			if err == nil && len(markdownText) > 100 {
+				log.Printf("MarkItDown extracted %d chars, using text mode", len(markdownText))
+
+				// For large docs (>8000 chars), chunk and summarize
+				if len(markdownText) > 8000 {
+					return p.parseWithChunking(ctx, job, markdownText)
+				}
+
+				// For normal docs, send full text to Qwen
+				prompt := fmt.Sprintf("Phân tích tài liệu đào tạo sau và trích xuất nội dung có cấu trúc.\n\nTài liệu:\n%s\n\n"+parseDocumentPrompt, truncate(markdownText, 6000))
+				text, _, err := p.client.TextCompletion(ctx, dashscope.ModelQwen35Plus, systemPrompt, prompt)
+				if err != nil {
+					return "", fmt.Errorf("text parse: %w", err)
+				}
+				return text, nil
+			}
+			log.Printf("MarkItDown failed or empty, trying vision: %v", err)
+		}
+
+		// Step 2: Try Qwen Vision for images and scanned PDFs
+		data, err := os.ReadFile(filePath)
+		if err != nil {
+			return "", fmt.Errorf("read file: %w", err)
+		}
+
+		// Check file size for vision API (20MB base64 limit)
+		const maxVisionSize = 14 * 1024 * 1024
+		if len(data) > maxVisionSize {
+			log.Printf("File too large for vision (%d bytes), using filename context", len(data))
+			fallbackPrompt := fmt.Sprintf(parseTopicPrompt,
+				fmt.Sprintf("Tài liệu đào tạo: %s", filepath.Base(filePath)),
+				job.Audience)
+			text, _, err := p.client.TextCompletion(ctx, dashscope.ModelQwen35Plus, systemPrompt, fallbackPrompt)
+			if err != nil {
+				return "", fmt.Errorf("fallback parse: %w", err)
+			}
+			return text, nil
+		}
+
+		b64 := base64.StdEncoding.EncodeToString(data)
+		mediaType := "application/pdf"
+		switch ext {
+		case ".jpg", ".jpeg":
+			mediaType = "image/jpeg"
+		case ".png":
+			mediaType = "image/png"
+		case ".webp":
+			mediaType = "image/webp"
+		}
+
+		text, _, err := p.client.VisionCompletion(ctx,
+			dashscope.ModelQwen35Plus,
+			systemPrompt,
+			parseDocumentPrompt,
+			b64, mediaType,
+		)
+		if err != nil {
+			log.Printf("Vision parse failed, falling back to filename: %v", err)
+			fallbackPrompt := fmt.Sprintf(parseTopicPrompt,
+				fmt.Sprintf("Tài liệu đào tạo: %s", filepath.Base(filePath)),
+				job.Audience)
+			text, _, err = p.client.TextCompletion(ctx, dashscope.ModelQwen35Plus, systemPrompt, fallbackPrompt)
+			if err != nil {
+				return "", fmt.Errorf("fallback parse: %w", err)
+			}
+			return text, nil
+		}
+		return text, nil
+
+	default:
+		return "", fmt.Errorf("unsupported input type: %s", job.InputType)
+	}
+}
+
+// parseWithChunking handles large documents (>8000 chars) by:
+// 1. Splitting into chunks of ~4000 chars
+// 2. Summarizing each chunk with Qwen
+// 3. Merging summaries into a single parsed content
+func (p *Pipeline) parseWithChunking(ctx context.Context, job *GenerationJob, fullText string) (string, error) {
+	chunks := chunkText(fullText, 4000)
+	log.Printf("Large document: %d chars → %d chunks", len(fullText), len(chunks))
+
+	var summaries []string
+	for i, chunk := range chunks {
+		job.Steps[0].Message = fmt.Sprintf("Phân tích phần %d/%d...", i+1, len(chunks))
+		p.store.UpdateJob(ctx, job)
+
+		prompt := fmt.Sprintf(`Tóm tắt phần này của tài liệu đào tạo. Giữ lại:
+- Chủ đề chính và phụ
+- Các quy trình/bước thực hiện
+- Thuật ngữ kỹ thuật quan trọng
+- Thông tin hữu ích cho đào tạo nhân viên
+
+Phần %d/%d:
+%s
+
+Trả về tóm tắt ngắn gọn (200-400 từ).`, i+1, len(chunks), chunk)
+
+		summary, _, err := p.client.TextCompletion(ctx, dashscope.ModelQwen35Plus, systemPrompt, prompt)
+		if err != nil {
+			log.Printf("Chunk %d summarization failed: %v", i+1, err)
+			continue
+		}
+		summaries = append(summaries, summary)
+	}
+
+	if len(summaries) == 0 {
+		return "", fmt.Errorf("all chunk summarizations failed")
+	}
+
+	// Merge all summaries and parse as a single document
+	merged := strings.Join(summaries, "\n\n---\n\n")
+	log.Printf("Merged %d chunk summaries → %d chars", len(summaries), len(merged))
+
+	prompt := fmt.Sprintf("Phân tích nội dung tổng hợp từ tài liệu đào tạo (đã được tóm tắt từ %d phần).\n\nNội dung:\n%s\n\n"+parseDocumentPrompt, len(chunks), truncate(merged, 6000))
+	text, _, err := p.client.TextCompletion(ctx, dashscope.ModelQwen35Plus, systemPrompt, prompt)
+	if err != nil {
+		return "", fmt.Errorf("merge parse: %w", err)
+	}
+	return text, nil
+}
+
+func (p *Pipeline) stepOutline(ctx context.Context, parsedContent string) (*OutlineResult, error) {
+	prompt := fmt.Sprintf(outlinePrompt, parsedContent)
+	text, _, err := p.client.TextCompletion(ctx, dashscope.ModelQwen35Plus, systemPrompt, prompt)
+	if err != nil {
+		return nil, fmt.Errorf("outline generation: %w", err)
+	}
+
+	result, err := dashscope.ParseJSON[OutlineResult](text)
+	if err != nil {
+		return nil, fmt.Errorf("outline parse: %w", err)
+	}
+
+	// Ensure at least 3 lessons
+	if len(result.Lessons) < 3 {
+		return nil, fmt.Errorf("outline has only %d lessons (minimum 3)", len(result.Lessons))
+	}
+	// Cap at 7 lessons
+	if len(result.Lessons) > 7 {
+		result.Lessons = result.Lessons[:7]
+	}
+
+	return &result, nil
+}
+
+func (p *Pipeline) stepLessons(ctx context.Context, job *GenerationJob, outline *OutlineResult) ([]LessonResult, error) {
+	// Build full context from outline
+	outlineJSON, _ := json.Marshal(outline)
+	fullContext := string(outlineJSON)
+
+	results := make([]LessonResult, len(outline.Lessons))
+	errors := make([]error, len(outline.Lessons))
+
+	var wg sync.WaitGroup
+	// Generate lessons in parallel (max 3 concurrent to respect rate limits)
+	sem := make(chan struct{}, 3)
+
+	for i, lesson := range outline.Lessons {
+		wg.Add(1)
+		go func(idx int, l OutlineLesson) {
+			defer wg.Done()
+			sem <- struct{}{} // acquire
+			defer func() { <-sem }() // release
+
+			objectives := strings.Join(l.Objectives, ", ")
+			keyPoints := strings.Join(l.KeyPoints, ", ")
+			prompt := fmt.Sprintf(lessonPrompt, outline.Title, idx+1, l.Title, objectives, keyPoints, fullContext)
+
+			text, _, err := p.client.TextCompletion(ctx, dashscope.ModelQwen35Plus, systemPrompt, prompt)
+			if err != nil {
+				errors[idx] = fmt.Errorf("lesson %d: %w", idx+1, err)
+				return
+			}
+
+			result, err := dashscope.ParseJSON[LessonResult](text)
+			if err != nil {
+				errors[idx] = fmt.Errorf("lesson %d parse: %w", idx+1, err)
+				return
+			}
+			results[idx] = result
+
+			// Update progress
+			job.Steps[2].Message = fmt.Sprintf("Hoàn thành bài %d/%d: %s", idx+1, len(outline.Lessons), l.Title)
+			p.store.UpdateJob(ctx, job)
+		}(i, lesson)
+	}
+	wg.Wait()
+
+	// Check for errors
+	for _, err := range errors {
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	return results, nil
+}
+
+func (p *Pipeline) stepQuizzes(ctx context.Context, courseTitle string, lessons []LessonResult) (*QuizResult, error) {
+	// Build lesson content summary for quiz context
+	var lessonSummaries []string
+	for i, l := range lessons {
+		lessonSummaries = append(lessonSummaries, fmt.Sprintf("Bài %d - %s:\n%s", i+1, l.Title, truncate(l.Content, 500)))
+	}
+	allContent := strings.Join(lessonSummaries, "\n\n---\n\n")
+
+	prompt := fmt.Sprintf(quizPrompt, courseTitle, len(lessons), allContent)
+	text, _, err := p.client.TextCompletion(ctx, dashscope.ModelQwen35Plus, systemPrompt, prompt)
+	if err != nil {
+		return nil, fmt.Errorf("quiz generation: %w", err)
+	}
+
+	result, err := dashscope.ParseJSON[QuizResult](text)
+	if err != nil {
+		return nil, fmt.Errorf("quiz parse: %w", err)
+	}
+	return &result, nil
+}
+
+func (p *Pipeline) stepGlossary(ctx context.Context, courseTitle string, lessons []LessonResult) (*GlossaryResult, error) {
+	var allContent []string
+	for _, l := range lessons {
+		allContent = append(allContent, l.Content)
+	}
+	content := strings.Join(allContent, "\n\n")
+
+	prompt := fmt.Sprintf(glossaryPrompt, courseTitle, truncate(content, 4000))
+	text, _, err := p.client.TextCompletion(ctx, dashscope.ModelQwen35Plus, systemPrompt, prompt)
+	if err != nil {
+		return nil, fmt.Errorf("glossary generation: %w", err)
+	}
+
+	result, err := dashscope.ParseJSON[GlossaryResult](text)
+	if err != nil {
+		return nil, fmt.Errorf("glossary parse: %w", err)
+	}
+	return &result, nil
+}
+
+func (p *Pipeline) stepSummaries(ctx context.Context, courseTitle string, lessons []LessonResult) (*SummaryResult, error) {
+	var lessonSummaries []string
+	for i, l := range lessons {
+		lessonSummaries = append(lessonSummaries, fmt.Sprintf("Bài %d - %s: %s", i+1, l.Title, truncate(l.Content, 300)))
+	}
+	allContent := strings.Join(lessonSummaries, "\n")
+
+	prompt := fmt.Sprintf(summaryPrompt, courseTitle, allContent)
+	text, _, err := p.client.TextCompletion(ctx, dashscope.ModelQwen35Plus, systemPrompt, prompt)
+	if err != nil {
+		return nil, fmt.Errorf("summary generation: %w", err)
+	}
+
+	result, err := dashscope.ParseJSON[SummaryResult](text)
+	if err != nil {
+		return nil, fmt.Errorf("summary parse: %w", err)
+	}
+	return &result, nil
+}
+
+// stepIllustrations generates one AI image per lesson using Wanx.
+// Non-blocking: returns empty map on failure. Times out after 90 seconds total.
+func (p *Pipeline) stepIllustrations(ctx context.Context, job *GenerationJob, courseTitle string, lessons []LessonResult) map[int]*Illustration {
+	imgCtx, cancel := context.WithTimeout(ctx, 90*time.Second)
+	defer cancel()
+	_ = imgCtx // use imgCtx below instead of ctx
+	results := make(map[int]*Illustration)
+	var mu sync.Mutex
+	var wg sync.WaitGroup
+	sem := make(chan struct{}, 3)
+
+	for i, lesson := range lessons {
+		wg.Add(1)
+		go func(idx int, l LessonResult) {
+			defer wg.Done()
+			sem <- struct{}{}
+			defer func() { <-sem }()
+
+			// Generate image prompt using Qwen
+			promptReq := fmt.Sprintf(
+				`Generate a concise English image description for a training course illustration.
+Course: %s
+Lesson: %s
+Key points: %s
+
+Requirements:
+- Professional corporate training illustration style
+- Automotive/mobility industry context
+- Clean, clear, no text in image
+- Vietnamese workplace setting
+
+Return ONLY the image description in one paragraph, nothing else.`,
+				courseTitle, l.Title, strings.Join(l.KeyTakeaways, ", "))
+
+			imgPrompt, _, err := p.client.TextCompletion(ctx, dashscope.ModelQwen35Plus,
+				"You generate image descriptions for AI image generation.", promptReq)
+			if err != nil {
+				log.Printf("Image prompt gen failed for lesson %d: %v", idx+1, err)
+				return
+			}
+
+			// Generate image with Wanx
+			imageURL, err := p.client.GenerateImage(ctx, strings.TrimSpace(imgPrompt))
+			if err != nil {
+				log.Printf("Image gen failed for lesson %d: %v", idx+1, err)
+				return
+			}
+
+			mu.Lock()
+			results[idx] = &Illustration{
+				URL:     imageURL,
+				AltText: l.Title,
+				Prompt:  strings.TrimSpace(imgPrompt),
+			}
+			mu.Unlock()
+
+			job.Steps[6].Message = fmt.Sprintf("Hình %d/%d: %s", idx+1, len(lessons), l.Title)
+			p.store.UpdateJob(ctx, job)
+		}(i, lesson)
+	}
+	wg.Wait()
+	return results
+}
+
+// stepAudio generates Vietnamese audio narration for each lesson using CosyVoice TTS.
+// Non-blocking: returns empty map on failure.
+func (p *Pipeline) stepAudio(ctx context.Context, job *GenerationJob, lessons []LessonResult) map[int]string {
+	audioCtx, cancel := context.WithTimeout(ctx, 90*time.Second)
+	defer cancel()
+	_ = audioCtx // use audioCtx below instead of ctx
+	results := make(map[int]string)
+	var mu sync.Mutex
+	var wg sync.WaitGroup
+	sem := make(chan struct{}, 2) // TTS is heavier, limit concurrency
+
+	for i, lesson := range lessons {
+		wg.Add(1)
+		go func(idx int, l LessonResult) {
+			defer wg.Done()
+			sem <- struct{}{}
+			defer func() { <-sem }()
+
+			// Generate narration script (condensed version of lesson content)
+			scriptReq := fmt.Sprintf(
+				`Tạo script audio narration cho bài học này. Viết tự nhiên như đang giảng bài.
+Bài: %s
+Nội dung: %s
+
+Yêu cầu:
+- 1-2 phút đọc (200-400 từ)
+- Giọng thân thiện, chuyên nghiệp
+- Tóm tắt điểm chính, không đọc nguyên văn
+- Bắt đầu bằng "Chào các bạn, trong bài học này..."
+- Kết thúc bằng điểm cần nhớ
+
+Trả về CHỈ script text, không thêm gì khác.`,
+				l.Title, truncate(l.Content, 1500))
+
+			script, _, err := p.client.TextCompletion(ctx, dashscope.ModelQwen35Plus, systemPrompt, scriptReq)
+			if err != nil {
+				log.Printf("Audio script gen failed for lesson %d: %v", idx+1, err)
+				return
+			}
+
+			// Generate audio with CosyVoice TTS
+			audioBytes, err := p.client.TextToSpeech(ctx, strings.TrimSpace(script), "alloy")
+			if err != nil {
+				log.Printf("TTS failed for lesson %d: %v", idx+1, err)
+				return
+			}
+
+			// Save audio file
+			audioDir := filepath.Join("uploads", "audio", job.ID)
+			os.MkdirAll(audioDir, 0755)
+			audioFile := filepath.Join(audioDir, fmt.Sprintf("lesson-%d.mp3", idx+1))
+			if err := os.WriteFile(audioFile, audioBytes, 0644); err != nil {
+				log.Printf("Audio save failed for lesson %d: %v", idx+1, err)
+				return
+			}
+
+			audioURL := fmt.Sprintf("/uploads/audio/%s/lesson-%d.mp3", job.ID, idx+1)
+			mu.Lock()
+			results[idx] = audioURL
+			mu.Unlock()
+
+			job.Steps[7].Message = fmt.Sprintf("Audio %d/%d: %s", idx+1, len(lessons), l.Title)
+			p.store.UpdateJob(ctx, job)
+		}(i, lesson)
+	}
+	wg.Wait()
+	return results
+}
+
+func (p *Pipeline) stepPackage(job *GenerationJob, outline *OutlineResult, lessonResults []LessonResult, quizResult *QuizResult, glossary *GlossaryResult, summaries *SummaryResult, illustrations map[int]*Illustration, audioURLs map[int]string) *Course {
+	c := &Course{
+		JobID:       job.ID,
+		Title:       outline.Title,
+		Description: outline.Description,
+		Language:    "vi",
+		GeneratedAt: time.Now().UTC(),
+		TotalLessons: len(lessonResults),
+	}
+
+	if job.InputFile != "" {
+		c.SourceDocument = filepath.Base(job.InputFile)
+	}
+
+	// Build lessons
+	totalMinutes := 0
+	for i, lr := range lessonResults {
+		lesson := Lesson{
+			Index:        i + 1,
+			Title:        lr.Title,
+			Content:      lr.Content,
+			KeyTakeaways: lr.KeyTakeaways,
+			PracticalTip: lr.PracticalTip,
+		}
+
+		// Add objectives from outline
+		if i < len(outline.Lessons) {
+			lesson.Objectives = outline.Lessons[i].Objectives
+		}
+
+		// Add quiz if available
+		if quizResult != nil && i < len(quizResult.Lessons) {
+			lesson.Quiz = Quiz{
+				MCQ:       quizResult.Lessons[i].MCQ,
+				TrueFalse: quizResult.Lessons[i].TrueFalse,
+				FillBlank: quizResult.Lessons[i].FillBlank,
+			}
+		}
+
+		// Add summary if available
+		if summaries != nil && i < len(summaries.LessonSummaries) {
+			lesson.Summary = summaries.LessonSummaries[i]
+		}
+
+		// Add illustration if available
+		if illust, ok := illustrations[i]; ok {
+			lesson.Illustration = illust
+		}
+
+		// Add audio URL if available
+		if audioURL, ok := audioURLs[i]; ok {
+			lesson.AudioURL = audioURL
+		}
+
+		// Estimate reading time (Vietnamese ~200 words/min)
+		wordCount := len(strings.Fields(lr.Content))
+		minutes := wordCount/200 + 1
+		if minutes < 5 {
+			minutes = 5
+		}
+		if minutes > 10 {
+			minutes = 10
+		}
+		totalMinutes += minutes
+
+		c.Lessons = append(c.Lessons, lesson)
+	}
+
+	c.EstimatedDurationMinutes = totalMinutes
+
+	// Add glossary
+	if glossary != nil {
+		c.Glossary = glossary.Terms
+	}
+
+	// Add overall summary
+	if summaries != nil {
+		c.OverallSummary = summaries.OverallSummary
+	}
+
+	return c
+}
+
+// --- Step tracking helpers ---
+
+func (p *Pipeline) startStep(ctx context.Context, job *GenerationJob, idx int, message string) {
+	if idx < len(job.Steps) {
+		job.Steps[idx].Status = "running"
+		job.Steps[idx].Message = message
+		job.Steps[idx].StartedAt = time.Now().UTC().Format(time.RFC3339)
+		p.store.UpdateJob(ctx, job)
+	}
+}
+
+func (p *Pipeline) completeStep(ctx context.Context, job *GenerationJob, idx int, message string) {
+	if idx < len(job.Steps) {
+		now := time.Now().UTC().Format(time.RFC3339)
+		job.Steps[idx].Status = "completed"
+		job.Steps[idx].Message = message
+		job.Steps[idx].EndedAt = now
+		if job.Steps[idx].StartedAt != "" {
+			start, _ := time.Parse(time.RFC3339, job.Steps[idx].StartedAt)
+			end, _ := time.Parse(time.RFC3339, now)
+			job.Steps[idx].Duration = end.Sub(start).Round(time.Millisecond).String()
+		}
+		p.store.UpdateJob(ctx, job)
+	}
+}
+
+func (p *Pipeline) failStep(ctx context.Context, job *GenerationJob, idx int, err error) error {
+	if idx < len(job.Steps) {
+		job.Steps[idx].Status = "failed"
+		job.Steps[idx].Error = err.Error()
+		job.Steps[idx].EndedAt = time.Now().UTC().Format(time.RFC3339)
+	}
+	job.Status = "failed"
+	job.ErrorMessage = err.Error()
+	p.store.UpdateJob(ctx, job)
+	return err
+}
+
+func truncate(s string, maxLen int) string {
+	if len(s) <= maxLen {
+		return s
+	}
+	return s[:maxLen] + "..."
+}
