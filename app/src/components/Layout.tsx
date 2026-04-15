@@ -8,6 +8,7 @@ import type { ReactNode } from 'react'
 import NotificationBell from './NotificationBell'
 import AIChatPanel from './AIChatPanel'
 import FloatingChatBar from './FloatingChatBar'
+import TascoLogo from './TascoLogo'
 import MobileBottomNav from './MobileBottomNav'
 import {
   IconSearch,
@@ -428,7 +429,7 @@ export default function Layout({ children }: { children: ReactNode }) {
           onClick={() => { navigate('/learnforge'); closeMobileMenu() }}
           style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px', width: '100%' }}
         >
-          <img src="/tasco-logo.svg" alt="TASCO" style={{ height: 18, flexShrink: 0 }} />
+          <TascoLogo height={18} style={{ flexShrink: 0 }} />
           <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1, fontSize: '12px', color: 'var(--text-light)' }}>
             LearnForge
           </span>

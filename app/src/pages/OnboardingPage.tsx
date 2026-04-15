@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useLocale } from '../hooks/useLocale'
+import TascoLogo from '../components/TascoLogo'
 
 interface Template {
   key: string
@@ -137,17 +138,10 @@ export default function OnboardingPage() {
       <div style={{ maxWidth: 720, width: '100%' }}>
         {/* Logo */}
         <div style={{ textAlign: 'center', marginBottom: 32 }}>
-          <svg width="48" height="48" viewBox="0 0 64 64" style={{ marginBottom: 8 }}>
-            <circle cx="32" cy="32" r="30" fill="#132f5e"/>
-            <rect x="12" y="24" width="12" height="12" rx="2" fill="#ffffff"/>
-            <rect x="28" y="14" width="12" height="12" rx="2" fill="#7bc03b"/>
-            <rect x="28" y="34" width="12" height="12" rx="2" fill="#ffffff" opacity="0.6"/>
-            <rect x="44" y="24" width="12" height="12" rx="2" fill="#7bc03b"/>
-            <line x1="24" y1="30" x2="28" y2="20" stroke="#ffffff" strokeWidth="1.5" strokeLinecap="round"/>
-            <line x1="24" y1="30" x2="28" y2="40" stroke="#ffffff" strokeWidth="1.5" strokeLinecap="round" opacity="0.6"/>
-            <line x1="40" y1="20" x2="44" y2="30" stroke="#7bc03b" strokeWidth="1.5" strokeLinecap="round"/>
-            <line x1="40" y1="40" x2="44" y2="30" stroke="#7bc03b" strokeWidth="1.5" strokeLinecap="round" opacity="0.6"/>
-          </svg>
+          <div style={{ marginBottom: 12 }}>
+            <TascoLogo height={40} />
+          </div>
+          <span style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: 'var(--text-light)', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: 8 }}>LearnForge AI</span>
           <h1 style={{ fontSize: 24, fontWeight: 700, color: 'var(--text-heading)', margin: '0 0 4px' }}>
             {t('onboard_welcome')}
           </h1>

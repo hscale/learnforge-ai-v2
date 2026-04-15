@@ -32,7 +32,7 @@ const BUILTIN_TRIGGERS: Record<string, NodeTypeInfo> = {
     category: 'trigger',
     color: 'green',
     colorHex: '#22c55e',
-    defaultConfig: () => ({ objectName: '' }),
+    defaultConfig: () => ({ objectName: '' }) as any,
   },
   recordUpdated: {
     type: 'recordUpdated',
@@ -42,7 +42,7 @@ const BUILTIN_TRIGGERS: Record<string, NodeTypeInfo> = {
     category: 'trigger',
     color: 'blue',
     colorHex: '#3b82f6',
-    defaultConfig: () => ({ objectName: '', fieldName: '' }),
+    defaultConfig: () => ({ objectName: '', fieldName: '' }) as any,
   },
   recordDeleted: {
     type: 'recordDeleted',
@@ -52,7 +52,7 @@ const BUILTIN_TRIGGERS: Record<string, NodeTypeInfo> = {
     category: 'trigger',
     color: 'red',
     colorHex: '#ef4444',
-    defaultConfig: () => ({ objectName: '' }),
+    defaultConfig: () => ({ objectName: '' }) as any,
   },
   fieldChanged: {
     type: 'fieldChanged',
@@ -62,7 +62,7 @@ const BUILTIN_TRIGGERS: Record<string, NodeTypeInfo> = {
     category: 'trigger',
     color: 'indigo',
     colorHex: '#6366f1',
-    defaultConfig: () => ({ objectName: '', fieldName: '', fromValue: '', toValue: '' }),
+    defaultConfig: () => ({ objectName: '', fieldName: '', fromValue: '', toValue: '' }) as any,
   },
   stageChanged: {
     type: 'stageChanged',
@@ -72,7 +72,7 @@ const BUILTIN_TRIGGERS: Record<string, NodeTypeInfo> = {
     category: 'trigger',
     color: 'amber',
     colorHex: '#f59e0b',
-    defaultConfig: () => ({ objectName: '', stageField: '', fromStage: '', toStage: '' }),
+    defaultConfig: () => ({ objectName: '', stageField: '', fromStage: '', toStage: '' }) as any,
   },
   scheduled: {
     type: 'scheduled',
@@ -82,7 +82,7 @@ const BUILTIN_TRIGGERS: Record<string, NodeTypeInfo> = {
     category: 'trigger',
     color: 'teal',
     colorHex: '#14b8a6',
-    defaultConfig: () => ({ schedule: 'every_day', cronExpression: '' }),
+    defaultConfig: () => ({ schedule: 'every_day', cronExpression: '' }) as any,
   },
   manual: {
     type: 'manual',
@@ -92,7 +92,7 @@ const BUILTIN_TRIGGERS: Record<string, NodeTypeInfo> = {
     category: 'trigger',
     color: 'slate',
     colorHex: '#64748b',
-    defaultConfig: () => ({}),
+    defaultConfig: () => ({}) as any,
   },
   channelMessage: {
     type: 'channelMessage',
@@ -102,7 +102,7 @@ const BUILTIN_TRIGGERS: Record<string, NodeTypeInfo> = {
     category: 'trigger',
     color: 'sky',
     colorHex: '#0ea5e9',
-    defaultConfig: () => ({ channelType: 'any', filter: '' }),
+    defaultConfig: () => ({ channelType: 'any', filter: '' }) as any,
   },
 }
 
@@ -115,7 +115,7 @@ const BUILTIN_ACTIONS: Record<string, NodeTypeInfo> = {
     category: 'action',
     color: 'emerald',
     colorHex: '#10b981',
-    defaultConfig: () => ({ objectName: '', fields: {} }),
+    defaultConfig: () => ({ objectName: '', fields: {} }) as any,
   },
   updateRecord: {
     type: 'updateRecord',
@@ -125,7 +125,7 @@ const BUILTIN_ACTIONS: Record<string, NodeTypeInfo> = {
     category: 'action',
     color: 'blue',
     colorHex: '#3b82f6',
-    defaultConfig: () => ({ target: 'trigger_record', objectName: '', fields: {} }),
+    defaultConfig: () => ({ target: 'trigger_record', objectName: '', fields: {} }) as any,
   },
   deleteRecord: {
     type: 'deleteRecord',
@@ -135,7 +135,7 @@ const BUILTIN_ACTIONS: Record<string, NodeTypeInfo> = {
     category: 'action',
     color: 'red',
     colorHex: '#ef4444',
-    defaultConfig: () => ({ target: 'trigger_record' }),
+    defaultConfig: () => ({ target: 'trigger_record' }) as any,
   },
   sendEmail: {
     type: 'sendEmail',
@@ -145,7 +145,7 @@ const BUILTIN_ACTIONS: Record<string, NodeTypeInfo> = {
     category: 'action',
     color: 'cyan',
     colorHex: '#06b6d4',
-    defaultConfig: () => ({ to: '', subject: '', body: '' }),
+    defaultConfig: () => ({ to: '', subject: '', body: '' }) as any,
   },
   sendNotification: {
     type: 'sendNotification',
@@ -155,7 +155,7 @@ const BUILTIN_ACTIONS: Record<string, NodeTypeInfo> = {
     category: 'action',
     color: 'violet',
     colorHex: '#8b5cf6',
-    defaultConfig: () => ({ target: 'record_owner', message: '' }),
+    defaultConfig: () => ({ target: 'record_owner', message: '' }) as any,
   },
   createTask: {
     type: 'createTask',
@@ -165,7 +165,7 @@ const BUILTIN_ACTIONS: Record<string, NodeTypeInfo> = {
     category: 'action',
     color: 'purple',
     colorHex: '#a855f7',
-    defaultConfig: () => ({ title: '', assignTo: 'record_owner', dueInDays: 3, status: 'TODO' }),
+    defaultConfig: () => ({ title: '', assignTo: 'record_owner', dueInDays: 3, status: 'TODO' }) as any,
   },
   addNote: {
     type: 'addNote',
@@ -175,7 +175,7 @@ const BUILTIN_ACTIONS: Record<string, NodeTypeInfo> = {
     category: 'action',
     color: 'orange',
     colorHex: '#f97316',
-    defaultConfig: () => ({ title: '', body: '' }),
+    defaultConfig: () => ({ title: '', body: '' }) as any,
   },
   assignOwner: {
     type: 'assignOwner',
@@ -185,7 +185,7 @@ const BUILTIN_ACTIONS: Record<string, NodeTypeInfo> = {
     category: 'action',
     color: 'pink',
     colorHex: '#ec4899',
-    defaultConfig: () => ({ strategy: 'specific_user', userId: '' }),
+    defaultConfig: () => ({ strategy: 'specific_user', userId: '' }) as any,
   },
   sendChannel: {
     type: 'sendChannel',
@@ -195,7 +195,7 @@ const BUILTIN_ACTIONS: Record<string, NodeTypeInfo> = {
     category: 'action',
     color: 'sky',
     colorHex: '#0ea5e9',
-    defaultConfig: () => ({ channelType: '', recipient: '', message: '', subject: '' }),
+    defaultConfig: () => ({ channelType: '', recipient: '', message: '', subject: '' }) as any,
   },
 }
 
@@ -208,7 +208,7 @@ const BUILTIN_HUMAN: Record<string, NodeTypeInfo> = {
     category: 'human',
     color: 'amber',
     colorHex: '#f59e0b',
-    defaultConfig: () => ({ approver: 'manager', approverId: '', timeoutHours: 48, escalateTo: '' }),
+    defaultConfig: () => ({ approver: 'manager', approverId: '', timeoutHours: 48, escalateTo: '' }) as any,
   },
   manualTask: {
     type: 'manualTask',
@@ -218,7 +218,7 @@ const BUILTIN_HUMAN: Record<string, NodeTypeInfo> = {
     category: 'human',
     color: 'rose',
     colorHex: '#f43f5e',
-    defaultConfig: () => ({ title: '', description: '', assignTo: 'record_owner', timeoutHours: 72 }),
+    defaultConfig: () => ({ title: '', description: '', assignTo: 'record_owner', timeoutHours: 72 }) as any,
   },
 }
 
@@ -307,7 +307,7 @@ export async function loadAndRegisterNodeTypes(): Promise<void> {
         category: nt.category,
         color: nt.color || 'slate',
         colorHex: nt.colorHex || '#64748b',
-        defaultConfig: () => ({}),
+        defaultConfig: () => ({}) as any,
       }
     }
 

@@ -1,0 +1,53 @@
+#![allow(unused, dead_code)]
+use std::time::Duration;
+
+pub mod traits {
+    use super::*;
+
+    #[derive(Debug, Clone)]
+    pub enum ObserverEvent {
+        AgentStart { provider: String, model: String },
+        LlmRequest { provider: String, model: String, messages_count: usize },
+        LlmResponse { provider: String, model: String, duration: Duration, success: bool, error_message: Option<String>, input_tokens: Option<u64>, output_tokens: Option<u64> },
+        AgentEnd { provider: String, model: String, duration: Duration, tokens_used: Option<u64>, cost_usd: Option<f64> },
+        ToolCallStart { tool: String, arguments: Option<String> },
+        ToolCall { tool: String, duration: Duration, success: bool },
+        TurnComplete,
+        ChannelMessage { channel: String, direction: String },
+        HeartbeatTick,
+        CacheHit { cache_type: String, tokens_saved: u64 },
+        CacheMiss { cache_type: String },
+        Error { component: String, message: String },
+    }
+
+    #[derive(Debug, Clone)]
+    pub enum ObserverMetric {
+        RequestLatency(Duration),
+        TokensUsed(u64),
+        ActiveSessions(u64),
+        QueueDepth(u64),
+    }
+
+    pub trait Observer: Send + Sync + 'static {
+        fn record_event(&self, event: &ObserverEvent);
+        fn record_metric(&self, metric: &ObserverMetric);
+        fn flush(&self) {}
+        fn name(&self) -> &str;
+        fn as_any(&self) -> &dyn std::any::Any;
+    }
+}
+
+pub use traits::{Observer, ObserverEvent, ObserverMetric};
+
+/// No-op observer for standalone channel usage.
+pub struct NoopObserver;
+
+impl traits::Observer for NoopObserver {
+    fn record_event(&self, _event: &ObserverEvent) {}
+    fn record_metric(&self, _metric: &ObserverMetric) {}
+    fn name(&self) -> &str { "noop" }
+    fn as_any(&self) -> &dyn std::any::Any { self }
+}
+
+/// Runtime trace helper (no-op in standalone mode).
+pub fn runtime_trace(_msg: &str) {}

@@ -11,8 +11,8 @@ import {
   AIChatPanel,
   useBuilderStore,
   useChatStore,
-  runAgent,
-  buildAgentContext,
+  runAgent as _runAgent,
+  buildAgentContext as _buildAgentContext,
   serializeToJson,
   deserializeFromJson,
 } from '@duradx/workflow-builder-react'

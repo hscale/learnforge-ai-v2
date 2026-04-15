@@ -76,7 +76,7 @@ export default function WorkflowExecutionsPage({ workflowId: propWorkflowId }: {
   const [retryExecution] = useMutation(RETRY_EXECUTION, { client })
   const [cancelExecution] = useMutation(CANCEL_EXECUTION, { client })
 
-  const executions: ExecutionNode[] = (data?.workflowExecutions?.edges || []).map((e: any) => e.node)
+  const executions: ExecutionNode[] = ((data as any)?.workflowExecutions?.edges || []).map((e: any) => e.node)
 
   const handleRetry = useCallback(async (id: string, e: React.MouseEvent) => {
     e.stopPropagation()
@@ -102,7 +102,7 @@ export default function WorkflowExecutionsPage({ workflowId: propWorkflowId }: {
     <div style={{ padding: 24 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
         <h2 style={{ fontSize: 18, fontWeight: 600, color: 'var(--text-heading)', margin: 0 }}>
-          {t('executions')} ({data?.workflowExecutions?.totalCount || 0})
+          {t('executions')} ({(data as any)?.workflowExecutions?.totalCount || 0})
         </h2>
         <button className="btn btn-ghost btn-sm" onClick={() => refetch()} style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 12 }}>
           <IconRefresh size={14} stroke={1.5} />
@@ -242,7 +242,7 @@ function ExecutionDetail({ executionId, t }: { executionId: string; t: (key: str
     return <div style={{ padding: 16, color: 'var(--text-light)', fontSize: 13 }}>{t('loading')}</div>
   }
 
-  const exec = data?.workflowExecution
+  const exec = (data as any)?.workflowExecution
   if (!exec) return null
 
   return (

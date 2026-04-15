@@ -92,7 +92,7 @@ export default function SettingsChannelsPage() {
   const [error, setError] = useState<string | null>(null)
 
   // Zalo QR flow state
-  const [qrSessionId, setQrSessionId] = useState<string | null>(null)
+  const [_qrSessionId, setQrSessionId] = useState<string | null>(null)
   const [qrCodeBase64, setQrCodeBase64] = useState<string | null>(null)
   const [qrStatus, setQrStatus] = useState<'idle' | 'loading' | 'waiting_scan' | 'waiting_confirm' | 'success' | 'failed'>('idle')
   const qrPollRef = useRef<ReturnType<typeof setInterval> | null>(null)

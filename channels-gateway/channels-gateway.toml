@@ -1,0 +1,31 @@
+# channels-gateway configuration
+
+# Server settings
+listen = "0.0.0.0"
+port = 3200
+
+# SaaS-Core URL (routes to claude-rust ACP)
+agent_url = "http://127.0.0.1:8080"
+
+# Message debounce window (ms). 0 = disabled.
+debounce_ms = 1500
+
+# --- Channel configurations ---
+
+[channels.telegram]
+enabled = false
+token = ""  # Bot token from @BotFather
+# webhook_secret = ""
+allowed_senders = []  # Empty = allow all
+
+# [channels.discord]
+# enabled = false
+# token = ""  # Bot token from Discord Developer Portal
+# extra.guild_id = ""
+# extra.intents = 33281  # GUILDS | GUILD_MESSAGES | MESSAGE_CONTENT | DIRECT_MESSAGES
+
+# [channels.slack]
+# enabled = false
+# token = ""  # Bot OAuth token (xoxb-...)
+# extra.app_token = ""  # Socket Mode app token (xapp-...)
+# extra.channel_id = ""

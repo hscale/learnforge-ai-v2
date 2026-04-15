@@ -43,7 +43,7 @@ interface WorkspaceData {
 
 export default function SettingsWorkspacePage() {
   const { t } = useLocale()
-  const { user } = useAuth()
+  const { user: _user } = useAuth()
 
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)

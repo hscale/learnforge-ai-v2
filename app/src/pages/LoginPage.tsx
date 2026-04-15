@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { useLocale } from '../hooks/useLocale'
+import TascoLogo from '../components/TascoLogo'
 
 const GOOGLE_CLIENT_ID = '619333056752-165aessufru120950on7iaqdmkckt83o.apps.googleusercontent.com'
 
@@ -84,18 +85,12 @@ function QrCode({ size = 160, onSave }: { size?: number; onSave?: () => void }) 
       {/* QR modules */}
       <g fill="#1a1a1a">{rects}</g>
 
-      {/* Center logo: white bg + workflow icon */}
+      {/* Center logo: white bg + book icon */}
       <rect x={logoX - 2} y={logoY - 2} width={logoSize + 4} height={logoSize + 4} rx={4} fill="#fff" />
       <svg x={logoX} y={logoY} width={logoSize} height={logoSize} viewBox="0 0 64 64">
-        <circle cx="32" cy="32" r="30" fill="#132f5e"/>
-        <rect x="12" y="24" width="12" height="12" rx="2" fill="#ffffff"/>
-        <rect x="28" y="14" width="12" height="12" rx="2" fill="#7bc03b"/>
-        <rect x="28" y="34" width="12" height="12" rx="2" fill="#ffffff" opacity="0.6"/>
-        <rect x="44" y="24" width="12" height="12" rx="2" fill="#7bc03b"/>
-        <line x1="24" y1="30" x2="28" y2="20" stroke="#ffffff" strokeWidth="1.5" strokeLinecap="round"/>
-        <line x1="24" y1="30" x2="28" y2="40" stroke="#ffffff" strokeWidth="1.5" strokeLinecap="round" opacity="0.6"/>
-        <line x1="40" y1="20" x2="44" y2="30" stroke="#7bc03b" strokeWidth="1.5" strokeLinecap="round"/>
-        <line x1="40" y1="40" x2="44" y2="30" stroke="#7bc03b" strokeWidth="1.5" strokeLinecap="round" opacity="0.6"/>
+        <rect width="64" height="64" rx="14" fill="#1B2A4A"/>
+        <path d="M14 18h14a6 6 0 016 6v22a4.5 4.5 0 00-4.5-4.5H14z" fill="#ffffff" opacity="0.9"/>
+        <path d="M50 18H36a6 6 0 00-6 6v22a4.5 4.5 0 014.5-4.5H50z" fill="#1a56db" opacity="0.9"/>
       </svg>
 
       {/* Brand text below QR */}
@@ -202,9 +197,9 @@ export default function LoginPage() {
   return (
     <div className="auth-page">
       <div className="auth-card">
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '8px', marginBottom: '24px' }}>
-          <img src="/tasco-logo.svg" alt="TASCO" style={{ height: 36 }} />
-          <span style={{ fontSize: '13px', fontWeight: 500, color: 'var(--text-light)', letterSpacing: '0.5px' }}>LearnForge AI</span>
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '10px', marginBottom: '24px' }}>
+          <TascoLogo height={36} />
+          <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-light)', letterSpacing: '1px', textTransform: 'uppercase' }}>LearnForge AI</span>
         </div>
         <h1>{t('sign_in')}</h1>
         <p className="auth-subtitle">{t('welcome_back')}</p>

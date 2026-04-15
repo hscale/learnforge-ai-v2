@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { useLocale } from '../hooks/useLocale'
+import TascoLogo from '../components/TascoLogo'
 
 export default function SignupPage() {
   const { signup } = useAuth()
@@ -31,9 +32,9 @@ export default function SignupPage() {
   return (
     <div className="auth-page">
       <div className="auth-card">
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '8px', marginBottom: '24px' }}>
-          <img src="/tasco-logo.svg" alt="TASCO" style={{ height: 36 }} />
-          <span style={{ fontSize: '13px', fontWeight: 500, color: 'var(--text-light)', letterSpacing: '0.5px' }}>LearnForge AI</span>
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '10px', marginBottom: '24px' }}>
+          <TascoLogo height={36} />
+          <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-light)', letterSpacing: '1px', textTransform: 'uppercase' }}>LearnForge AI</span>
         </div>
         <h1>{t('create_account')}</h1>
         <p className="auth-subtitle">{t('get_started')}</p>

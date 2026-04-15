@@ -1,0 +1,110 @@
+[package]
+name = "channels-gateway"
+version = "0.1.0"
+edition = "2021"
+description = "Standalone messaging channel gateway for OpenClaw — Telegram, Discord, Slack, and more"
+
+[[bin]]
+name = "channels-gateway"
+path = "src/main.rs"
+
+[dependencies]
+# Async runtime
+tokio = { version = "1.35", features = ["full"] }
+
+# Web framework (webhook server + internal API)
+axum = { version = "0.7", features = ["ws"] }
+tower = "0.4"
+tower-http = { version = "0.5", features = ["cors", "trace"] }
+
+# HTTP client (for platform APIs)
+reqwest = { version = "0.12", default-features = false, features = ["json", "multipart", "stream", "rustls-tls", "cookies", "gzip"] }
+
+# WebSocket client (Discord, Slack Socket Mode)
+tokio-tungstenite = { version = "0.24", features = ["rustls-tls-webpki-roots"] }
+futures-util = "0.3"
+
+# Serialization
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+
+# Async trait
+async-trait = "0.1"
+
+# Error handling
+thiserror = "1.0"
+anyhow = "1.0"
+
+# Logging
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+
+# Utilities
+uuid = { version = "1.6", features = ["v4", "serde"] }
+chrono = { version = "0.4", features = ["serde"] }
+tokio-util = { version = "0.7", features = ["rt"] }
+base64 = "0.22"
+hmac = "0.12"
+sha2 = "0.10"
+
+# Config
+toml = "0.8"
+
+# CLI
+clap = { version = "4.5", features = ["derive"] }
+
+# Additional deps needed by channel adapters
+regex = "1.10"
+rand = "0.8"
+parking_lot = "0.12"
+rusqlite = { version = "0.32", features = ["bundled"] }
+directories = "5.0"
+url = "2.5"
+md5 = "0.7"
+futures = "0.3"
+http = "1.4"
+hex = "0.4"
+urlencoding = "2.1"
+nanohtml2text = "0.1"
+image = { version = "0.25", default-features = false }
+prost = "0.13"
+schemars = "0.8"
+portable-atomic = { version = "1.6", features = ["float"] }
+
+# Database (multi-tenant SaaS mode)
+sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "postgres", "uuid", "chrono", "json", "tls-rustls", "macros", "migrate"] }
+
+# Email channel (feature-gated — async-imap / tokio-rustls trait compat issue)
+lettre = { version = "0.11", default-features = false, features = ["tokio1-rustls-tls", "smtp-transport", "builder"], optional = true }
+async-imap = { version = "0.10", optional = true }
+mail-parser = { version = "0.9", optional = true }
+rustls = { version = "0.23", optional = true }
+tokio-rustls = { version = "0.26", optional = true }
+rustls-pki-types = { version = "1", optional = true }
+webpki-roots = { version = "1", optional = true }
+
+# Encryption (channel secrets)
+aes = "0.8"
+aes-gcm = "0.10"
+cbc = "0.1"
+flate2 = "1.0"
+
+[features]
+default = []
+email = ["lettre", "async-imap", "mail-parser", "rustls", "tokio-rustls", "rustls-pki-types", "webpki-roots"]
+mqtt = []
+matrix = []
+nostr = []
+whatsapp-web = []
+qq = []
+voice-wake = []
+
+[dev-dependencies]
+tempfile = "3"
+wiremock = "0.6"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true

@@ -217,7 +217,7 @@ export default function SettingsNavigationPage() {
     const navItems = res?.data?.navigationItemsAll || []
     setItems(navItems)
     // Expand all groups by default
-    const parentIds = new Set(navItems.filter((i: NavItemData) => !i.parentId && !i.route).map((i: NavItemData) => i.id))
+    const parentIds = new Set<string>(navItems.filter((i: NavItemData) => !i.parentId && !i.route).map((i: NavItemData) => i.id))
     setExpandedGroups(parentIds)
   }, [])
 

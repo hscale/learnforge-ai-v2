@@ -1,0 +1,16 @@
+[Unit]
+Description=LearnForge AI v2 API Server
+After=network.target postgresql.service
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/learnforge-v2
+EnvironmentFile=/opt/learnforge-v2/.env
+ExecStart=/opt/learnforge-v2/learnforge-v2-api
+Restart=on-failure
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

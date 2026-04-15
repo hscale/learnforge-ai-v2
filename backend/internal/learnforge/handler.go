@@ -1,0 +1,478 @@
+package learnforge
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"log"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"github.com/go-chi/chi/v5"
+)
+
+// Handler handles LearnForge course generation HTTP endpoints.
+type Handler struct {
+	pipeline    *Pipeline
+	store       *Store
+	storagePath string
+}
+
+// NewHandler creates a new LearnForge handler.
+func NewHandler(store *Store, pipeline *Pipeline, storagePath string) *Handler {
+	return &Handler{
+		pipeline:    pipeline,
+		store:       store,
+		storagePath: storagePath,
+	}
+}
+
+// RegisterRoutes registers all /learnforge/* routes on the given chi router.
+func (h *Handler) RegisterRoutes(r chi.Router) {
+	r.Post("/learnforge/generate", h.Generate)
+	r.Get("/learnforge/jobs/{id}", h.GetJob)
+	r.Get("/learnforge/jobs/{id}/events", h.JobEvents)
+	r.Post("/learnforge/jobs/{id}/review", h.ReviewAction)
+	r.Get("/learnforge/reviews/pending", h.PendingReviews)
+	r.Get("/learnforge/courses/{id}", h.GetCourse)
+	r.Post("/learnforge/courses/{id}/edit", h.EditCourse)
+	r.Get("/learnforge/export/{id}", h.Export)
+	r.Get("/learnforge/stats", h.Stats)
+}
+
+// Generate starts a new course generation job.
+func (h *Handler) Generate(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	job := &GenerationJob{
+		Audience: "tất cả nhân viên TASCO",
+	}
+
+	contentType := r.Header.Get("Content-Type")
+
+	if strings.HasPrefix(contentType, "multipart/form-data") {
+		if err := r.ParseMultipartForm(50 << 20); err != nil {
+			httpError(w, "Invalid multipart form", http.StatusBadRequest)
+			return
+		}
+
+		file, header, err := r.FormFile("file")
+		if err != nil {
+			topic := r.FormValue("topic")
+			if topic != "" {
+				job.InputType = "topic"
+				job.InputTopic = topic
+			} else {
+				httpError(w, "File or topic required", http.StatusBadRequest)
+				return
+			}
+		} else {
+			defer file.Close()
+
+			ext := strings.ToLower(filepath.Ext(header.Filename))
+			validExts := map[string]string{
+				".pdf": "pdf", ".docx": "pdf", ".pptx": "pdf", ".xlsx": "pdf",
+				".jpg": "image", ".jpeg": "image",
+				".png": "image", ".webp": "image",
+			}
+			inputType, ok := validExts[ext]
+			if !ok {
+				httpError(w, "Unsupported file type. Use PDF, JPG, or PNG.", http.StatusBadRequest)
+				return
+			}
+
+			dir := filepath.Join(h.storagePath, "documents")
+			os.MkdirAll(dir, 0755)
+			filePath := filepath.Join(dir, fmt.Sprintf("%d%s", time.Now().UnixNano(), ext))
+			dst, err := os.Create(filePath)
+			if err != nil {
+				httpError(w, "Storage error", http.StatusInternalServerError)
+				return
+			}
+			io.Copy(dst, file)
+			dst.Close()
+
+			job.InputType = inputType
+			job.InputFile = filePath
+		}
+
+		if audience := r.FormValue("audience"); audience != "" {
+			job.Audience = audience
+		}
+	} else {
+		var req struct {
+			Topic    string `json:"topic"`
+			Audience string `json:"audience"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			httpError(w, "Invalid request body", http.StatusBadRequest)
+			return
+		}
+		if req.Topic == "" {
+			httpError(w, "Topic is required", http.StatusBadRequest)
+			return
+		}
+		job.InputType = "topic"
+		job.InputTopic = req.Topic
+		if req.Audience != "" {
+			job.Audience = req.Audience
+		}
+	}
+
+	if err := h.store.CreateJob(ctx, job); err != nil {
+		httpError(w, fmt.Sprintf("Database error: %v", err), http.StatusInternalServerError)
+		return
+	}
+
+	autoApprove := false
+	if r.URL.Query().Get("auto_approve") == "true" || r.FormValue("auto_approve") == "true" {
+		autoApprove = true
+	}
+
+	go func() {
+		bgCtx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
+		defer cancel()
+		if err := h.pipeline.Generate(bgCtx, job); err != nil {
+			log.Printf("Pipeline error for job %s: %v", job.ID, err)
+			return
+		}
+		if autoApprove {
+			updatedJob, err := h.store.GetJob(bgCtx, job.ID)
+			if err == nil && updatedJob.Status == "waiting_review" {
+				log.Printf("Auto-approving outline for job %s", job.ID)
+				if err := h.pipeline.AutoApproveAndContinue(bgCtx, updatedJob); err != nil {
+					log.Printf("Auto-approve error for job %s: %v", job.ID, err)
+				}
+			}
+		}
+	}()
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusCreated)
+	json.NewEncoder(w).Encode(job)
+}
+
+// ReviewAction handles a human review action (approve/reject).
+func (h *Handler) ReviewAction(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	id := chi.URLParam(r, "id")
+	job, err := h.store.GetJob(ctx, id)
+	if err != nil {
+		httpError(w, "Job not found", http.StatusNotFound)
+		return
+	}
+
+	if job.Status != "waiting_review" {
+		httpError(w, fmt.Sprintf("Job is not waiting for review (status=%s)", job.Status), http.StatusBadRequest)
+		return
+	}
+
+	var action ActionRequest
+	if err := json.NewDecoder(r.Body).Decode(&action); err != nil {
+		httpError(w, "Invalid request body", http.StatusBadRequest)
+		return
+	}
+
+	if action.Action != "approve" && action.Action != "reject" {
+		httpError(w, "Action must be 'approve' or 'reject'", http.StatusBadRequest)
+		return
+	}
+	if action.NodeID == "" {
+		action.NodeID = "review_outline"
+	}
+
+	go func() {
+		bgCtx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
+		defer cancel()
+		if err := h.pipeline.ResumeAfterReview(bgCtx, job, action); err != nil {
+			log.Printf("Resume error for job %s: %v", job.ID, err)
+		}
+	}()
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]any{
+		"job_id":  job.ID,
+		"action":  action.Action,
+		"message": fmt.Sprintf("Action '%s' applied, pipeline resuming", action.Action),
+	})
+}
+
+// PendingReviews returns all tasks waiting for human review.
+func (h *Handler) PendingReviews(w http.ResponseWriter, r *http.Request) {
+	tasks, err := h.store.GetPendingReviews(r.Context())
+	if err != nil {
+		httpError(w, fmt.Sprintf("Error: %v", err), http.StatusInternalServerError)
+		return
+	}
+	if tasks == nil {
+		tasks = []ReviewTask{}
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]any{
+		"tasks": tasks,
+		"total": len(tasks),
+	})
+}
+
+// GetJob returns a job's current status and steps.
+func (h *Handler) GetJob(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+	job, err := h.store.GetJob(r.Context(), id)
+	if err != nil {
+		httpError(w, "Job not found", http.StatusNotFound)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(job)
+}
+
+// JobEvents streams Server-Sent Events for real-time pipeline progress.
+func (h *Handler) JobEvents(w http.ResponseWriter, r *http.Request) {
+	flusher, ok := w.(http.Flusher)
+	if !ok {
+		httpError(w, "Streaming not supported", http.StatusInternalServerError)
+		return
+	}
+
+	id := chi.URLParam(r, "id")
+
+	w.Header().Set("Content-Type", "text/event-stream")
+	w.Header().Set("Cache-Control", "no-cache")
+	w.Header().Set("Connection", "keep-alive")
+	w.Header().Set("Access-Control-Allow-Origin", "*")
+
+	job, err := h.store.GetJob(r.Context(), id)
+	if err != nil {
+		fmt.Fprintf(w, "event: error\ndata: {\"error\":\"job not found\"}\n\n")
+		flusher.Flush()
+		return
+	}
+
+	data, _ := json.Marshal(job)
+	fmt.Fprintf(w, "event: status\ndata: %s\n\n", data)
+	flusher.Flush()
+
+	ticker := time.NewTicker(1 * time.Second)
+	defer ticker.Stop()
+
+	lastStatus := job.Status
+	lastStepCount := countCompleted(job.Steps)
+
+	for {
+		select {
+		case <-r.Context().Done():
+			return
+		case <-ticker.C:
+			job, err := h.store.GetJob(r.Context(), id)
+			if err != nil {
+				continue
+			}
+
+			currentSteps := countCompleted(job.Steps)
+			if job.Status != lastStatus || currentSteps != lastStepCount {
+				data, _ := json.Marshal(job)
+				fmt.Fprintf(w, "event: status\ndata: %s\n\n", data)
+				flusher.Flush()
+
+				lastStatus = job.Status
+				lastStepCount = currentSteps
+			}
+
+			fmt.Fprintf(w, ": heartbeat\n\n")
+			flusher.Flush()
+
+			if job.Status == "completed" || job.Status == "failed" {
+				data, _ := json.Marshal(job)
+				fmt.Fprintf(w, "event: done\ndata: %s\n\n", data)
+				flusher.Flush()
+				return
+			}
+		}
+	}
+}
+
+// GetCourse returns a completed course by ID.
+func (h *Handler) GetCourse(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+	c, err := h.store.GetCourse(r.Context(), id)
+	if err != nil {
+		httpError(w, "Course not found", http.StatusNotFound)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(c)
+}
+
+// EditCourse saves edits to a course.
+func (h *Handler) EditCourse(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	id := chi.URLParam(r, "id")
+	existing, err := h.store.GetCourse(ctx, id)
+	if err != nil {
+		httpError(w, "Course not found", http.StatusNotFound)
+		return
+	}
+
+	var update Course
+	if err := json.NewDecoder(r.Body).Decode(&update); err != nil {
+		httpError(w, "Invalid request body", http.StatusBadRequest)
+		return
+	}
+
+	if update.Title != "" {
+		existing.Title = update.Title
+	}
+	if update.Description != "" {
+		existing.Description = update.Description
+	}
+	if len(update.Lessons) > 0 {
+		existing.Lessons = update.Lessons
+	}
+	if len(update.Glossary) > 0 {
+		existing.Glossary = update.Glossary
+	}
+	if update.OverallSummary != "" {
+		existing.OverallSummary = update.OverallSummary
+	}
+
+	if err := h.store.UpdateCourse(ctx, existing); err != nil {
+		httpError(w, fmt.Sprintf("Update error: %v", err), http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(existing)
+}
+
+// Export downloads a course in the requested format.
+func (h *Handler) Export(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+	format := r.URL.Query().Get("format")
+	if format == "" {
+		format = "json"
+	}
+
+	c, err := h.store.GetCourse(r.Context(), id)
+	if err != nil {
+		httpError(w, "Course not found", http.StatusNotFound)
+		return
+	}
+
+	switch format {
+	case "json":
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="%s.json"`, sanitizeFilename(c.Title)))
+		json.NewEncoder(w).Encode(c)
+
+	case "html":
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="%s.html"`, sanitizeFilename(c.Title)))
+		w.Write([]byte(generateHTML(c)))
+
+	default:
+		httpError(w, "Unsupported format. Use json or html.", http.StatusBadRequest)
+	}
+}
+
+// Stats returns dashboard statistics.
+func (h *Handler) Stats(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]any{
+		"message": "LearnForge AI — Course Generation Platform",
+		"status":  "operational",
+	})
+}
+
+// --- Helpers ---
+
+func httpError(w http.ResponseWriter, msg string, code int) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(code)
+	json.NewEncoder(w).Encode(map[string]string{"error": msg})
+}
+
+func countCompleted(steps []ProcessingStep) int {
+	count := 0
+	for _, s := range steps {
+		if s.Status == "completed" || s.Status == "failed" {
+			count++
+		}
+	}
+	return count
+}
+
+func sanitizeFilename(s string) string {
+	s = strings.ReplaceAll(s, " ", "_")
+	s = strings.ReplaceAll(s, "/", "_")
+	if len(s) > 50 {
+		s = s[:50]
+	}
+	return s
+}
+
+func generateHTML(c *Course) string {
+	var b strings.Builder
+	b.WriteString(`<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8">`)
+	b.WriteString(fmt.Sprintf(`<title>%s</title>`, c.Title))
+	b.WriteString(`<style>
+body{font-family:'Segoe UI',sans-serif;max-width:800px;margin:0 auto;padding:20px;color:#333}
+h1{color:#1a56db}h2{color:#1e40af;border-bottom:2px solid #dbeafe;padding-bottom:8px}
+h3{color:#374151}.lesson{margin:30px 0;padding:20px;border:1px solid #e5e7eb;border-radius:8px}
+.quiz{background:#f0f9ff;padding:15px;border-radius:6px;margin:10px 0}
+.tip{background:#ecfdf5;padding:12px;border-left:4px solid #10b981;margin:10px 0}
+.glossary{width:100%;border-collapse:collapse}
+.glossary td,.glossary th{border:1px solid #d1d5db;padding:8px;text-align:left}
+.glossary th{background:#f3f4f6}
+</style></head><body>`)
+
+	b.WriteString(fmt.Sprintf(`<h1>%s</h1><p>%s</p>`, c.Title, c.Description))
+	b.WriteString(fmt.Sprintf(`<p><strong>Bài học:</strong> %d | <strong>Thời lượng:</strong> ~%d phút</p>`, c.TotalLessons, c.EstimatedDurationMinutes))
+
+	for _, l := range c.Lessons {
+		b.WriteString(fmt.Sprintf(`<div class="lesson"><h2>Bài %d: %s</h2>`, l.Index, l.Title))
+		if len(l.Objectives) > 0 {
+			b.WriteString(`<h3>Mục tiêu</h3><ul>`)
+			for _, o := range l.Objectives {
+				b.WriteString(fmt.Sprintf(`<li>%s</li>`, o))
+			}
+			b.WriteString(`</ul>`)
+		}
+		b.WriteString(fmt.Sprintf(`<div>%s</div>`, l.Content))
+		if l.PracticalTip != "" {
+			b.WriteString(fmt.Sprintf(`<div class="tip"><strong>Mẹo thực hành:</strong> %s</div>`, l.PracticalTip))
+		}
+		if len(l.Quiz.MCQ) > 0 {
+			b.WriteString(`<div class="quiz"><h3>Kiểm tra</h3>`)
+			for _, q := range l.Quiz.MCQ {
+				b.WriteString(fmt.Sprintf(`<p><strong>%s</strong></p>`, q.Question))
+				for _, opt := range q.Options {
+					b.WriteString(fmt.Sprintf(`<p>%s</p>`, opt))
+				}
+				b.WriteString(fmt.Sprintf(`<p><em>Đáp án: %s — %s</em></p>`, q.Answer, q.Explanation))
+			}
+			b.WriteString(`</div>`)
+		}
+		b.WriteString(`</div>`)
+	}
+
+	if len(c.Glossary) > 0 {
+		b.WriteString(`<h2>Bảng thuật ngữ</h2><table class="glossary"><tr><th>Tiếng Việt</th><th>English</th><th>Định nghĩa</th></tr>`)
+		for _, t := range c.Glossary {
+			b.WriteString(fmt.Sprintf(`<tr><td>%s</td><td>%s</td><td>%s</td></tr>`, t.TermVN, t.TermEN, t.Definition))
+		}
+		b.WriteString(`</table>`)
+	}
+
+	if c.OverallSummary != "" {
+		b.WriteString(fmt.Sprintf(`<h2>Tóm tắt</h2><p>%s</p>`, c.OverallSummary))
+	}
+
+	b.WriteString(`<footer><p style="color:#9ca3af;margin-top:40px">Tạo bởi LearnForge AI — Powered by Qwen</p></footer></body></html>`)
+	return b.String()
+}

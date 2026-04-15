@@ -32,6 +32,9 @@ import OnboardingPage from './pages/OnboardingPage'
 import SettingsNavigationPage from './pages/SettingsNavigationPage'
 import SettingsChannelsPage from './pages/SettingsChannelsPage'
 import SettingsEmailAccountsPage from './pages/SettingsEmailAccountsPage'
+import LearnForgePage from './pages/LearnForgePage'
+import LFProgressPage from './pages/LFProgressPage'
+import LFCoursePage from './pages/LFCoursePage'
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated } = useAuth()
@@ -41,7 +44,7 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 
 function GuestRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated } = useAuth()
-  if (isAuthenticated) return <Navigate to="/ai" replace />
+  if (isAuthenticated) return <Navigate to="/learnforge" replace />
   return <>{children}</>
 }
 
@@ -119,7 +122,7 @@ export default function App() {
       <Route path="/login" element={<GuestRoute><LoginPage /></GuestRoute>} />
       <Route path="/signup" element={<GuestRoute><SignupPage /></GuestRoute>} />
       <Route path="/auth" element={<GuestRoute><LoginPage /></GuestRoute>} />
-      <Route path="/" element={<Navigate to="/ai" replace />} />
+      <Route path="/" element={<Navigate to="/learnforge" replace />} />
       <Route
         path="/onboarding"
         element={
@@ -144,6 +147,12 @@ export default function App() {
           </ProtectedRoute>
         }
       />
+
+      {/* LearnForge AI — Course Generation */}
+      <Route path="/learnforge" element={<ProtectedRoute><Layout><LearnForgePage /></Layout></ProtectedRoute>} />
+      <Route path="/learnforge/progress/:id" element={<ProtectedRoute><Layout><LFProgressPage /></Layout></ProtectedRoute>} />
+      <Route path="/learnforge/course/:id" element={<ProtectedRoute><Layout><LFCoursePage /></Layout></ProtectedRoute>} />
+
       <Route
         path="/crm"
         element={
