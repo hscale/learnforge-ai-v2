@@ -181,17 +181,32 @@ func main() {
 		log.Println("AI chatbot disabled (AI_API_KEY not set)")
 	}
 
+	// Memorix semantic memory engine (optional)
+	var memorixClient *learnforge.MemorixClient
+	if cfg.Memorix.URL != "" {
+		memorixClient = learnforge.NewMemorixClient(cfg.Memorix.URL)
+		log.Printf("Memorix integration enabled (%s)", cfg.Memorix.URL)
+	} else {
+		log.Println("Memorix integration disabled (MEMORIX_URL not set)")
+	}
+
 	// LearnForge AI course generation module (wired into ISOBPMS entity engine + event bus)
-	var learnforgeHandler *learnforge.Handler
+	// Handler is always created (for dashboard/status endpoints). Pipeline requires DashScope.
+	lfStore := learnforge.NewStore(entityEngine, eventBus, pool)
+	aiCfg := learnforge.AIConfig{
+		BaseURL: cfg.AI.BaseURL,
+		Model:   cfg.AI.Model,
+		Enabled: cfg.AI.APIKey != "",
+	}
+	var lfPipeline *learnforge.Pipeline
 	if cfg.DashScope.APIKey != "" {
 		dsClient := dashscope.NewClient(cfg.DashScope.APIKey, cfg.DashScope.Endpoint)
-		lfStore := learnforge.NewStore(entityEngine, eventBus, pool)
-		lfPipeline := learnforge.NewPipeline(dsClient, lfStore)
-		learnforgeHandler = learnforge.NewHandler(lfStore, lfPipeline, cfg.Storage.Path)
-		log.Printf("LearnForge AI enabled (DashScope endpoint: %s) — wired to entity engine + event bus", cfg.DashScope.Endpoint)
+		lfPipeline = learnforge.NewPipeline(dsClient, lfStore, memorixClient)
+		log.Printf("LearnForge AI pipeline enabled (DashScope endpoint: %s)", cfg.DashScope.Endpoint)
 	} else {
-		log.Println("LearnForge AI disabled (DASHSCOPE_API_KEY not set)")
+		log.Println("LearnForge AI pipeline disabled (DASHSCOPE_API_KEY not set) — dashboard/status endpoints still active")
 	}
+	learnforgeHandler := learnforge.NewHandler(lfStore, lfPipeline, memorixClient, aiCfg, cfg.Storage.Path)
 
 	// GraphQL handlers
 	graphqlHandler := gql.NewHandler(pool, entityEngine, authSvc, tokenSvc)

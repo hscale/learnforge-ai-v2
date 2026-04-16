@@ -20,19 +20,57 @@ import (
 
 // Pipeline orchestrates the multi-step course generation process.
 type Pipeline struct {
-	client *dashscope.Client
-	store  *Store
+	client       *dashscope.Client
+	store        *Store
+	memorix      *MemorixClient // optional — nil if Memorix not configured
+	workflowDefID string        // cached workflow_definition ID for execution tracking
 }
 
 // NewPipeline creates a new course generation pipeline.
-func NewPipeline(client *dashscope.Client, store *Store) *Pipeline {
-	return &Pipeline{client: client, store: store}
+func NewPipeline(client *dashscope.Client, store *Store, memorix *MemorixClient) *Pipeline {
+	return &Pipeline{client: client, store: store, memorix: memorix}
+}
+
+// SetWorkflowDefinitionID sets the cached workflow definition ID for execution tracking.
+func (p *Pipeline) SetWorkflowDefinitionID(id string) {
+	p.workflowDefID = id
+}
+
+// trackNode updates both the in-memory workflow visualization AND the persistent
+// workflow_node_state record for the DuraDX Executions tab.
+func (p *Pipeline) trackNode(ctx context.Context, job *GenerationJob, nodeID, nodeType, status string) {
+	setWorkflowNodeStatus(job.Workflow, nodeID, status)
+	if job.ExecutionID != "" {
+		p.store.UpdateWorkflowNodeState(ctx, job.ExecutionID, nodeID, nodeType, status)
+	}
 }
 
 // WorkspaceContext carries workspace identity through the pipeline.
 type WorkspaceContext struct {
 	Schema      string
 	WorkspaceID uuid.UUID
+	UserID      uuid.UUID // The user who initiated the generation (for task assignment)
+}
+
+// memorixStore is a convenience wrapper that stores a memory if Memorix is configured.
+func (p *Pipeline) memorixStore(ctx context.Context, ws WorkspaceContext, job *GenerationJob, text, memType, topicKey string, tags []string) {
+	if p.memorix == nil {
+		return
+	}
+	go func() {
+		bgCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		p.memorix.StoreMemory(bgCtx, StoreMemoryRequest{
+			Tenant:     "learnforge",
+			Project:    ws.WorkspaceID.String(),
+			Agent:      "pipeline",
+			Text:       text,
+			MemoryType: memType,
+			TopicKey:   topicKey,
+			Tags:       tags,
+			SessionID:  job.MemorixSessionID,
+		})
+	}()
 }
 
 // Generate runs the DuraDX-style workflow pipeline for course generation.
@@ -57,6 +95,23 @@ func (p *Pipeline) Generate(ctx context.Context, ws WorkspaceContext, job *Gener
 	job.Workflow = courseWorkflowTemplate()
 	p.store.UpdateJob(ctx, ws.Schema, ws.WorkspaceID, job)
 
+	// Create persistent workflow_execution record for DuraDX tracking
+	if p.workflowDefID != "" {
+		if execID, err := p.store.CreateWorkflowExecution(ctx, ws.WorkspaceID, p.workflowDefID, job.ID); err == nil {
+			job.ExecutionID = execID
+			log.Printf("Workflow execution created: %s", execID)
+		}
+	}
+
+	// Start Memorix session (if configured)
+	if p.memorix != nil {
+		objective := fmt.Sprintf("Generate course: %s for %s", job.InputTopic, job.Audience)
+		if sid, err := p.memorix.StartSession(ctx, "learnforge", ws.WorkspaceID.String(), "pipeline", objective); err == nil {
+			job.MemorixSessionID = sid
+			log.Printf("Memorix session started: %s", sid)
+		}
+	}
+
 	// Emit: job started
 	p.store.EmitEvent(ctx, ws.WorkspaceID, event.LearnForgeJobStarted, map[string]interface{}{
 		"jobId":     job.ID,
@@ -65,28 +120,32 @@ func (p *Pipeline) Generate(ctx context.Context, ws WorkspaceContext, job *Gener
 	})
 
 	// Node: parse
-	setWorkflowNodeStatus(job.Workflow, "parse", "running")
+	p.trackNode(ctx, job, "parse", "learnforge.parseDocument", "running")
 	p.startStep(ctx, ws, job, 0, "Dang phan tich tai lieu...")
 	parsedContent, err := p.stepParse(ctx, job)
 	if err != nil {
-		setWorkflowNodeStatus(job.Workflow, "parse", "failed")
+		p.trackNode(ctx, job, "parse", "learnforge.parseDocument", "failed")
 		return p.failStep(ctx, ws, job, 0, err)
 	}
-	setWorkflowNodeStatus(job.Workflow, "parse", "completed")
+	p.trackNode(ctx, job, "parse", "learnforge.parseDocument", "completed")
 	setWorkflowNodeResult(job.Workflow, "parse", fmt.Sprintf("%d ky tu", len(parsedContent)))
 	p.completeStep(ctx, ws, job, 0, "Phan tich tai lieu hoan tat")
+	p.memorixStore(ctx, ws, job, fmt.Sprintf("Step 'parse' completed: extracted %d characters from %s", len(parsedContent), job.InputType),
+		"pipeline_event", fmt.Sprintf("job:%s", job.ID), []string{"step:parse", "status:completed"})
 
 	// Node: outline
-	setWorkflowNodeStatus(job.Workflow, "outline", "running")
+	p.trackNode(ctx, job, "outline", "learnforge.generateOutline", "running")
 	p.startStep(ctx, ws, job, 1, "Dang tao de cuong khoa hoc...")
 	outline, err := p.stepOutline(ctx, parsedContent)
 	if err != nil {
-		setWorkflowNodeStatus(job.Workflow, "outline", "failed")
+		p.trackNode(ctx, job, "outline", "learnforge.generateOutline", "failed")
 		return p.failStep(ctx, ws, job, 1, err)
 	}
-	setWorkflowNodeStatus(job.Workflow, "outline", "completed")
+	p.trackNode(ctx, job, "outline", "learnforge.generateOutline", "completed")
 	setWorkflowNodeResult(job.Workflow, "outline", fmt.Sprintf("%s — %d bai", outline.Title, len(outline.Lessons)))
 	p.completeStep(ctx, ws, job, 1, fmt.Sprintf("De cuong: %s (%d bai hoc)", outline.Title, len(outline.Lessons)))
+	p.memorixStore(ctx, ws, job, fmt.Sprintf("Step 'outline' completed: %s with %d lessons", outline.Title, len(outline.Lessons)),
+		"pipeline_event", fmt.Sprintf("job:%s", job.ID), []string{"step:outline", "status:completed"})
 
 	// Emit: outline generated
 	p.store.EmitEvent(ctx, ws.WorkspaceID, event.LearnForgeOutlineGenerated, map[string]interface{}{
@@ -98,7 +157,7 @@ func (p *Pipeline) Generate(ctx context.Context, ws WorkspaceContext, job *Gener
 	// Node: review_outline — HUMAN REVIEW GATE
 	// Pipeline pauses here. Training manager reviews the outline.
 	// Resumed via ResumeAfterReview() when approved.
-	setWorkflowNodeStatus(job.Workflow, "review_outline", "waiting")
+	p.trackNode(ctx, job, "review_outline", "approval", "waiting")
 	job.Steps[2].Status = "running"
 	job.Steps[2].Message = "Cho duyet de cuong..."
 	job.Status = "waiting_review"
@@ -112,7 +171,7 @@ func (p *Pipeline) Generate(ctx context.Context, ws WorkspaceContext, job *Gener
 
 	// Create review task in inbox
 	outlineJSON, _ := json.Marshal(outline)
-	p.store.CreateReviewTask(ctx, ws.Schema, ws.WorkspaceID, &ReviewTask{
+	p.store.CreateReviewTask(ctx, ws.Schema, ws.WorkspaceID, ws.UserID, &ReviewTask{
 		JobID:       job.ID,
 		NodeID:      "review_outline",
 		Type:        "outline_review",
@@ -143,23 +202,32 @@ func (p *Pipeline) ResumeAfterReview(ctx context.Context, ws WorkspaceContext, j
 	}
 
 	if action.Action == "reject" {
-		setWorkflowNodeStatus(job.Workflow, "review_outline", "failed")
+		p.trackNode(ctx, job, "review_outline", "approval", "failed")
 		job.Steps[2].Status = "failed"
 		job.Steps[2].Message = "De cuong bi tu choi: " + action.Note
 		job.Status = "failed"
 		job.ErrorMessage = "De cuong bi tu choi boi nguoi duyet"
 		p.store.UpdateJob(ctx, ws.Schema, ws.WorkspaceID, job)
 
-		// Emit: job failed
+		// Emit: job failed + complete workflow execution
 		p.store.EmitEvent(ctx, ws.WorkspaceID, event.LearnForgeJobFailed, map[string]interface{}{
 			"jobId":  job.ID,
 			"reason": "outline rejected",
 		})
+		if job.ExecutionID != "" {
+			p.store.CompleteWorkflowExecution(ctx, job.ExecutionID, "failed")
+		}
 		return nil
 	}
 
+	// Memorix: record review decision
+	p.memorixStore(ctx, ws, job,
+		fmt.Sprintf("Outline review: %s. Note: %s", action.Action, action.Note),
+		"decision", fmt.Sprintf("job:%s", job.ID),
+		[]string{"review", "outline", action.Action})
+
 	// Approved — continue pipeline
-	setWorkflowNodeStatus(job.Workflow, "review_outline", "completed")
+	p.trackNode(ctx, job, "review_outline", "approval", "completed")
 	setWorkflowNodeResult(job.Workflow, "review_outline", "Da duyet")
 	job.Steps[2].Status = "completed"
 	job.Steps[2].Message = "De cuong da duoc duyet"
@@ -185,87 +253,87 @@ func (p *Pipeline) ResumeAfterReview(ctx context.Context, ws WorkspaceContext, j
 // continueAfterOutline runs the remaining pipeline steps after outline approval.
 func (p *Pipeline) continueAfterOutline(ctx context.Context, ws WorkspaceContext, job *GenerationJob, outline *OutlineResult) error {
 	// Node: parallel_content + lessons
-	setWorkflowNodeStatus(job.Workflow, "parallel_content", "completed")
-	setWorkflowNodeStatus(job.Workflow, "lessons", "running")
+	p.trackNode(ctx, job, "parallel_content", "parallel", "completed")
+	p.trackNode(ctx, job, "lessons", "learnforge.generateLesson", "running")
 	p.startStep(ctx, ws, job, 3, fmt.Sprintf("Dang tao noi dung %d bai hoc...", len(outline.Lessons)))
 	lessons, err := p.stepLessons(ctx, ws, job, outline)
 	if err != nil {
-		setWorkflowNodeStatus(job.Workflow, "lessons", "failed")
+		p.trackNode(ctx, job, "lessons", "learnforge.generateLesson", "failed")
 		return p.failStep(ctx, ws, job, 3, err)
 	}
-	setWorkflowNodeStatus(job.Workflow, "lessons", "completed")
+	p.trackNode(ctx, job, "lessons", "learnforge.generateLesson", "completed")
 	p.completeStep(ctx, ws, job, 3, fmt.Sprintf("Hoan thanh %d bai hoc", len(lessons)))
 
 	// Node: quizzes
-	setWorkflowNodeStatus(job.Workflow, "quizzes", "running")
+	p.trackNode(ctx, job, "quizzes", "learnforge.generateQuiz", "running")
 	p.startStep(ctx, ws, job, 4, "Dang tao cau hoi kiem tra...")
 	quizResult, err := p.stepQuizzes(ctx, outline.Title, lessons)
 	if err != nil {
 		log.Printf("Quiz generation failed, continuing: %v", err)
 		quizResult = &QuizResult{}
 	}
-	setWorkflowNodeStatus(job.Workflow, "quizzes", "completed")
+	p.trackNode(ctx, job, "quizzes", "learnforge.generateQuiz", "completed")
 	p.completeStep(ctx, ws, job, 4, "Cau hoi kiem tra hoan tat")
 
 	// Node: glossary
-	setWorkflowNodeStatus(job.Workflow, "glossary", "running")
+	p.trackNode(ctx, job, "glossary", "learnforge.generateGlossary", "running")
 	p.startStep(ctx, ws, job, 5, "Dang tao bang thuat ngu...")
 	glossary, err := p.stepGlossary(ctx, outline.Title, lessons)
 	if err != nil {
 		log.Printf("Glossary generation failed, continuing: %v", err)
 		glossary = &GlossaryResult{}
 	}
-	setWorkflowNodeStatus(job.Workflow, "glossary", "completed")
+	p.trackNode(ctx, job, "glossary", "learnforge.generateGlossary", "completed")
 	p.completeStep(ctx, ws, job, 5, fmt.Sprintf("Bang thuat ngu: %d thuat ngu", len(glossary.Terms)))
 
 	// Node: summaries
-	setWorkflowNodeStatus(job.Workflow, "summaries", "running")
+	p.trackNode(ctx, job, "summaries", "ai.generate", "running")
 	p.startStep(ctx, ws, job, 6, "Dang tao tom tat...")
 	summaries, err := p.stepSummaries(ctx, outline.Title, lessons)
 	if err != nil {
 		log.Printf("Summary generation failed, continuing: %v", err)
 		summaries = &SummaryResult{}
 	}
-	setWorkflowNodeStatus(job.Workflow, "summaries", "completed")
+	p.trackNode(ctx, job, "summaries", "ai.generate", "completed")
 	p.completeStep(ctx, ws, job, 6, "Tom tat hoan tat")
 
 	// Node: illustrations (parallel, non-blocking)
-	setWorkflowNodeStatus(job.Workflow, "parallel_media", "completed")
-	setWorkflowNodeStatus(job.Workflow, "illustrations", "running")
+	p.trackNode(ctx, job, "parallel_media", "parallel", "completed")
+	p.trackNode(ctx, job, "illustrations", "ai.image", "running")
 	p.startStep(ctx, ws, job, 7, "Dang tao hinh minh hoa...")
 	illustrations := p.stepIllustrations(ctx, ws, job, outline.Title, lessons)
 	if len(illustrations) > 0 {
-		setWorkflowNodeStatus(job.Workflow, "illustrations", "completed")
+		p.trackNode(ctx, job, "illustrations", "ai.image", "completed")
 		p.completeStep(ctx, ws, job, 7, fmt.Sprintf("Tao %d hinh minh hoa", len(illustrations)))
 	} else {
-		setWorkflowNodeStatus(job.Workflow, "illustrations", "skipped")
+		p.trackNode(ctx, job, "illustrations", "ai.image", "skipped")
 		p.completeStep(ctx, ws, job, 7, "Bo qua hinh minh hoa")
 	}
 
 	// Node: audio (parallel, non-blocking)
-	setWorkflowNodeStatus(job.Workflow, "audio", "running")
+	p.trackNode(ctx, job, "audio", "ai.tts", "running")
 	p.startStep(ctx, ws, job, 8, "Dang tao audio bai giang...")
 	audioURLs := p.stepAudio(ctx, ws, job, lessons)
 	if len(audioURLs) > 0 {
-		setWorkflowNodeStatus(job.Workflow, "audio", "completed")
+		p.trackNode(ctx, job, "audio", "ai.tts", "completed")
 		p.completeStep(ctx, ws, job, 8, fmt.Sprintf("Tao audio %d bai", len(audioURLs)))
 	} else {
-		setWorkflowNodeStatus(job.Workflow, "audio", "skipped")
+		p.trackNode(ctx, job, "audio", "ai.tts", "skipped")
 		p.completeStep(ctx, ws, job, 8, "Bo qua audio")
 	}
 
 	// Node: package
-	setWorkflowNodeStatus(job.Workflow, "package", "running")
+	p.trackNode(ctx, job, "package", "learnforge.packageCourse", "running")
 	p.startStep(ctx, ws, job, 9, "Dang dong goi khoa hoc...")
 	course := p.stepPackage(job, outline, lessons, quizResult, glossary, summaries, illustrations, audioURLs)
 
 	if err := p.store.SaveCourse(ctx, ws.Schema, ws.WorkspaceID, course); err != nil {
-		setWorkflowNodeStatus(job.Workflow, "package", "failed")
+		p.trackNode(ctx, job, "package", "learnforge.packageCourse", "failed")
 		return p.failStep(ctx, ws, job, 9, fmt.Errorf("save course: %w", err))
 	}
 
-	setWorkflowNodeStatus(job.Workflow, "package", "completed")
-	setWorkflowNodeStatus(job.Workflow, "done", "completed")
+	p.trackNode(ctx, job, "package", "learnforge.packageCourse", "completed")
+	p.trackNode(ctx, job, "done", "done", "completed")
 	job.Workflow.Status = "completed"
 	job.CourseID = course.ID
 	now := time.Now().UTC()
@@ -274,6 +342,11 @@ func (p *Pipeline) continueAfterOutline(ctx context.Context, ws WorkspaceContext
 	p.completeStep(ctx, ws, job, 9, fmt.Sprintf("Khoa hoc '%s' da san sang!", course.Title))
 	p.store.UpdateJob(ctx, ws.Schema, ws.WorkspaceID, job)
 
+	// Complete workflow execution
+	if job.ExecutionID != "" {
+		p.store.CompleteWorkflowExecution(ctx, job.ExecutionID, "completed")
+	}
+
 	// Emit: course completed
 	p.store.EmitEvent(ctx, ws.WorkspaceID, event.LearnForgeCourseCompleted, map[string]interface{}{
 		"jobId":    job.ID,
@@ -281,6 +354,22 @@ func (p *Pipeline) continueAfterOutline(ctx context.Context, ws WorkspaceContext
 		"title":    course.Title,
 		"lessons":  len(course.Lessons),
 	})
+
+	// Memorix: store course as searchable memory + end session
+	p.memorixStore(ctx, ws, job,
+		fmt.Sprintf("%s — %s. %d lessons, %d min. Audience: %s",
+			course.Title, course.Description, course.TotalLessons, course.EstimatedDurationMinutes, job.Audience),
+		"course", fmt.Sprintf("course:%s", course.ID),
+		[]string{"course", "completed", fmt.Sprintf("lessons:%d", course.TotalLessons)})
+	if p.memorix != nil && job.MemorixSessionID != "" {
+		go func() {
+			bgCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer cancel()
+			p.memorix.EndSession(bgCtx, job.MemorixSessionID,
+				"learnforge", ws.WorkspaceID.String(), "pipeline",
+				fmt.Sprintf("Generated course '%s' with %d lessons", course.Title, course.TotalLessons))
+		}()
+	}
 
 	log.Printf("Course generated: %s — %s (%d lessons)", course.ID, course.Title, len(course.Lessons))
 	return nil
@@ -831,6 +920,11 @@ func (p *Pipeline) failStep(ctx context.Context, ws WorkspaceContext, job *Gener
 	job.Status = "failed"
 	job.ErrorMessage = err.Error()
 	p.store.UpdateJob(ctx, ws.Schema, ws.WorkspaceID, job)
+
+	// Complete workflow execution as failed
+	if job.ExecutionID != "" {
+		p.store.CompleteWorkflowExecution(ctx, job.ExecutionID, "failed")
+	}
 
 	// Emit: job failed
 	p.store.EmitEvent(ctx, ws.WorkspaceID, event.LearnForgeJobFailed, map[string]interface{}{

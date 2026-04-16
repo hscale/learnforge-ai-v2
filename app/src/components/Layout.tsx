@@ -495,6 +495,17 @@ export default function Layout({ children }: { children: ReactNode }) {
           <span className="nav-label">LearnForge AI</span>
         </NavLink>
 
+        {/* Integration Hub — W5H Dashboard */}
+        <NavLink to="/learnforge/dashboard" className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M3 3h7v9H3V3z" />
+            <path d="M14 3h7v5h-7V3z" />
+            <path d="M14 12h7v9h-7v-9z" />
+            <path d="M3 16h7v5H3v-5z" />
+          </svg>
+          <span className="nav-label">Integration Hub</span>
+        </NavLink>
+
         {/* Navigation items from metadata */}
         {navTree.map(({ item, children }) => {
           // Items with children are collapsible groups (modules)
