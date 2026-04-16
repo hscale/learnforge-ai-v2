@@ -1,0 +1,307 @@
+{
+  "name": "learnforge",
+  "version": "1.0.0",
+  "description": "AI-powered course generation from documents and topics",
+  "icon": "IconSchool",
+  "objects": [
+    {
+      "nameSingular": "generationJob",
+      "namePlural": "generationJobs",
+      "labelSingular": "Generation Job",
+      "labelPlural": "Generation Jobs",
+      "description": "Tracks a course generation request through the AI pipeline",
+      "icon": "IconRocket",
+      "isSearchable": true,
+      "fields": [
+        {"name": "status", "label": "Status", "type": "SELECT", "isNullable": false, "isUnique": false, "isSystem": false, "options": {"values": ["PENDING", "PROCESSING", "WAITING_REVIEW", "COMPLETED", "FAILED"]}},
+        {"name": "inputType", "label": "Input Type", "type": "SELECT", "isNullable": false, "isUnique": false, "isSystem": false, "options": {"values": ["PDF", "IMAGE", "TOPIC"]}},
+        {"name": "inputFile", "label": "Input File", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "inputTopic", "label": "Input Topic", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "audience", "label": "Audience", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "steps", "label": "Pipeline Steps", "type": "JSON", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "workflow", "label": "Workflow State", "type": "JSON", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "courseId", "label": "Course", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "errorMessage", "label": "Error Message", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "completedAt", "label": "Completed At", "type": "DATE_TIME", "isNullable": true, "isUnique": false, "isSystem": false}
+      ]
+    },
+    {
+      "nameSingular": "course",
+      "namePlural": "courses",
+      "labelSingular": "Course",
+      "labelPlural": "Courses",
+      "description": "An AI-generated training course with lessons, quizzes, and glossary",
+      "icon": "IconBook",
+      "isSearchable": true,
+      "fields": [
+        {"name": "title", "label": "Title", "type": "TEXT", "isNullable": false, "isUnique": false, "isSystem": false},
+        {"name": "description", "label": "Description", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "language", "label": "Language", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["VI", "EN"]}},
+        {"name": "sourceDocument", "label": "Source Document", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "totalLessons", "label": "Total Lessons", "type": "INTEGER", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "estimatedDurationMinutes", "label": "Duration (min)", "type": "INTEGER", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "courseJson", "label": "Course Data", "type": "JSON", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "jobId", "label": "Generation Job", "type": "RELATION", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "status", "label": "Status", "type": "SELECT", "isNullable": true, "isUnique": false, "isSystem": false, "options": {"values": ["DRAFT", "PUBLISHED", "ARCHIVED"]}}
+      ]
+    },
+    {
+      "nameSingular": "lesson",
+      "namePlural": "lessons",
+      "labelSingular": "Lesson",
+      "labelPlural": "Lessons",
+      "description": "A single micro-learning lesson within a course",
+      "icon": "IconFileText",
+      "isSearchable": true,
+      "fields": [
+        {"name": "title", "label": "Title", "type": "TEXT", "isNullable": false, "isUnique": false, "isSystem": false},
+        {"name": "lessonIndex", "label": "Lesson #", "type": "INTEGER", "isNullable": false, "isUnique": false, "isSystem": false},
+        {"name": "content", "label": "Content", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "objectives", "label": "Objectives", "type": "JSON", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "keyTakeaways", "label": "Key Takeaways", "type": "JSON", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "practicalTip", "label": "Practical Tip", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "quizJson", "label": "Quiz", "type": "JSON", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "summary", "label": "Summary", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "courseId", "label": "Course", "type": "RELATION", "isNullable": false, "isUnique": false, "isSystem": false},
+        {"name": "audioUrl", "label": "Audio URL", "type": "LINK", "isNullable": true, "isUnique": false, "isSystem": false}
+      ]
+    },
+    {
+      "nameSingular": "reviewTask",
+      "namePlural": "reviewTasks",
+      "labelSingular": "Review Task",
+      "labelPlural": "Review Tasks",
+      "description": "A human review task for course outline or content approval",
+      "icon": "IconChecklist",
+      "isSearchable": true,
+      "fields": [
+        {"name": "jobId", "label": "Generation Job", "type": "RELATION", "isNullable": false, "isUnique": false, "isSystem": false},
+        {"name": "nodeId", "label": "Workflow Node", "type": "TEXT", "isNullable": false, "isUnique": false, "isSystem": false},
+        {"name": "reviewType", "label": "Review Type", "type": "SELECT", "isNullable": false, "isUnique": false, "isSystem": false, "options": {"values": ["OUTLINE_REVIEW", "CONTENT_REVIEW"]}},
+        {"name": "title", "label": "Title", "type": "TEXT", "isNullable": false, "isUnique": false, "isSystem": false},
+        {"name": "description", "label": "Description", "type": "TEXT", "isNullable": true, "isUnique": false, "isSystem": false},
+        {"name": "status", "label": "Status", "type": "SELECT", "isNullable": false, "isUnique": false, "isSystem": false, "options": {"values": ["PENDING", "COMPLETED"]}},
+        {"name": "data", "label": "Review Data", "type": "JSON", "isNullable": true, "isUnique": false, "isSystem": false}
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "lesson",
+      "sourceField": "courseId",
+      "targetObject": "course"
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "generationJob",
+      "sourceField": "courseId",
+      "targetObject": "course"
+    },
+    {
+      "type": "MANY_TO_ONE",
+      "sourceObject": "reviewTask",
+      "sourceField": "jobId",
+      "targetObject": "generationJob"
+    }
+  ],
+  "triggers": [
+    {
+      "type": "learnforge.courseRequested",
+      "label": "Course Generation Requested",
+      "description": "Fires when a new course generation job is submitted",
+      "icon": "M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253",
+      "category": "trigger",
+      "color": "cyan",
+      "colorHex": "#06b6d4",
+      "configSchema": {
+        "properties": {
+          "inputType": {"type": "string", "title": "Input Type Filter", "enum": ["pdf", "image", "topic"]},
+          "audience": {"type": "string", "title": "Audience Filter"}
+        }
+      }
+    },
+    {
+      "type": "learnforge.courseCompleted",
+      "label": "Course Generation Completed",
+      "description": "Fires when a course has been fully generated and packaged",
+      "icon": "M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z",
+      "category": "trigger",
+      "color": "green",
+      "colorHex": "#22c55e",
+      "configSchema": {
+        "properties": {
+          "minLessons": {"type": "number", "title": "Minimum Lessons"}
+        }
+      }
+    }
+  ],
+  "actions": [
+    {
+      "type": "learnforge.parseDocument",
+      "label": "Parse Document (AI)",
+      "description": "Extract text from uploaded document using Qwen Vision or MarkItDown",
+      "icon": "M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z",
+      "category": "action",
+      "color": "blue",
+      "colorHex": "#3b82f6",
+      "configSchema": {
+        "properties": {
+          "model": {"type": "string", "title": "AI Model", "enum": ["qwen3.5-plus", "qwen3.6-plus"]},
+          "chunkSize": {"type": "number", "title": "Chunk Size (chars)", "default": 4000}
+        }
+      }
+    },
+    {
+      "type": "learnforge.generateOutline",
+      "label": "Generate Course Outline (AI)",
+      "description": "Create course structure with 3-7 lessons from parsed content",
+      "icon": "M4 6h16M4 10h16M4 14h16M4 18h16",
+      "category": "action",
+      "color": "violet",
+      "colorHex": "#8b5cf6",
+      "configSchema": {
+        "properties": {
+          "minLessons": {"type": "number", "title": "Min Lessons", "default": 3},
+          "maxLessons": {"type": "number", "title": "Max Lessons", "default": 7}
+        }
+      }
+    },
+    {
+      "type": "learnforge.generateLesson",
+      "label": "Generate Lesson Content (AI)",
+      "description": "Write detailed lesson content with objectives and takeaways",
+      "icon": "M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z",
+      "category": "action",
+      "color": "indigo",
+      "colorHex": "#6366f1",
+      "configSchema": {
+        "properties": {
+          "maxConcurrent": {"type": "number", "title": "Parallel Limit", "default": 3},
+          "wordCount": {"type": "string", "title": "Target Length", "enum": ["short", "medium", "long"]}
+        }
+      }
+    },
+    {
+      "type": "learnforge.generateQuiz",
+      "label": "Generate Quiz (AI)",
+      "description": "Create assessment questions (MCQ, true/false, fill-blank) for lessons",
+      "icon": "M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z",
+      "category": "action",
+      "color": "amber",
+      "colorHex": "#f59e0b",
+      "configSchema": {
+        "properties": {
+          "mcqPerLesson": {"type": "number", "title": "MCQ per Lesson", "default": 3},
+          "trueFalsePerLesson": {"type": "number", "title": "T/F per Lesson", "default": 2}
+        }
+      }
+    },
+    {
+      "type": "learnforge.generateGlossary",
+      "label": "Generate Glossary (AI)",
+      "description": "Extract bilingual Vietnamese/English glossary terms from course content",
+      "icon": "M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129",
+      "category": "action",
+      "color": "teal",
+      "colorHex": "#14b8a6",
+      "configSchema": {
+        "properties": {
+          "maxTerms": {"type": "number", "title": "Max Terms", "default": 30}
+        }
+      }
+    },
+    {
+      "type": "learnforge.packageCourse",
+      "label": "Package Course",
+      "description": "Bundle lessons, quizzes, glossary, and summaries into a complete course",
+      "icon": "M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4",
+      "category": "action",
+      "color": "emerald",
+      "colorHex": "#10b981",
+      "configSchema": {
+        "properties": {
+          "includeIllustrations": {"type": "boolean", "title": "Include AI Illustrations", "default": true},
+          "includeAudio": {"type": "boolean", "title": "Include Audio Narration", "default": true}
+        }
+      }
+    }
+  ],
+  "starterWorkflows": [
+    {
+      "name": "Course Generation Pipeline",
+      "description": "Full AI-powered course generation: parse document, create outline, human review, generate lessons, quizzes, glossary, and package",
+      "triggerType": "learnforge.courseRequested",
+      "triggerConfig": {},
+      "definition": {
+        "steps": [
+          {"id": "trigger-1", "type": "learnforge.courseRequested", "label": "Course Requested", "config": {}},
+          {"id": "action-1", "type": "learnforge.parseDocument", "label": "Parse Document (Qwen VL)", "config": {"model": "qwen3.5-plus"}},
+          {"id": "action-2", "type": "learnforge.generateOutline", "label": "Generate Outline", "config": {"minLessons": 3, "maxLessons": 7}},
+          {"id": "review-1", "type": "approval", "label": "Review Outline", "config": {"title": "Approve course outline before generating content"}},
+          {"id": "action-3", "type": "learnforge.generateLesson", "label": "Generate Lessons (parallel)", "config": {"maxConcurrent": 3}},
+          {"id": "action-4", "type": "learnforge.generateQuiz", "label": "Generate Quizzes", "config": {"mcqPerLesson": 3}},
+          {"id": "action-5", "type": "learnforge.generateGlossary", "label": "Generate Glossary", "config": {}},
+          {"id": "action-6", "type": "learnforge.packageCourse", "label": "Package Course", "config": {"includeIllustrations": true, "includeAudio": true}},
+          {"id": "action-7", "type": "sendNotification", "label": "Notify Course Ready", "config": {"message": "Course '{{record.title}}' is ready for review", "channel": "team"}}
+        ],
+        "connections": [
+          {"source": "trigger-1", "target": "action-1"},
+          {"source": "action-1", "target": "action-2"},
+          {"source": "action-2", "target": "review-1"},
+          {"source": "review-1", "target": "action-3"},
+          {"source": "action-3", "target": "action-4"},
+          {"source": "action-3", "target": "action-5"},
+          {"source": "action-4", "target": "action-6"},
+          {"source": "action-5", "target": "action-6"},
+          {"source": "action-6", "target": "action-7"}
+        ]
+      }
+    }
+  ],
+  "permissions": [
+    {"key": "learnforge.generate_course", "label": "Generate Course", "description": "Can submit documents/topics for AI course generation", "category": "LearnForge"},
+    {"key": "learnforge.review_outline", "label": "Review Outlines", "description": "Can approve or reject course outlines", "category": "LearnForge"},
+    {"key": "learnforge.manage_courses", "label": "Manage Courses", "description": "Can edit, publish, and archive courses", "category": "LearnForge"},
+    {"key": "learnforge.export_course", "label": "Export Course", "description": "Can export courses to JSON or HTML", "category": "LearnForge"}
+  ],
+  "navigation": [
+    {"key": "learnforge", "label": "module_learnforge", "icon": "M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253", "route": "", "order": 50},
+    {"key": "learnforge.generate", "label": "generate_course", "icon": "M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z", "route": "/learnforge", "parent": "learnforge", "order": 1},
+    {"key": "learnforge.courses", "label": "courses", "icon": "M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253", "route": "/objects/courses", "parent": "learnforge", "order": 2},
+    {"key": "learnforge.jobs", "label": "generation_jobs", "icon": "M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z", "route": "/objects/generationJobs", "parent": "learnforge", "order": 3},
+    {"key": "learnforge.reviews", "label": "review_tasks", "icon": "M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4", "route": "/objects/reviewTasks", "parent": "learnforge", "order": 4}
+  ],
+  "translations": {
+    "en": {
+      "module_learnforge": "LearnForge AI",
+      "generate_course": "Generate Course",
+      "courses": "Courses",
+      "generation_jobs": "Generation Jobs",
+      "review_tasks": "Review Tasks",
+      "object.generationJob": "Generation Job",
+      "object.generationJobs": "Generation Jobs",
+      "object.course": "Course",
+      "object.courses": "Courses",
+      "object.lesson": "Lesson",
+      "object.lessons": "Lessons",
+      "object.reviewTask": "Review Task",
+      "object.reviewTasks": "Review Tasks"
+    },
+    "vi": {
+      "module_learnforge": "LearnForge AI",
+      "generate_course": "Tao khoa hoc",
+      "courses": "Khoa hoc",
+      "generation_jobs": "Tien trinh tao",
+      "review_tasks": "Duyet noi dung",
+      "object.generationJob": "Tien trinh tao",
+      "object.generationJobs": "Tien trinh tao",
+      "object.course": "Khoa hoc",
+      "object.courses": "Khoa hoc",
+      "object.lesson": "Bai hoc",
+      "object.lessons": "Bai hoc",
+      "object.reviewTask": "Duyet noi dung",
+      "object.reviewTasks": "Duyet noi dung"
+    }
+  }
+}
