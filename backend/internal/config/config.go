@@ -18,6 +18,12 @@ type Config struct {
 	AI        AIConfig
 	Channels  ChannelsConfig
 	DashScope DashScopeConfig
+	Memorix   MemorixConfig
+}
+
+// MemorixConfig holds Memorix semantic memory engine settings.
+type MemorixConfig struct {
+	URL string // MEMORIX_URL env var, default empty (disabled)
 }
 
 // DashScopeConfig holds Alibaba Cloud DashScope API settings for Qwen models.
@@ -117,6 +123,9 @@ func Load() (*Config, error) {
 		DashScope: DashScopeConfig{
 			APIKey:   os.Getenv("DASHSCOPE_API_KEY"),
 			Endpoint: envOr("DASHSCOPE_ENDPOINT", "https://coding-intl.dashscope.aliyuncs.com/apps/anthropic"),
+		},
+		Memorix: MemorixConfig{
+			URL: os.Getenv("MEMORIX_URL"),
 		},
 	}, nil
 }

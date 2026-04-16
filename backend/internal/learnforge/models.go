@@ -4,18 +4,20 @@ import "time"
 
 // GenerationJob tracks a course generation request through the workflow pipeline.
 type GenerationJob struct {
-	ID           string             `json:"id"`
-	Status       string             `json:"status"` // pending, processing, waiting_review, completed, failed
-	InputType    string             `json:"input_type"` // pdf, image, topic
-	InputFile    string             `json:"input_file,omitempty"`
-	InputTopic   string             `json:"input_topic,omitempty"`
-	Audience     string             `json:"audience"`
-	Steps        []ProcessingStep   `json:"steps"`
-	Workflow     *WorkflowExecution `json:"workflow,omitempty"`
-	CourseID     string             `json:"course_id,omitempty"`
-	ErrorMessage string             `json:"error_message,omitempty"`
-	CreatedAt    time.Time          `json:"created_at"`
-	CompletedAt  *time.Time         `json:"completed_at,omitempty"`
+	ID                string             `json:"id"`
+	Status            string             `json:"status"` // pending, processing, waiting_review, completed, failed
+	InputType         string             `json:"input_type"` // pdf, image, topic
+	InputFile         string             `json:"input_file,omitempty"`
+	InputTopic        string             `json:"input_topic,omitempty"`
+	Audience          string             `json:"audience"`
+	Steps             []ProcessingStep   `json:"steps"`
+	Workflow          *WorkflowExecution `json:"workflow,omitempty"`
+	CourseID          string             `json:"course_id,omitempty"`
+	ErrorMessage      string             `json:"error_message,omitempty"`
+	CreatedAt         time.Time          `json:"created_at"`
+	CompletedAt       *time.Time         `json:"completed_at,omitempty"`
+	MemorixSessionID  string             `json:"-"` // Memorix session ID (not persisted to DB)
+	ExecutionID       string             `json:"-"` // workflow_execution ID for DuraDX tracking (not persisted)
 }
 
 // --- DuraDX-style Workflow Execution ---

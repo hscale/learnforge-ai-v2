@@ -19,19 +19,43 @@ import (
 	"github.com/google/uuid"
 )
 
+// AIConfig holds AI chatbot configuration for integration status reporting.
+type AIConfig struct {
+	BaseURL string
+	Model   string
+	Enabled bool
+}
+
 // Handler handles LearnForge course generation HTTP endpoints.
 type Handler struct {
 	pipeline    *Pipeline
 	store       *Store
+	memorix     *MemorixClient
+	aiConfig    AIConfig
 	storagePath string
 }
 
 // NewHandler creates a new LearnForge handler.
-func NewHandler(store *Store, pipeline *Pipeline, storagePath string) *Handler {
+func NewHandler(store *Store, pipeline *Pipeline, memorix *MemorixClient, aiConfig AIConfig, storagePath string) *Handler {
 	return &Handler{
 		pipeline:    pipeline,
 		store:       store,
+		memorix:     memorix,
+		aiConfig:    aiConfig,
 		storagePath: storagePath,
+	}
+}
+
+// EnsureWorkflowSetup registers LearnForge node types and starter workflow for a workspace.
+// Called lazily on first Generate or IntegrationStatus request.
+func (h *Handler) EnsureWorkflowSetup(ctx context.Context, workspaceID uuid.UUID) {
+	defID, err := h.store.EnsureWorkflowSetup(ctx, workspaceID)
+	if err != nil {
+		log.Printf("Warning: workflow setup failed: %v", err)
+		return
+	}
+	if h.pipeline != nil && defID != "" {
+		h.pipeline.SetWorkflowDefinitionID(defID)
 	}
 }
 
@@ -46,23 +70,35 @@ func (h *Handler) RegisterRoutes(r chi.Router) {
 	r.Post("/learnforge/courses/{id}/edit", h.EditCourse)
 	r.Get("/learnforge/export/{id}", h.Export)
 	r.Get("/learnforge/stats", h.Stats)
+	r.Get("/learnforge/integration/status", h.IntegrationStatus)
+	r.Post("/learnforge/memory/search", h.MemorySearch)
 }
 
 // workspaceContext extracts workspace identity from the JWT-authenticated request context.
 func workspaceContext(ctx context.Context) WorkspaceContext {
 	wsIDStr := auth.WorkspaceIDFromCtx(ctx)
 	wsID, _ := uuid.Parse(wsIDStr)
+	userIDStr := auth.UserIDFromCtx(ctx)
+	userID, _ := uuid.Parse(userIDStr)
 	schema := middleware.WorkspaceSchema(wsIDStr)
 	return WorkspaceContext{
 		Schema:      schema,
 		WorkspaceID: wsID,
+		UserID:      userID,
 	}
 }
 
 // Generate starts a new course generation job.
 func (h *Handler) Generate(w http.ResponseWriter, r *http.Request) {
+	if h.pipeline == nil {
+		httpError(w, "Course generation not available (DASHSCOPE_API_KEY not configured)", http.StatusServiceUnavailable)
+		return
+	}
 	ctx := r.Context()
 	ws := workspaceContext(ctx)
+
+	// Ensure workflow node types + starter workflow are registered
+	h.EnsureWorkflowSetup(ctx, ws.WorkspaceID)
 
 	job := &GenerationJob{
 		Audience: "tat ca nhan vien TASCO",
@@ -174,6 +210,10 @@ func (h *Handler) Generate(w http.ResponseWriter, r *http.Request) {
 
 // ReviewAction handles a human review action (approve/reject).
 func (h *Handler) ReviewAction(w http.ResponseWriter, r *http.Request) {
+	if h.pipeline == nil {
+		httpError(w, "Course generation not available", http.StatusServiceUnavailable)
+		return
+	}
 	ctx := r.Context()
 	ws := workspaceContext(ctx)
 	id := chi.URLParam(r, "id")
@@ -202,6 +242,9 @@ func (h *Handler) ReviewAction(w http.ResponseWriter, r *http.Request) {
 	if action.NodeID == "" {
 		action.NodeID = "review_outline"
 	}
+
+	// Mark the corresponding task_assignment as completed (unified inbox)
+	h.store.CompleteReviewTaskAssignment(ctx, ws.WorkspaceID, job.ID)
 
 	go func() {
 		bgCtx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
@@ -509,4 +552,231 @@ h3{color:#374151}.lesson{margin:30px 0;padding:20px;border:1px solid #e5e7eb;bor
 
 	b.WriteString(`<footer><p style="color:#9ca3af;margin-top:40px">Tao boi LearnForge AI — Powered by Qwen</p></footer></body></html>`)
 	return b.String()
+}
+
+// IntegrationStatus returns a W5H overview of all connected services for the dashboard.
+func (h *Handler) IntegrationStatus(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	ws := workspaceContext(ctx)
+
+	// Ensure workflow node types + starter workflow are registered
+	h.EnsureWorkflowSetup(ctx, ws.WorkspaceID)
+
+	// WHO
+	userIDStr := auth.UserIDFromCtx(ctx)
+	var userName, userEmail, userRole string
+	h.store.pool.QueryRow(ctx,
+		`SELECT COALESCE(first_name||' '||last_name, email), email FROM core."user" WHERE id = $1`,
+		userIDStr).Scan(&userName, &userEmail)
+	h.store.pool.QueryRow(ctx,
+		`SELECT COALESCE(role, 'member') FROM core.workspace_member WHERE workspace_id = $1 AND user_id = $2`,
+		ws.WorkspaceID, userIDStr).Scan(&userRole)
+
+	var wsName string
+	h.store.pool.QueryRow(ctx,
+		`SELECT COALESCE(display_name, 'Workspace') FROM core.workspace WHERE id = $1`,
+		ws.WorkspaceID).Scan(&wsName)
+
+	// WHAT
+	var activeJobs, completedCourses, pendingReviews int
+	h.store.pool.QueryRow(ctx,
+		fmt.Sprintf(`SELECT COUNT(*) FROM %s.learnforge_generation_job WHERE status IN ('PROCESSING','WAITING_REVIEW')`, ws.Schema),
+	).Scan(&activeJobs)
+	h.store.pool.QueryRow(ctx,
+		fmt.Sprintf(`SELECT COUNT(*) FROM %s.learnforge_course`, ws.Schema),
+	).Scan(&completedCourses)
+	h.store.pool.QueryRow(ctx,
+		fmt.Sprintf(`SELECT COUNT(*) FROM %s.learnforge_review_task WHERE status = 'PENDING'`, ws.Schema),
+	).Scan(&pendingReviews)
+
+	// WHEN — recent events from task_assignment
+	type recentEvent struct {
+		Event     string `json:"event"`
+		Timestamp string `json:"timestamp"`
+		Type      string `json:"type"`
+	}
+	var events []recentEvent
+	rows, err := h.store.pool.Query(ctx,
+		`SELECT title, created_at, source_type FROM metadata.task_assignment
+		 WHERE workspace_id = $1 ORDER BY created_at DESC LIMIT 10`, ws.WorkspaceID)
+	if err == nil {
+		defer rows.Close()
+		for rows.Next() {
+			var e recentEvent
+			var t time.Time
+			if rows.Scan(&e.Event, &t, &e.Type) == nil {
+				e.Timestamp = t.Format(time.RFC3339)
+				events = append(events, e)
+			}
+		}
+	}
+
+	// WHERE — service health
+	type serviceStatus struct {
+		Name     string `json:"name"`
+		Status   string `json:"status"`
+		Detail   string `json:"detail,omitempty"`
+		Endpoint string `json:"endpoint,omitempty"`
+	}
+	var services []serviceStatus
+
+	// PostgreSQL
+	if err := h.store.pool.Ping(ctx); err == nil {
+		services = append(services, serviceStatus{Name: "PostgreSQL", Status: "up", Detail: "Multi-tenant"})
+	} else {
+		services = append(services, serviceStatus{Name: "PostgreSQL", Status: "down"})
+	}
+
+	// Qwen AI (DashScope)
+	services = append(services, serviceStatus{
+		Name: "Qwen AI (DashScope)", Status: "configured", Detail: "qwen-3.5-plus",
+	})
+
+	// DuraDX Workflows — count executions
+	var wfExecCount int
+	h.store.pool.QueryRow(ctx,
+		`SELECT COUNT(*) FROM metadata.workflow_execution WHERE workspace_id = $1`,
+		ws.WorkspaceID).Scan(&wfExecCount)
+	var wfNodeTypeCount int
+	h.store.pool.QueryRow(ctx,
+		`SELECT COUNT(*) FROM metadata.workflow_node_type WHERE workspace_id = $1`,
+		ws.WorkspaceID).Scan(&wfNodeTypeCount)
+	services = append(services, serviceStatus{
+		Name: "DuraDX Workflows", Status: "up",
+		Detail: fmt.Sprintf("%d node types, %d executions", wfNodeTypeCount, wfExecCount),
+	})
+
+	// AI Chatbot (separate from Qwen course generation — uses Gemini/Claude for conversational AI)
+	if h.aiConfig.Enabled {
+		services = append(services, serviceStatus{
+			Name: "AI Chatbot", Status: "up", Detail: h.aiConfig.Model, Endpoint: h.aiConfig.BaseURL,
+		})
+	} else {
+		services = append(services, serviceStatus{
+			Name: "AI Chatbot", Status: "not_configured", Detail: "AI_API_KEY not set",
+		})
+	}
+
+	// Task Engine
+	var pendingTasks int
+	h.store.pool.QueryRow(ctx,
+		`SELECT COUNT(*) FROM metadata.task_assignment WHERE workspace_id = $1 AND status = 'pending'`,
+		ws.WorkspaceID).Scan(&pendingTasks)
+	services = append(services, serviceStatus{
+		Name: "Task Engine", Status: "up", Detail: fmt.Sprintf("%d pending", pendingTasks),
+	})
+
+	// Memorix
+	if h.memorix != nil {
+		health, err := h.memorix.Health(ctx)
+		if err == nil {
+			services = append(services, serviceStatus{
+				Name: "Memorix Memory", Status: "up", Detail: health.Version, Endpoint: h.memorix.baseURL,
+			})
+		} else {
+			services = append(services, serviceStatus{
+				Name: "Memorix Memory", Status: "down", Detail: err.Error(),
+			})
+		}
+	} else {
+		services = append(services, serviceStatus{
+			Name: "Memorix Memory", Status: "not_configured",
+		})
+	}
+
+	// WHY — metrics
+	var avgTimeSec float64
+	h.store.pool.QueryRow(ctx,
+		fmt.Sprintf(`SELECT COALESCE(EXTRACT(EPOCH FROM AVG(completed_at - created_at)), 0)
+		 FROM %s.learnforge_generation_job WHERE status = 'COMPLETED' AND completed_at IS NOT NULL`, ws.Schema),
+	).Scan(&avgTimeSec)
+
+	var approvalRate float64
+	var totalReviews, approvedReviews int
+	h.store.pool.QueryRow(ctx,
+		fmt.Sprintf(`SELECT COUNT(*) FROM %s.learnforge_review_task`, ws.Schema),
+	).Scan(&totalReviews)
+	h.store.pool.QueryRow(ctx,
+		fmt.Sprintf(`SELECT COUNT(*) FROM %s.learnforge_review_task WHERE status = 'COMPLETED'`, ws.Schema),
+	).Scan(&approvedReviews)
+	if totalReviews > 0 {
+		approvalRate = float64(approvedReviews) / float64(totalReviews)
+	}
+
+	result := map[string]interface{}{
+		"who": map[string]interface{}{
+			"user":      userName,
+			"email":     userEmail,
+			"role":      userRole,
+			"workspace": wsName,
+		},
+		"what": map[string]interface{}{
+			"activeJobs":       activeJobs,
+			"completedCourses": completedCourses,
+			"pendingReviews":   pendingReviews,
+		},
+		"when": events,
+		"where": map[string]interface{}{
+			"services": services,
+		},
+		"why": map[string]interface{}{
+			"coursesGenerated":   completedCourses,
+			"avgGenerationTimeSec": int(avgTimeSec),
+			"approvalRate":       approvalRate,
+			"totalReviews":       totalReviews,
+		},
+		"how": map[string]interface{}{
+			"qwenModel": "qwen-3.5-plus",
+			"goVersion": "1.25",
+			"platform":  "isobpms",
+			"frontend":  "React 18 + Vite",
+			"database":  "PostgreSQL 15",
+			"workflow":  "DuraDX + ReactFlow",
+		},
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(result)
+}
+
+// MemorySearch proxies semantic search to Memorix.
+func (h *Handler) MemorySearch(w http.ResponseWriter, r *http.Request) {
+	if h.memorix == nil {
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"results": []interface{}{},
+			"message": "Memorix not configured",
+		})
+		return
+	}
+
+	ctx := r.Context()
+	ws := workspaceContext(ctx)
+
+	var req struct {
+		Query string `json:"query"`
+		Type  string `json:"type"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.Query == "" {
+		httpError(w, "Query is required", http.StatusBadRequest)
+		return
+	}
+
+	results, err := h.memorix.Search(ctx, SearchRequest{
+		Query:      req.Query,
+		Tenant:     "learnforge",
+		Project:    ws.WorkspaceID.String(),
+		Agent:      "pipeline",
+		TopK:       10,
+		MemoryType: req.Type,
+	})
+	if err != nil {
+		httpError(w, fmt.Sprintf("Search error: %v", err), http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"results": results,
+	})
 }

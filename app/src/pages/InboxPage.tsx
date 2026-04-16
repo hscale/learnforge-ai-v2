@@ -3,8 +3,10 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { gql } from '@apollo/client'
 import { useQuery, useMutation } from '@apollo/client/react'
 import { IconInbox, IconCheck, IconX } from '@tabler/icons-react'
-import { client } from '../graphql/client'
+import { client, getValidToken } from '../graphql/client'
 import { useLocale } from '../hooks/useLocale'
+
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:9093'
 
 const MY_TASKS = gql`
   query {
@@ -129,6 +131,11 @@ export default function InboxPage() {
   const modules = Array.from(new Set(tasks.map(t => t.moduleName).filter(Boolean))) as string[]
 
   const handleRowClick = (task: TaskNode) => {
+    // LearnForge tasks navigate to the progress page
+    if (task.moduleName === 'learnforge' && task.recordId) {
+      navigate(`/learnforge/progress/${task.recordId}`)
+      return
+    }
     if (task.recordId && task.objectName) {
       navigate(`/object/${task.objectName}/${task.recordId}`)
     }
@@ -148,15 +155,35 @@ export default function InboxPage() {
       return
     }
     try {
-      await completeTask({
-        variables: {
-          input: {
-            taskId: dialogTask.sourceId,
-            action: dialogAction,
-            comment: dialogComment.trim(),
+      // LearnForge reviews use the REST endpoint instead of GraphQL
+      if (dialogTask.moduleName === 'learnforge' && dialogTask.recordId) {
+        const token = await getValidToken()
+        const res = await fetch(`${API_URL}/learnforge/jobs/${dialogTask.recordId}/review`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
           },
-        },
-      })
+          body: JSON.stringify({
+            action: dialogAction,
+            note: dialogComment.trim(),
+          }),
+        })
+        if (!res.ok) {
+          const body = await res.json().catch(() => ({}))
+          throw new Error(body.error || `Error ${res.status}`)
+        }
+      } else {
+        await completeTask({
+          variables: {
+            input: {
+              taskId: dialogTask.sourceId,
+              action: dialogAction,
+              comment: dialogComment.trim(),
+            },
+          },
+        })
+      }
       setDialogTask(null)
       refetch()
     } catch (err: unknown) {

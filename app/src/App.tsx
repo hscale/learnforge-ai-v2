@@ -35,6 +35,7 @@ import SettingsEmailAccountsPage from './pages/SettingsEmailAccountsPage'
 import LearnForgePage from './pages/LearnForgePage'
 import LFProgressPage from './pages/LFProgressPage'
 import LFCoursePage from './pages/LFCoursePage'
+import W5HDashboardPage from './pages/W5HDashboardPage'
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated } = useAuth()
@@ -152,6 +153,7 @@ export default function App() {
       <Route path="/learnforge" element={<ProtectedRoute><Layout><LearnForgePage /></Layout></ProtectedRoute>} />
       <Route path="/learnforge/progress/:id" element={<ProtectedRoute><Layout><LFProgressPage /></Layout></ProtectedRoute>} />
       <Route path="/learnforge/course/:id" element={<ProtectedRoute><Layout><LFCoursePage /></Layout></ProtectedRoute>} />
+      <Route path="/learnforge/dashboard" element={<ProtectedRoute><Layout><W5HDashboardPage /></Layout></ProtectedRoute>} />
 
       <Route
         path="/crm"

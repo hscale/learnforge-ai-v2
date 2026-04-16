@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { getValidToken } from '../graphql/client'
+import MemorySearchBar from '../components/MemorySearchBar'
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:9093'
 
@@ -149,6 +150,9 @@ export default function LearnForgePage() {
           AI-Powered Course Generator for TASCO L&D
         </p>
       </div>
+
+      {/* Semantic Course Search (Memorix) */}
+      <MemorySearchBar />
 
       {/* Two-column layout */}
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2rem', alignItems: 'start' }}>

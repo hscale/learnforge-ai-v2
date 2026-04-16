@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef, useCallback } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { getValidToken } from '../graphql/client'
+import LFWorkflowCanvas from '../components/LFWorkflowCanvas'
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:9093'
 
@@ -17,20 +18,42 @@ interface StepInfo {
 
 interface WorkflowNode {
   id: string
+  type: string
   label: string
   status: string
-  dependsOn?: string[]
+  duration?: string
+  action_required?: boolean
+  action_options?: string[]
+  result?: string
+  position: { x: number; y: number }
+}
+
+interface WorkflowEdge {
+  id: string
+  source: string
+  target: string
+  label?: string
+}
+
+interface WorkflowExecution {
+  workflow_name: string
+  status: string
+  nodes: WorkflowNode[]
+  edges: WorkflowEdge[]
+  current_node: string
 }
 
 interface Job {
   id: string
   status: string
   courseId?: string
+  course_id?: string
   progress: number
   steps: StepInfo[]
-  workflow?: WorkflowNode[]
+  workflow?: WorkflowExecution
   outline?: string
   error?: string
+  error_message?: string
   createdAt?: string
 }
 
@@ -61,7 +84,7 @@ const STATUS_CONFIG: Record<string, { color: string; icon: string }> = {
 
 const styles = {
   container: {
-    maxWidth: 720,
+    maxWidth: 900,
     margin: '0 auto',
     padding: '40px 24px',
     fontFamily: 'var(--font-family, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif)',
@@ -164,27 +187,6 @@ const styles = {
     color: 'var(--text-secondary, #6b7280)',
     marginBottom: 16,
   } as React.CSSProperties,
-
-  workflowContainer: {
-    padding: 16,
-    backgroundColor: 'var(--bg-secondary, #f9fafb)',
-    borderRadius: 8,
-    marginBottom: 32,
-    fontSize: 13,
-    fontFamily: 'monospace',
-    overflowX: 'auto' as const,
-  } as React.CSSProperties,
-
-  workflowNode: (status: string) => ({
-    display: 'inline-block',
-    padding: '4px 10px',
-    margin: 4,
-    borderRadius: 4,
-    fontSize: 12,
-    fontWeight: 500,
-    color: '#fff',
-    backgroundColor: STATUS_CONFIG[status]?.color ?? '#9ca3af',
-  }) as React.CSSProperties,
 
   reviewCard: {
     border: '2px solid var(--color-warning, #f59e0b)',
@@ -327,14 +329,15 @@ export default function LFProgressPage() {
   }, [id])
 
   // Auto-redirect on completion
+  const courseId = job?.courseId || job?.course_id
   useEffect(() => {
-    if (job?.status === 'completed' && job.courseId) {
+    if (job?.status === 'completed' && courseId) {
       const timer = setTimeout(() => {
-        navigate(`/learnforge/course/${job.courseId}`)
+        navigate(`/learnforge/course/${courseId}`)
       }, 1500)
       return () => clearTimeout(timer)
     }
-  }, [job?.status, job?.courseId, navigate])
+  }, [job?.status, courseId, navigate])
 
   // Review action handler
   const handleReview = useCallback(
@@ -439,28 +442,17 @@ export default function LFProgressPage() {
           })}
         </ul>
 
-        {/* Workflow visualization toggle */}
-        {job?.workflow && job.workflow.length > 0 && (
+        {/* DuraDX Workflow DAG Visualization */}
+        {job?.workflow && job.workflow.nodes?.length > 0 && (
           <>
             <button
               style={styles.toggleBtn}
               onClick={() => setShowWorkflow((v) => !v)}
             >
-              {showWorkflow ? 'Ẩn sơ đồ workflow' : 'Xem sơ đồ workflow'}
+              {showWorkflow ? 'An so do workflow' : 'Xem so do workflow (DuraDX)'}
             </button>
             {showWorkflow && (
-              <div style={styles.workflowContainer}>
-                {job.workflow.map((node) => (
-                  <span key={node.id} style={styles.workflowNode(node.status)}>
-                    {node.label}
-                    {node.dependsOn && node.dependsOn.length > 0 && (
-                      <span style={{ opacity: 0.7, marginLeft: 6 }}>
-                        ← {node.dependsOn.join(', ')}
-                      </span>
-                    )}
-                  </span>
-                ))}
-              </div>
+              <LFWorkflowCanvas workflow={job.workflow} />
             )}
           </>
         )}

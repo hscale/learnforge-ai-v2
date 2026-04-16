@@ -27,10 +27,12 @@ function getTriggerLabels(t: (key: string) => string): Record<string, string> {
     manual: t('trigger_manual'),
     'crm.stageChanged': t('trigger_deal_stage_changed'),
     'crm.newLead': t('trigger_new_lead'),
+    'learnforge.courseRequested': 'Course Generation Requested',
+    'learnforge.courseCompleted': 'Course Generation Completed',
   }
 }
 
-const MODULE_ORDER = ['crm', 'hrm', 'project', 'finance', 'inventory', 'document', 'helpdesk', 'procurement', 'marketing']
+const MODULE_ORDER = ['learnforge', 'crm', 'hrm', 'project', 'finance', 'inventory', 'document', 'helpdesk', 'procurement', 'marketing']
 
 export default function WorkflowListPage() {
   const navigate = useNavigate()
