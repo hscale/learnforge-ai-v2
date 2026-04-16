@@ -121,29 +121,29 @@ func (p *Pipeline) Generate(ctx context.Context, ws WorkspaceContext, job *Gener
 
 	// Node: parse
 	p.trackNode(ctx, job, "parse", "learnforge.parseDocument", "running")
-	p.startStep(ctx, ws, job, 0, "Dang phan tich tai lieu...")
+	p.startStep(ctx, ws, job, 0, "Đang phân tích tài liệu...")
 	parsedContent, err := p.stepParse(ctx, job)
 	if err != nil {
 		p.trackNode(ctx, job, "parse", "learnforge.parseDocument", "failed")
 		return p.failStep(ctx, ws, job, 0, err)
 	}
 	p.trackNode(ctx, job, "parse", "learnforge.parseDocument", "completed")
-	setWorkflowNodeResult(job.Workflow, "parse", fmt.Sprintf("%d ky tu", len(parsedContent)))
-	p.completeStep(ctx, ws, job, 0, "Phan tich tai lieu hoan tat")
+	setWorkflowNodeResult(job.Workflow, "parse", fmt.Sprintf("%d ký tự", len(parsedContent)))
+	p.completeStep(ctx, ws, job, 0, "Phân tích tài liệu hoàn tất")
 	p.memorixStore(ctx, ws, job, fmt.Sprintf("Step 'parse' completed: extracted %d characters from %s", len(parsedContent), job.InputType),
 		"pipeline_event", fmt.Sprintf("job:%s", job.ID), []string{"step:parse", "status:completed"})
 
 	// Node: outline
 	p.trackNode(ctx, job, "outline", "learnforge.generateOutline", "running")
-	p.startStep(ctx, ws, job, 1, "Dang tao de cuong khoa hoc...")
+	p.startStep(ctx, ws, job, 1, "Đang tạo đề cương khóa học...")
 	outline, err := p.stepOutline(ctx, parsedContent)
 	if err != nil {
 		p.trackNode(ctx, job, "outline", "learnforge.generateOutline", "failed")
 		return p.failStep(ctx, ws, job, 1, err)
 	}
 	p.trackNode(ctx, job, "outline", "learnforge.generateOutline", "completed")
-	setWorkflowNodeResult(job.Workflow, "outline", fmt.Sprintf("%s — %d bai", outline.Title, len(outline.Lessons)))
-	p.completeStep(ctx, ws, job, 1, fmt.Sprintf("De cuong: %s (%d bai hoc)", outline.Title, len(outline.Lessons)))
+	setWorkflowNodeResult(job.Workflow, "outline", fmt.Sprintf("%s — %d bài", outline.Title, len(outline.Lessons)))
+	p.completeStep(ctx, ws, job, 1, fmt.Sprintf("Đề cương: %s (%d bài học)", outline.Title, len(outline.Lessons)))
 	p.memorixStore(ctx, ws, job, fmt.Sprintf("Step 'outline' completed: %s with %d lessons", outline.Title, len(outline.Lessons)),
 		"pipeline_event", fmt.Sprintf("job:%s", job.ID), []string{"step:outline", "status:completed"})
 
@@ -159,7 +159,7 @@ func (p *Pipeline) Generate(ctx context.Context, ws WorkspaceContext, job *Gener
 	// Resumed via ResumeAfterReview() when approved.
 	p.trackNode(ctx, job, "review_outline", "approval", "waiting")
 	job.Steps[2].Status = "running"
-	job.Steps[2].Message = "Cho duyet de cuong..."
+	job.Steps[2].Message = "Chờ duyệt đề cương..."
 	job.Status = "waiting_review"
 	p.store.UpdateJob(ctx, ws.Schema, ws.WorkspaceID, job)
 
@@ -175,8 +175,8 @@ func (p *Pipeline) Generate(ctx context.Context, ws WorkspaceContext, job *Gener
 		JobID:       job.ID,
 		NodeID:      "review_outline",
 		Type:        "outline_review",
-		Title:       fmt.Sprintf("Duyet de cuong: %s", outline.Title),
-		Description: fmt.Sprintf("Khoa hoc %d bai: %s", len(outline.Lessons), outline.Description),
+		Title:       fmt.Sprintf("Duyệt đề cương: %s", outline.Title),
+		Description: fmt.Sprintf("Khóa học %d bài: %s", len(outline.Lessons), outline.Description),
 		Data:        string(outlineJSON),
 	})
 
@@ -204,9 +204,9 @@ func (p *Pipeline) ResumeAfterReview(ctx context.Context, ws WorkspaceContext, j
 	if action.Action == "reject" {
 		p.trackNode(ctx, job, "review_outline", "approval", "failed")
 		job.Steps[2].Status = "failed"
-		job.Steps[2].Message = "De cuong bi tu choi: " + action.Note
+		job.Steps[2].Message = "Đề cương bị từ chối: " + action.Note
 		job.Status = "failed"
-		job.ErrorMessage = "De cuong bi tu choi boi nguoi duyet"
+		job.ErrorMessage = "Đề cương bị từ chối bởi người duyệt"
 		p.store.UpdateJob(ctx, ws.Schema, ws.WorkspaceID, job)
 
 		// Emit: job failed + complete workflow execution
@@ -230,7 +230,7 @@ func (p *Pipeline) ResumeAfterReview(ctx context.Context, ws WorkspaceContext, j
 	p.trackNode(ctx, job, "review_outline", "approval", "completed")
 	setWorkflowNodeResult(job.Workflow, "review_outline", "Da duyet")
 	job.Steps[2].Status = "completed"
-	job.Steps[2].Message = "De cuong da duoc duyet"
+	job.Steps[2].Message = "Đề cương đã được duyệt"
 	job.Status = "processing"
 	p.store.UpdateJob(ctx, ws.Schema, ws.WorkspaceID, job)
 
@@ -255,76 +255,76 @@ func (p *Pipeline) continueAfterOutline(ctx context.Context, ws WorkspaceContext
 	// Node: parallel_content + lessons
 	p.trackNode(ctx, job, "parallel_content", "parallel", "completed")
 	p.trackNode(ctx, job, "lessons", "learnforge.generateLesson", "running")
-	p.startStep(ctx, ws, job, 3, fmt.Sprintf("Dang tao noi dung %d bai hoc...", len(outline.Lessons)))
+	p.startStep(ctx, ws, job, 3, fmt.Sprintf("Đang tạo nội dung %d bài học...", len(outline.Lessons)))
 	lessons, err := p.stepLessons(ctx, ws, job, outline)
 	if err != nil {
 		p.trackNode(ctx, job, "lessons", "learnforge.generateLesson", "failed")
 		return p.failStep(ctx, ws, job, 3, err)
 	}
 	p.trackNode(ctx, job, "lessons", "learnforge.generateLesson", "completed")
-	p.completeStep(ctx, ws, job, 3, fmt.Sprintf("Hoan thanh %d bai hoc", len(lessons)))
+	p.completeStep(ctx, ws, job, 3, fmt.Sprintf("Hoàn thành %d bài học", len(lessons)))
 
 	// Node: quizzes
 	p.trackNode(ctx, job, "quizzes", "learnforge.generateQuiz", "running")
-	p.startStep(ctx, ws, job, 4, "Dang tao cau hoi kiem tra...")
+	p.startStep(ctx, ws, job, 4, "Đang tạo câu hỏi kiểm tra...")
 	quizResult, err := p.stepQuizzes(ctx, outline.Title, lessons)
 	if err != nil {
 		log.Printf("Quiz generation failed, continuing: %v", err)
 		quizResult = &QuizResult{}
 	}
 	p.trackNode(ctx, job, "quizzes", "learnforge.generateQuiz", "completed")
-	p.completeStep(ctx, ws, job, 4, "Cau hoi kiem tra hoan tat")
+	p.completeStep(ctx, ws, job, 4, "Câu hỏi kiểm tra hoàn tất")
 
 	// Node: glossary
 	p.trackNode(ctx, job, "glossary", "learnforge.generateGlossary", "running")
-	p.startStep(ctx, ws, job, 5, "Dang tao bang thuat ngu...")
+	p.startStep(ctx, ws, job, 5, "Đang tạo bảng thuật ngữ...")
 	glossary, err := p.stepGlossary(ctx, outline.Title, lessons)
 	if err != nil {
 		log.Printf("Glossary generation failed, continuing: %v", err)
 		glossary = &GlossaryResult{}
 	}
 	p.trackNode(ctx, job, "glossary", "learnforge.generateGlossary", "completed")
-	p.completeStep(ctx, ws, job, 5, fmt.Sprintf("Bang thuat ngu: %d thuat ngu", len(glossary.Terms)))
+	p.completeStep(ctx, ws, job, 5, fmt.Sprintf("Bảng thuật ngữ: %d thuật ngữ", len(glossary.Terms)))
 
 	// Node: summaries
 	p.trackNode(ctx, job, "summaries", "ai.generate", "running")
-	p.startStep(ctx, ws, job, 6, "Dang tao tom tat...")
+	p.startStep(ctx, ws, job, 6, "Đang tạo tóm tắt...")
 	summaries, err := p.stepSummaries(ctx, outline.Title, lessons)
 	if err != nil {
 		log.Printf("Summary generation failed, continuing: %v", err)
 		summaries = &SummaryResult{}
 	}
 	p.trackNode(ctx, job, "summaries", "ai.generate", "completed")
-	p.completeStep(ctx, ws, job, 6, "Tom tat hoan tat")
+	p.completeStep(ctx, ws, job, 6, "Tóm tắt hoàn tất")
 
 	// Node: illustrations (parallel, non-blocking)
 	p.trackNode(ctx, job, "parallel_media", "parallel", "completed")
 	p.trackNode(ctx, job, "illustrations", "ai.image", "running")
-	p.startStep(ctx, ws, job, 7, "Dang tao hinh minh hoa...")
+	p.startStep(ctx, ws, job, 7, "Đang tạo hình minh họa...")
 	illustrations := p.stepIllustrations(ctx, ws, job, outline.Title, lessons)
 	if len(illustrations) > 0 {
 		p.trackNode(ctx, job, "illustrations", "ai.image", "completed")
-		p.completeStep(ctx, ws, job, 7, fmt.Sprintf("Tao %d hinh minh hoa", len(illustrations)))
+		p.completeStep(ctx, ws, job, 7, fmt.Sprintf("Tạo %d hình minh họa", len(illustrations)))
 	} else {
 		p.trackNode(ctx, job, "illustrations", "ai.image", "skipped")
-		p.completeStep(ctx, ws, job, 7, "Bo qua hinh minh hoa")
+		p.completeStep(ctx, ws, job, 7, "Bỏ qua hình minh họa")
 	}
 
 	// Node: audio (parallel, non-blocking)
 	p.trackNode(ctx, job, "audio", "ai.tts", "running")
-	p.startStep(ctx, ws, job, 8, "Dang tao audio bai giang...")
+	p.startStep(ctx, ws, job, 8, "Đang tạo audio bài giảng...")
 	audioURLs := p.stepAudio(ctx, ws, job, lessons)
 	if len(audioURLs) > 0 {
 		p.trackNode(ctx, job, "audio", "ai.tts", "completed")
-		p.completeStep(ctx, ws, job, 8, fmt.Sprintf("Tao audio %d bai", len(audioURLs)))
+		p.completeStep(ctx, ws, job, 8, fmt.Sprintf("Tạo audio %d bài", len(audioURLs)))
 	} else {
 		p.trackNode(ctx, job, "audio", "ai.tts", "skipped")
-		p.completeStep(ctx, ws, job, 8, "Bo qua audio")
+		p.completeStep(ctx, ws, job, 8, "Bỏ qua audio")
 	}
 
 	// Node: package
 	p.trackNode(ctx, job, "package", "learnforge.packageCourse", "running")
-	p.startStep(ctx, ws, job, 9, "Dang dong goi khoa hoc...")
+	p.startStep(ctx, ws, job, 9, "Đang đóng gói khóa học...")
 	course := p.stepPackage(job, outline, lessons, quizResult, glossary, summaries, illustrations, audioURLs)
 
 	if err := p.store.SaveCourse(ctx, ws.Schema, ws.WorkspaceID, course); err != nil {
@@ -339,7 +339,7 @@ func (p *Pipeline) continueAfterOutline(ctx context.Context, ws WorkspaceContext
 	now := time.Now().UTC()
 	job.CompletedAt = &now
 	job.Status = "completed"
-	p.completeStep(ctx, ws, job, 9, fmt.Sprintf("Khoa hoc '%s' da san sang!", course.Title))
+	p.completeStep(ctx, ws, job, 9, fmt.Sprintf("Khóa học '%s' đã sẵn sàng!", course.Title))
 	p.store.UpdateJob(ctx, ws.Schema, ws.WorkspaceID, job)
 
 	// Complete workflow execution
@@ -418,7 +418,7 @@ func (p *Pipeline) stepParse(ctx context.Context, job *GenerationJob) (string, e
 				}
 
 				// For normal docs, send full text to Qwen
-				prompt := fmt.Sprintf("Phan tich tai lieu dao tao sau va trich xuat noi dung co cau truc.\n\nTai lieu:\n%s\n\n"+parseDocumentPrompt, truncate(markdownText, 6000))
+				prompt := fmt.Sprintf("Phân tích tài liệu đào tạo sau và trích xuất nội dung có cấu trúc.\n\nTài liệu:\n%s\n\n"+parseDocumentPrompt, truncate(markdownText, 6000))
 				text, _, err := p.client.TextCompletion(ctx, dashscope.ModelQwen35Plus, systemPrompt, prompt)
 				if err != nil {
 					return "", fmt.Errorf("text parse: %w", err)
@@ -493,19 +493,19 @@ func (p *Pipeline) parseWithChunking(ctx context.Context, job *GenerationJob, fu
 
 	var summaries []string
 	for i, chunk := range chunks {
-		job.Steps[0].Message = fmt.Sprintf("Phan tich phan %d/%d...", i+1, len(chunks))
+		job.Steps[0].Message = fmt.Sprintf("Phân tích phần %d/%d...", i+1, len(chunks))
 		// Note: can't update job here without workspace context, but step message is tracked in memory
 
-		prompt := fmt.Sprintf(`Tom tat phan nay cua tai lieu dao tao. Giu lai:
-- Chu de chinh va phu
-- Cac quy trinh/buoc thuc hien
-- Thuat ngu ky thuat quan trong
-- Thong tin huu ich cho dao tao nhan vien
+		prompt := fmt.Sprintf(`Tóm tắt phần này của tài liệu đào tạo. Giữ lại:
+- Chủ đề chính và phụ
+- Các quy trình/bước thực hiện
+- Thuật ngữ kỹ thuật quan trọng
+- Thông tin hữu ích cho đào tạo nhân viên
 
-Phan %d/%d:
+Phần %d/%d:
 %s
 
-Tra ve tom tat ngan gon (200-400 tu).`, i+1, len(chunks), chunk)
+Trả về tóm tắt ngắn gọn (200-400 từ).`, i+1, len(chunks), chunk)
 
 		summary, _, err := p.client.TextCompletion(ctx, dashscope.ModelQwen35Plus, systemPrompt, prompt)
 		if err != nil {
@@ -523,7 +523,7 @@ Tra ve tom tat ngan gon (200-400 tu).`, i+1, len(chunks), chunk)
 	merged := strings.Join(summaries, "\n\n---\n\n")
 	log.Printf("Merged %d chunk summaries -> %d chars", len(summaries), len(merged))
 
-	prompt := fmt.Sprintf("Phan tich noi dung tong hop tu tai lieu dao tao (da duoc tom tat tu %d phan).\n\nNoi dung:\n%s\n\n"+parseDocumentPrompt, len(chunks), truncate(merged, 6000))
+	prompt := fmt.Sprintf("Phân tích nội dung tổng hợp từ tài liệu đào tạo (đã được tóm tắt từ %d phần).\n\nNội dung:\n%s\n\n"+parseDocumentPrompt, len(chunks), truncate(merged, 6000))
 	text, _, err := p.client.TextCompletion(ctx, dashscope.ModelQwen35Plus, systemPrompt, prompt)
 	if err != nil {
 		return "", fmt.Errorf("merge parse: %w", err)
@@ -592,7 +592,7 @@ func (p *Pipeline) stepLessons(ctx context.Context, ws WorkspaceContext, job *Ge
 			results[idx] = result
 
 			// Update progress
-			job.Steps[2].Message = fmt.Sprintf("Hoan thanh bai %d/%d: %s", idx+1, len(outline.Lessons), l.Title)
+			job.Steps[2].Message = fmt.Sprintf("Hoàn thành bài %d/%d: %s", idx+1, len(outline.Lessons), l.Title)
 			p.store.UpdateJob(ctx, ws.Schema, ws.WorkspaceID, job)
 		}(i, lesson)
 	}
@@ -753,18 +753,18 @@ func (p *Pipeline) stepAudio(ctx context.Context, ws WorkspaceContext, job *Gene
 
 			// Generate narration script (condensed version of lesson content)
 			scriptReq := fmt.Sprintf(
-				`Tao script audio narration cho bai hoc nay. Viet tu nhien nhu dang giang bai.
-Bai: %s
-Noi dung: %s
+				`Tạo script audio narration cho bài học này. Viết tự nhiên như đang giảng bài.
+Bài: %s
+Nội dung: %s
 
-Yeu cau:
-- 1-2 phut doc (200-400 tu)
-- Giong than thien, chuyen nghiep
-- Tom tat diem chinh, khong doc nguyen van
-- Bat dau bang "Chao cac ban, trong bai hoc nay..."
-- Ket thuc bang diem can nho
+Yêu cầu:
+- 1-2 phút đọc (200-400 từ)
+- Giọng thân thiện, chuyên nghiệp
+- Tóm tắt điểm chính, không đọc nguyên văn
+- Bắt đầu bằng "Chào các bạn, trong bài học này..."
+- Kết thúc bằng điểm cần nhớ
 
-Tra ve CHI script text, khong them gi khac.`,
+Trả về CHỈ script text, không thêm gì khác.`,
 				l.Title, truncate(l.Content, 1500))
 
 			script, _, err := p.client.TextCompletion(ctx, dashscope.ModelQwen35Plus, systemPrompt, scriptReq)

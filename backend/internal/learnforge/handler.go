@@ -539,7 +539,7 @@ h3{color:#374151}.lesson{margin:30px 0;padding:20px;border:1px solid #e5e7eb;bor
 	}
 
 	if len(c.Glossary) > 0 {
-		b.WriteString(`<h2>Bang thuat ngu</h2><table class="glossary"><tr><th>Tieng Viet</th><th>English</th><th>Dinh nghia</th></tr>`)
+		b.WriteString(`<h2>Bảng thuật ngữ</h2><table class="glossary"><tr><th>Tiếng Việt</th><th>English</th><th>Định nghĩa</th></tr>`)
 		for _, t := range c.Glossary {
 			b.WriteString(fmt.Sprintf(`<tr><td>%s</td><td>%s</td><td>%s</td></tr>`, t.TermVN, t.TermEN, t.Definition))
 		}
@@ -547,10 +547,10 @@ h3{color:#374151}.lesson{margin:30px 0;padding:20px;border:1px solid #e5e7eb;bor
 	}
 
 	if c.OverallSummary != "" {
-		b.WriteString(fmt.Sprintf(`<h2>Tom tat</h2><p>%s</p>`, c.OverallSummary))
+		b.WriteString(fmt.Sprintf(`<h2>Tóm tắt</h2><p>%s</p>`, c.OverallSummary))
 	}
 
-	b.WriteString(`<footer><p style="color:#9ca3af;margin-top:40px">Tao boi LearnForge AI — Powered by Qwen</p></footer></body></html>`)
+	b.WriteString(`<footer><p style="color:#9ca3af;margin-top:40px">Tạo bởi LearnForge AI — Powered by Qwen</p></footer></body></html>`)
 	return b.String()
 }
 
