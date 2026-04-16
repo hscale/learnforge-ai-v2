@@ -12,7 +12,11 @@ import (
 	"strings"
 	"time"
 
+	"bpms/internal/auth"
+	"bpms/internal/graphql/middleware"
+
 	"github.com/go-chi/chi/v5"
+	"github.com/google/uuid"
 )
 
 // Handler handles LearnForge course generation HTTP endpoints.
@@ -44,11 +48,24 @@ func (h *Handler) RegisterRoutes(r chi.Router) {
 	r.Get("/learnforge/stats", h.Stats)
 }
 
+// workspaceContext extracts workspace identity from the JWT-authenticated request context.
+func workspaceContext(ctx context.Context) WorkspaceContext {
+	wsIDStr := auth.WorkspaceIDFromCtx(ctx)
+	wsID, _ := uuid.Parse(wsIDStr)
+	schema := middleware.WorkspaceSchema(wsIDStr)
+	return WorkspaceContext{
+		Schema:      schema,
+		WorkspaceID: wsID,
+	}
+}
+
 // Generate starts a new course generation job.
 func (h *Handler) Generate(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
+	ws := workspaceContext(ctx)
+
 	job := &GenerationJob{
-		Audience: "tất cả nhân viên TASCO",
+		Audience: "tat ca nhan vien TASCO",
 	}
 
 	contentType := r.Header.Get("Content-Type")
@@ -122,7 +139,7 @@ func (h *Handler) Generate(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	if err := h.store.CreateJob(ctx, job); err != nil {
+	if err := h.store.CreateJob(ctx, ws.Schema, ws.WorkspaceID, job); err != nil {
 		httpError(w, fmt.Sprintf("Database error: %v", err), http.StatusInternalServerError)
 		return
 	}
@@ -135,15 +152,15 @@ func (h *Handler) Generate(w http.ResponseWriter, r *http.Request) {
 	go func() {
 		bgCtx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 		defer cancel()
-		if err := h.pipeline.Generate(bgCtx, job); err != nil {
+		if err := h.pipeline.Generate(bgCtx, ws, job); err != nil {
 			log.Printf("Pipeline error for job %s: %v", job.ID, err)
 			return
 		}
 		if autoApprove {
-			updatedJob, err := h.store.GetJob(bgCtx, job.ID)
+			updatedJob, err := h.store.GetJob(bgCtx, ws.Schema, ws.WorkspaceID, job.ID)
 			if err == nil && updatedJob.Status == "waiting_review" {
 				log.Printf("Auto-approving outline for job %s", job.ID)
-				if err := h.pipeline.AutoApproveAndContinue(bgCtx, updatedJob); err != nil {
+				if err := h.pipeline.AutoApproveAndContinue(bgCtx, ws, updatedJob); err != nil {
 					log.Printf("Auto-approve error for job %s: %v", job.ID, err)
 				}
 			}
@@ -158,8 +175,10 @@ func (h *Handler) Generate(w http.ResponseWriter, r *http.Request) {
 // ReviewAction handles a human review action (approve/reject).
 func (h *Handler) ReviewAction(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
+	ws := workspaceContext(ctx)
 	id := chi.URLParam(r, "id")
-	job, err := h.store.GetJob(ctx, id)
+
+	job, err := h.store.GetJob(ctx, ws.Schema, ws.WorkspaceID, id)
 	if err != nil {
 		httpError(w, "Job not found", http.StatusNotFound)
 		return
@@ -187,7 +206,7 @@ func (h *Handler) ReviewAction(w http.ResponseWriter, r *http.Request) {
 	go func() {
 		bgCtx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 		defer cancel()
-		if err := h.pipeline.ResumeAfterReview(bgCtx, job, action); err != nil {
+		if err := h.pipeline.ResumeAfterReview(bgCtx, ws, job, action); err != nil {
 			log.Printf("Resume error for job %s: %v", job.ID, err)
 		}
 	}()
@@ -202,7 +221,10 @@ func (h *Handler) ReviewAction(w http.ResponseWriter, r *http.Request) {
 
 // PendingReviews returns all tasks waiting for human review.
 func (h *Handler) PendingReviews(w http.ResponseWriter, r *http.Request) {
-	tasks, err := h.store.GetPendingReviews(r.Context())
+	ctx := r.Context()
+	ws := workspaceContext(ctx)
+
+	tasks, err := h.store.GetPendingReviews(ctx, ws.Schema, ws.WorkspaceID)
 	if err != nil {
 		httpError(w, fmt.Sprintf("Error: %v", err), http.StatusInternalServerError)
 		return
@@ -220,8 +242,11 @@ func (h *Handler) PendingReviews(w http.ResponseWriter, r *http.Request) {
 
 // GetJob returns a job's current status and steps.
 func (h *Handler) GetJob(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	ws := workspaceContext(ctx)
 	id := chi.URLParam(r, "id")
-	job, err := h.store.GetJob(r.Context(), id)
+
+	job, err := h.store.GetJob(ctx, ws.Schema, ws.WorkspaceID, id)
 	if err != nil {
 		httpError(w, "Job not found", http.StatusNotFound)
 		return
@@ -239,6 +264,8 @@ func (h *Handler) JobEvents(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	ctx := r.Context()
+	ws := workspaceContext(ctx)
 	id := chi.URLParam(r, "id")
 
 	w.Header().Set("Content-Type", "text/event-stream")
@@ -246,7 +273,7 @@ func (h *Handler) JobEvents(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Connection", "keep-alive")
 	w.Header().Set("Access-Control-Allow-Origin", "*")
 
-	job, err := h.store.GetJob(r.Context(), id)
+	job, err := h.store.GetJob(ctx, ws.Schema, ws.WorkspaceID, id)
 	if err != nil {
 		fmt.Fprintf(w, "event: error\ndata: {\"error\":\"job not found\"}\n\n")
 		flusher.Flush()
@@ -268,7 +295,7 @@ func (h *Handler) JobEvents(w http.ResponseWriter, r *http.Request) {
 		case <-r.Context().Done():
 			return
 		case <-ticker.C:
-			job, err := h.store.GetJob(r.Context(), id)
+			job, err := h.store.GetJob(r.Context(), ws.Schema, ws.WorkspaceID, id)
 			if err != nil {
 				continue
 			}
@@ -298,8 +325,11 @@ func (h *Handler) JobEvents(w http.ResponseWriter, r *http.Request) {
 
 // GetCourse returns a completed course by ID.
 func (h *Handler) GetCourse(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	ws := workspaceContext(ctx)
 	id := chi.URLParam(r, "id")
-	c, err := h.store.GetCourse(r.Context(), id)
+
+	c, err := h.store.GetCourse(ctx, ws.Schema, ws.WorkspaceID, id)
 	if err != nil {
 		httpError(w, "Course not found", http.StatusNotFound)
 		return
@@ -312,8 +342,10 @@ func (h *Handler) GetCourse(w http.ResponseWriter, r *http.Request) {
 // EditCourse saves edits to a course.
 func (h *Handler) EditCourse(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
+	ws := workspaceContext(ctx)
 	id := chi.URLParam(r, "id")
-	existing, err := h.store.GetCourse(ctx, id)
+
+	existing, err := h.store.GetCourse(ctx, ws.Schema, ws.WorkspaceID, id)
 	if err != nil {
 		httpError(w, "Course not found", http.StatusNotFound)
 		return
@@ -341,7 +373,7 @@ func (h *Handler) EditCourse(w http.ResponseWriter, r *http.Request) {
 		existing.OverallSummary = update.OverallSummary
 	}
 
-	if err := h.store.UpdateCourse(ctx, existing); err != nil {
+	if err := h.store.UpdateCourse(ctx, ws.Schema, ws.WorkspaceID, existing); err != nil {
 		httpError(w, fmt.Sprintf("Update error: %v", err), http.StatusInternalServerError)
 		return
 	}
@@ -352,13 +384,15 @@ func (h *Handler) EditCourse(w http.ResponseWriter, r *http.Request) {
 
 // Export downloads a course in the requested format.
 func (h *Handler) Export(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	ws := workspaceContext(ctx)
 	id := chi.URLParam(r, "id")
 	format := r.URL.Query().Get("format")
 	if format == "" {
 		format = "json"
 	}
 
-	c, err := h.store.GetCourse(r.Context(), id)
+	c, err := h.store.GetCourse(ctx, ws.Schema, ws.WorkspaceID, id)
 	if err != nil {
 		httpError(w, "Course not found", http.StatusNotFound)
 		return
@@ -432,12 +466,12 @@ h3{color:#374151}.lesson{margin:30px 0;padding:20px;border:1px solid #e5e7eb;bor
 </style></head><body>`)
 
 	b.WriteString(fmt.Sprintf(`<h1>%s</h1><p>%s</p>`, c.Title, c.Description))
-	b.WriteString(fmt.Sprintf(`<p><strong>Bài học:</strong> %d | <strong>Thời lượng:</strong> ~%d phút</p>`, c.TotalLessons, c.EstimatedDurationMinutes))
+	b.WriteString(fmt.Sprintf(`<p><strong>Bai hoc:</strong> %d | <strong>Thoi luong:</strong> ~%d phut</p>`, c.TotalLessons, c.EstimatedDurationMinutes))
 
 	for _, l := range c.Lessons {
-		b.WriteString(fmt.Sprintf(`<div class="lesson"><h2>Bài %d: %s</h2>`, l.Index, l.Title))
+		b.WriteString(fmt.Sprintf(`<div class="lesson"><h2>Bai %d: %s</h2>`, l.Index, l.Title))
 		if len(l.Objectives) > 0 {
-			b.WriteString(`<h3>Mục tiêu</h3><ul>`)
+			b.WriteString(`<h3>Muc tieu</h3><ul>`)
 			for _, o := range l.Objectives {
 				b.WriteString(fmt.Sprintf(`<li>%s</li>`, o))
 			}
@@ -445,16 +479,16 @@ h3{color:#374151}.lesson{margin:30px 0;padding:20px;border:1px solid #e5e7eb;bor
 		}
 		b.WriteString(fmt.Sprintf(`<div>%s</div>`, l.Content))
 		if l.PracticalTip != "" {
-			b.WriteString(fmt.Sprintf(`<div class="tip"><strong>Mẹo thực hành:</strong> %s</div>`, l.PracticalTip))
+			b.WriteString(fmt.Sprintf(`<div class="tip"><strong>Meo thuc hanh:</strong> %s</div>`, l.PracticalTip))
 		}
 		if len(l.Quiz.MCQ) > 0 {
-			b.WriteString(`<div class="quiz"><h3>Kiểm tra</h3>`)
+			b.WriteString(`<div class="quiz"><h3>Kiem tra</h3>`)
 			for _, q := range l.Quiz.MCQ {
 				b.WriteString(fmt.Sprintf(`<p><strong>%s</strong></p>`, q.Question))
 				for _, opt := range q.Options {
 					b.WriteString(fmt.Sprintf(`<p>%s</p>`, opt))
 				}
-				b.WriteString(fmt.Sprintf(`<p><em>Đáp án: %s — %s</em></p>`, q.Answer, q.Explanation))
+				b.WriteString(fmt.Sprintf(`<p><em>Dap an: %s — %s</em></p>`, q.Answer, q.Explanation))
 			}
 			b.WriteString(`</div>`)
 		}
@@ -462,7 +496,7 @@ h3{color:#374151}.lesson{margin:30px 0;padding:20px;border:1px solid #e5e7eb;bor
 	}
 
 	if len(c.Glossary) > 0 {
-		b.WriteString(`<h2>Bảng thuật ngữ</h2><table class="glossary"><tr><th>Tiếng Việt</th><th>English</th><th>Định nghĩa</th></tr>`)
+		b.WriteString(`<h2>Bang thuat ngu</h2><table class="glossary"><tr><th>Tieng Viet</th><th>English</th><th>Dinh nghia</th></tr>`)
 		for _, t := range c.Glossary {
 			b.WriteString(fmt.Sprintf(`<tr><td>%s</td><td>%s</td><td>%s</td></tr>`, t.TermVN, t.TermEN, t.Definition))
 		}
@@ -470,9 +504,9 @@ h3{color:#374151}.lesson{margin:30px 0;padding:20px;border:1px solid #e5e7eb;bor
 	}
 
 	if c.OverallSummary != "" {
-		b.WriteString(fmt.Sprintf(`<h2>Tóm tắt</h2><p>%s</p>`, c.OverallSummary))
+		b.WriteString(fmt.Sprintf(`<h2>Tom tat</h2><p>%s</p>`, c.OverallSummary))
 	}
 
-	b.WriteString(`<footer><p style="color:#9ca3af;margin-top:40px">Tạo bởi LearnForge AI — Powered by Qwen</p></footer></body></html>`)
+	b.WriteString(`<footer><p style="color:#9ca3af;margin-top:40px">Tao boi LearnForge AI — Powered by Qwen</p></footer></body></html>`)
 	return b.String()
 }

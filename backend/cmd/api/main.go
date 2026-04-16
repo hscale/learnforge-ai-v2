@@ -181,17 +181,14 @@ func main() {
 		log.Println("AI chatbot disabled (AI_API_KEY not set)")
 	}
 
-	// LearnForge AI course generation module
+	// LearnForge AI course generation module (wired into ISOBPMS entity engine + event bus)
 	var learnforgeHandler *learnforge.Handler
 	if cfg.DashScope.APIKey != "" {
 		dsClient := dashscope.NewClient(cfg.DashScope.APIKey, cfg.DashScope.Endpoint)
-		lfStore := learnforge.NewStore(pool)
-		if err := lfStore.EnsureTables(ctx); err != nil {
-			log.Printf("WARNING: LearnForge table creation failed: %v", err)
-		}
+		lfStore := learnforge.NewStore(entityEngine, eventBus, pool)
 		lfPipeline := learnforge.NewPipeline(dsClient, lfStore)
 		learnforgeHandler = learnforge.NewHandler(lfStore, lfPipeline, cfg.Storage.Path)
-		log.Printf("LearnForge AI enabled (DashScope endpoint: %s)", cfg.DashScope.Endpoint)
+		log.Printf("LearnForge AI enabled (DashScope endpoint: %s) — wired to entity engine + event bus", cfg.DashScope.Endpoint)
 	} else {
 		log.Println("LearnForge AI disabled (DASHSCOPE_API_KEY not set)")
 	}

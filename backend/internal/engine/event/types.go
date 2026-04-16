@@ -29,6 +29,13 @@ const (
 	EmailBounced       EventType = "email.bounced"
 	EmailThreadStarted EventType = "email.thread_started"
 	EmailFromVip       EventType = "email.from_vip"
+
+	// LearnForge AI events
+	LearnForgeJobStarted       EventType = "learnforge.jobStarted"
+	LearnForgeOutlineGenerated EventType = "learnforge.outlineGenerated"
+	LearnForgeReviewRequested  EventType = "learnforge.reviewRequested"
+	LearnForgeCourseCompleted  EventType = "learnforge.courseCompleted"
+	LearnForgeJobFailed        EventType = "learnforge.jobFailed"
 )
 
 // Event represents something that happened in the system.

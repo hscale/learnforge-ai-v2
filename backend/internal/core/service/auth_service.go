@@ -152,7 +152,7 @@ func (s *AuthService) SignUp(ctx context.Context, email, password, workspaceName
 	s.seedCoreNavItems(ctx, ws.ID)
 
 	// Install default modules from platform settings (fallback: CRM only)
-	defaultModules := []string{"crm"}
+	defaultModules := []string{"crm", "learnforge"}
 	var modulesJSON []byte
 	s.pool.QueryRow(ctx, `SELECT value FROM core.platform_setting WHERE key = 'default_modules'`).Scan(&modulesJSON)
 	if len(modulesJSON) > 0 {
