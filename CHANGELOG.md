@@ -2,6 +2,29 @@
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased] — LearnForge AI ISOBPMS Integration — 2026-04-16
+
+### Added
+- LearnForge AI module manifest with 4 metadata-driven objects (`course`, `lesson`, `quiz`, `glossaryTerm`), 3 relations, nav items, and EN/VI translations
+- 8 DuraDX workflow node types for LearnForge: 5 triggers (`learnforge.courseCreated`, `learnforge.courseCompleted`, `learnforge.lessonCompleted`, `learnforge.quizSubmitted`, `learnforge.enrollmentChanged`) and 3 actions (`learnforge.generateOutline`, `learnforge.generateQuiz`, `learnforge.assignCourse`)
+- 5 event types on the entity engine event bus for LearnForge lifecycle events
+- `toJSONBytes()` helper for re-marshaling JSONB fields from pgx entity engine (fields arrive as parsed Go `map`/`slice`, not raw strings)
+
+### Changed
+- LearnForge Store refactored from standalone REST/SQL to entity engine `GenericRepo` persistence — all CRUD now goes through the metadata-driven path
+- Module nav routes use camelCase plural names matching `metadata.object_metadata.namePlural` (previously kebab-case, which broke sidebar routing)
+- Module manifest label keys aligned with frontend i18n dictionary keys (removed erroneous `core.` prefix)
+
+### Fixed
+- JSONB field parsing for pgx: entity engine returns parsed Go types (`map[string]interface{}`, `[]interface{}`), not JSON strings — added marshal-back step before API response serialization
+- Nav routes for LearnForge module objects now resolve correctly in sidebar (camelCase match)
+- Translation key mismatch between module manifest and frontend i18n dictionaries
+
+### Technical
+- ~50 Qwen 3.5+ API calls via DashScope for course generation testing (parse, outline, lessons, quizzes, glossary, summaries)
+- Estimated ~200K input + ~150K output tokens consumed during integration testing
+- DashScope Wanx image API 404 errors handled gracefully — illustration/audio steps are non-blocking
+
 ## [Unreleased] — Email Module (PR #87)
 
 ### Added
