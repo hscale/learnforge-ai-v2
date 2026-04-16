@@ -129,8 +129,10 @@ function downloadQr() {
 export default function LoginPage() {
   const { login, googleLogin } = useAuth()
   const { t } = useLocale()
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
+  const DEMO_EMAIL = 'demo@tasco.vn'
+  const DEMO_PASSWORD = 'Tasco2026!'
+  const [email, setEmail] = useState(DEMO_EMAIL)
+  const [password, setPassword] = useState(DEMO_PASSWORD)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const googleBtnRef = useRef<HTMLDivElement>(null)
@@ -237,6 +239,22 @@ export default function LoginPage() {
             {loading ? t('signing_in') : t('sign_in')}
           </button>
         </form>
+        <div className="demo-credentials">
+          <div className="demo-credentials-title">Demo Credentials</div>
+          <div className="demo-credentials-row">
+            <span className="demo-credentials-label">Email:</span>
+            <code className="demo-credentials-value">{DEMO_EMAIL}</code>
+          </div>
+          <div className="demo-credentials-row">
+            <span className="demo-credentials-label">Password:</span>
+            <code className="demo-credentials-value">{DEMO_PASSWORD}</code>
+          </div>
+          <div className="demo-credentials-row">
+            <span className="demo-credentials-label">URL:</span>
+            <code className="demo-credentials-value">learnforge.isobpms.com</code>
+          </div>
+        </div>
+
         <p className="auth-footer">
           {t('no_account')} <Link to="/signup">{t('sign_up')}</Link>
         </p>
