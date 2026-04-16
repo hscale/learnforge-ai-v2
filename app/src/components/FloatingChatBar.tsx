@@ -53,7 +53,7 @@ export default function FloatingChatBar({ onSend }: Props) {
           </svg>
         </button>
         <kbd className="floating-chat-bar-kbd">
-          {navigator.platform?.includes('Mac') ? '\u2318' : 'Ctrl'}\u21E7A
+          {navigator.platform?.includes('Mac') ? '\u2318\u21E7A' : 'Ctrl⇧A'}
         </kbd>
       </div>
     </div>
