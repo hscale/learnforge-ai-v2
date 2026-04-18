@@ -28,7 +28,7 @@ import * as workflowApi from '../workflow/api'
 registerBpmsNodes()
 registerBpmsEditors()
 
-// Pre-configure AI — DuraDX defaults now point to aiproxies.win/gemini-2.5-flash
+// Pre-configure AI — chatbot uses Qwen 3.5 Plus via DashScope
 // Override via env: VITE_AI_API_KEY, VITE_AI_BASE_URL, VITE_AI_MODEL
 if (import.meta.env.VITE_AI_API_KEY) {
   useChatStore.getState().setApiKey(import.meta.env.VITE_AI_API_KEY)

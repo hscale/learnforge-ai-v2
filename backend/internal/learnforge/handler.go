@@ -646,7 +646,7 @@ func (h *Handler) IntegrationStatus(w http.ResponseWriter, r *http.Request) {
 		Detail: fmt.Sprintf("%d node types, %d executions", wfNodeTypeCount, wfExecCount),
 	})
 
-	// AI Chatbot (separate from Qwen course generation — uses Gemini/Claude for conversational AI)
+	// AI Chatbot (conversational AI — uses Qwen 3.5 Plus via DashScope)
 	if h.aiConfig.Enabled {
 		services = append(services, serviceStatus{
 			Name: "AI Chatbot", Status: "up", Detail: h.aiConfig.Model, Endpoint: h.aiConfig.BaseURL,
