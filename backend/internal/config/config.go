@@ -112,9 +112,12 @@ func Load() (*Config, error) {
 			Region:  os.Getenv("S3_REGION"),
 		},
 		AI: AIConfig{
-			BaseURL: envOr("AI_BASE_URL", "https://aiproxies.win/v1"),
-			APIKey:  envOr("AI_API_KEY", "apwin_prod_7f3k9m2x8n4p1q6w"),
-			Model:   envOr("AI_MODEL", "gemini-2.5-pro"),
+			// Chatbot talks to DashScope's OpenAI-compatible endpoint directly.
+			// AI_API_KEY falls back to DASHSCOPE_API_KEY so a single Qwen key
+			// powers both the chatbot and the course-generation pipeline.
+			BaseURL: envOr("AI_BASE_URL", "https://coding-intl.dashscope.aliyuncs.com/v1"),
+			APIKey:  envOr("AI_API_KEY", os.Getenv("DASHSCOPE_API_KEY")),
+			Model:   envOr("AI_MODEL", "qwen3.5-plus"),
 		},
 		Channels: ChannelsConfig{
 			GatewayURL: os.Getenv("CHANNELS_GATEWAY_URL"),
