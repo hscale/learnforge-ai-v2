@@ -294,26 +294,24 @@ func (s *Store) SaveCourse(ctx context.Context, schema string, workspaceID uuid.
 	return nil
 }
 
-// GetCourse retrieves a course by ID.
+// GetCourse retrieves a course by ID. Queries the workspace schema directly
+// because the entity-engine FindOne historically returned nil for UUID id
+// lookups even when the row existed (GraphQL on the same data worked fine);
+// using pgx avoids that whole code path for this hot read.
 func (s *Store) GetCourse(ctx context.Context, schema string, workspaceID uuid.UUID, id string) (*Course, error) {
-	record, err := s.engine.FindOne(ctx, schema, workspaceID, "course", map[string]interface{}{
-		"id": map[string]interface{}{"eq": id},
-	})
-	if err != nil {
+	if s.pool == nil {
+		return nil, fmt.Errorf("course store: pool unavailable")
+	}
+	q := fmt.Sprintf(`SELECT course_json FROM %q.course WHERE id = $1::uuid AND deleted_at IS NULL LIMIT 1`, schema)
+	var courseJSON []byte
+	if err := s.pool.QueryRow(ctx, q, id).Scan(&courseJSON); err != nil {
 		return nil, fmt.Errorf("course not found: %s", id)
 	}
-	if record == nil {
-		return nil, fmt.Errorf("course not found: %s", id)
-	}
-
-	// The full course is stored in courseJson field — may be string or parsed JSONB
-	courseBytes := toJSONBytes(record["courseJson"])
-	if len(courseBytes) == 0 {
+	if len(courseJSON) == 0 {
 		return nil, fmt.Errorf("course data missing for: %s", id)
 	}
-
 	var c Course
-	if err := json.Unmarshal(courseBytes, &c); err != nil {
+	if err := json.Unmarshal(courseJSON, &c); err != nil {
 		return nil, fmt.Errorf("unmarshal course: %w", err)
 	}
 	return &c, nil

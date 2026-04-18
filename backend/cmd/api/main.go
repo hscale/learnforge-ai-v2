@@ -34,6 +34,7 @@ import (
 	platformpkg "bpms/internal/platform"
 	"bpms/internal/realtime"
 	settingpkg "bpms/internal/setting"
+	"bpms/internal/vertex"
 	"bpms/internal/workflow"
 
 	"github.com/go-chi/chi/v5"
@@ -198,10 +199,24 @@ func main() {
 		Model:   cfg.AI.Model,
 		Enabled: cfg.AI.APIKey != "",
 	}
+	// Vertex AI client (Imagen for images, Cloud TTS for audio, Veo for video).
+	// Optional: if the SA file is missing or unreadable, image/audio steps fall
+	// back to no-op and the pipeline still produces a course skeleton.
+	var vertexClient *vertex.Client
+	if cfg.Vertex.CredentialsFile != "" {
+		vc, err := vertex.NewClient(cfg.Vertex.CredentialsFile, cfg.Vertex.Location)
+		if err != nil {
+			log.Printf("Vertex AI disabled: %v", err)
+		} else {
+			vertexClient = vc
+			log.Printf("Vertex AI enabled (project=%s location=%s)", vc.ProjectID, vc.Location)
+		}
+	}
+
 	var lfPipeline *learnforge.Pipeline
 	if cfg.DashScope.APIKey != "" {
 		dsClient := dashscope.NewClient(cfg.DashScope.APIKey, cfg.DashScope.Endpoint)
-		lfPipeline = learnforge.NewPipeline(dsClient, lfStore, memorixClient)
+		lfPipeline = learnforge.NewPipeline(dsClient, vertexClient, lfStore, memorixClient)
 		log.Printf("LearnForge AI pipeline enabled (DashScope endpoint: %s)", cfg.DashScope.Endpoint)
 	} else {
 		log.Println("LearnForge AI pipeline disabled (DASHSCOPE_API_KEY not set) — dashboard/status endpoints still active")
@@ -319,6 +334,10 @@ func main() {
 	r.Post("/ai/v1/audio/speech", aiProxy)
 	r.Options("/ai/v1/audio/speech", aiProxy)
 	r.Get("/ai/v1/audio/voices", aiProxy)
+
+	// Serve LearnForge generated assets (lesson illustrations, audio narration).
+	// Pipeline writes to ./uploads/{audio,images}/<job_id>/...
+	r.Handle("/uploads/*", http.StripPrefix("/uploads/", http.FileServer(http.Dir("uploads"))))
 
 	// Channel webhook receiver (from channels-gateway, internal only)
 	if cfg.Channels.GatewayURL != "" {

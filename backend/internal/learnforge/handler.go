@@ -186,7 +186,7 @@ func (h *Handler) Generate(w http.ResponseWriter, r *http.Request) {
 	}
 
 	go func() {
-		bgCtx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
+		bgCtx, cancel := context.WithTimeout(context.Background(), 25*time.Minute)
 		defer cancel()
 		if err := h.pipeline.Generate(bgCtx, ws, job); err != nil {
 			log.Printf("Pipeline error for job %s: %v", job.ID, err)
@@ -247,7 +247,7 @@ func (h *Handler) ReviewAction(w http.ResponseWriter, r *http.Request) {
 	h.store.CompleteReviewTaskAssignment(ctx, ws.WorkspaceID, job.ID)
 
 	go func() {
-		bgCtx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
+		bgCtx, cancel := context.WithTimeout(context.Background(), 25*time.Minute)
 		defer cancel()
 		if err := h.pipeline.ResumeAfterReview(bgCtx, ws, job, action); err != nil {
 			log.Printf("Resume error for job %s: %v", job.ID, err)

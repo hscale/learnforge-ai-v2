@@ -4,6 +4,16 @@ import { getValidToken } from '../graphql/client'
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:9093'
 
+// Resolve a generated-asset URL (e.g. "/uploads/audio/<job>/lesson-1.mp3") to
+// an absolute URL on the API origin. Pipeline-emitted URLs are relative; the
+// frontend lives on a different host (learnforge.isobpms.com) than the API
+// (learnforge-api.isobpms.com), so we must prefix or images / audio 404.
+function mediaURL(u: string): string {
+  if (!u) return u
+  if (u.startsWith('http://') || u.startsWith('https://') || u.startsWith('blob:') || u.startsWith('data:')) return u
+  return `${API_URL}${u.startsWith('/') ? '' : '/'}${u}`
+}
+
 // ─── Types ──────────────────────────────────────────────────
 
 interface Course {
@@ -16,6 +26,8 @@ interface Course {
   overall_summary: string
   lessons: Lesson[]
   glossary: Term[]
+  intro_video_url?: string
+  intro_video_prompt?: string
 }
 
 interface Lesson {
@@ -278,7 +290,7 @@ const S = {
 // ─── Component ──────────────────────────────────────────────
 
 export default function LFCoursePage() {
-  const { courseId } = useParams<{ courseId: string }>()
+  const { id: courseId } = useParams<{ id: string }>()
   const [course, setCourse] = useState<Course | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -317,8 +329,51 @@ export default function LFCoursePage() {
   const glossary = course.glossary || []
   const currentLesson = lessons[lessonIdx]
 
+  const heroVideoSrc = course.intro_video_url ? mediaURL(course.intro_video_url) : null
+
   return (
     <div style={S.page}>
+      {/* Hero video — AI-generated cinematic intro */}
+      {heroVideoSrc && (
+        <div
+          style={{
+            position: 'relative',
+            marginBottom: '1.5rem',
+            borderRadius: '0.75rem',
+            overflow: 'hidden',
+            background: '#000',
+            aspectRatio: '16 / 9',
+            boxShadow: '0 10px 40px rgba(0,0,0,0.15)',
+          }}
+        >
+          <video
+            src={heroVideoSrc}
+            controls
+            playsInline
+            preload="metadata"
+            style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+          />
+          <div
+            style={{
+              position: 'absolute',
+              top: 12,
+              right: 12,
+              padding: '0.3rem 0.65rem',
+              borderRadius: '9999px',
+              fontSize: '0.7rem',
+              fontWeight: 600,
+              letterSpacing: '0.04em',
+              textTransform: 'uppercase',
+              background: 'rgba(0, 0, 0, 0.55)',
+              color: '#fff',
+              backdropFilter: 'blur(8px)',
+            }}
+          >
+            AI Video
+          </div>
+        </div>
+      )}
+
       {/* Header */}
       <div style={S.header}>
         <h1 style={S.title}>{course.title}</h1>
@@ -331,6 +386,17 @@ export default function LFCoursePage() {
         <span style={S.badge}>{course.estimated_duration_minutes} min</span>
         <span style={S.badge}>{course.language || 'Vietnamese'}</span>
         <span style={S.badge}>{glossary.length} glossary terms</span>
+        <span
+          style={{
+            ...S.badge,
+            background: 'linear-gradient(90deg, #FF6A00 0%, #C62828 50%, #6A1B9A 100%)',
+            color: '#fff',
+            fontWeight: 600,
+          }}
+          title="Course generated end-to-end by Qwen — outline, lessons, quizzes, glossary, summaries, illustrations, audio narration and intro video."
+        >
+          Powered by Qwen
+        </span>
       </div>
 
       {/* Export buttons */}
@@ -465,6 +531,58 @@ function LessonsTab({
         </h2>
       </div>
 
+      {/* Lesson media hero — illustration + audio shown above lesson content */}
+      {(lesson.illustration?.url || lesson.audio_url) && (
+        <div
+          style={{
+            borderRadius: '0.75rem',
+            overflow: 'hidden',
+            border: '1px solid var(--color-border, #e2e8f0)',
+            background: 'var(--color-bg, #fff)',
+            marginBottom: '1.25rem',
+          }}
+        >
+          {lesson.illustration?.url && (
+            <div style={{ position: 'relative', background: '#0b0f1a', aspectRatio: '16 / 9' }}>
+              <img
+                src={mediaURL(lesson.illustration.url)}
+                alt={lesson.illustration.alt_text || lesson.title}
+                style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+              />
+              <div
+                style={{
+                  position: 'absolute',
+                  top: 10,
+                  right: 10,
+                  padding: '0.25rem 0.6rem',
+                  borderRadius: '9999px',
+                  fontSize: '0.7rem',
+                  fontWeight: 600,
+                  letterSpacing: '0.04em',
+                  textTransform: 'uppercase',
+                  background: 'rgba(0,0,0,0.55)',
+                  color: '#fff',
+                  backdropFilter: 'blur(8px)',
+                }}
+              >
+                AI Illustration
+              </div>
+            </div>
+          )}
+          {lesson.audio_url && (
+            <div style={{ padding: '0.75rem 1rem', borderTop: lesson.illustration?.url ? '1px solid var(--color-border, #e2e8f0)' : 'none' }}>
+              <div style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--color-text-secondary, #64748b)', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '0.35rem' }}>
+                Audio narration
+              </div>
+              <audio controls preload="metadata" style={{ width: '100%' }}>
+                <source src={mediaURL(lesson.audio_url)} />
+                Your browser does not support the audio element.
+              </audio>
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Learning objectives */}
       {lesson.objectives && lesson.objectives.length > 0 && (
         <div style={S.card}>
@@ -501,33 +619,6 @@ function LessonsTab({
         <div style={S.amberCard}>
           <h3 style={{ ...S.sectionTitle, color: '#92400e' }}>Practical Tip</h3>
           <p style={{ margin: 0, lineHeight: 1.6, color: '#a16207' }}>{lesson.practical_tip}</p>
-        </div>
-      )}
-
-      {/* Illustration */}
-      {lesson.illustration?.url && (
-        <div style={{ ...S.card, textAlign: 'center' as const }}>
-          <img
-            src={lesson.illustration.url}
-            alt={lesson.illustration.alt_text || 'Illustration'}
-            style={{ maxWidth: '100%', borderRadius: '0.5rem' }}
-          />
-          {lesson.illustration.alt_text && (
-            <p style={{ fontSize: '0.8rem', color: 'var(--color-text-secondary, #64748b)', marginTop: '0.5rem' }}>
-              {lesson.illustration.alt_text}
-            </p>
-          )}
-        </div>
-      )}
-
-      {/* Audio player */}
-      {lesson.audio_url && (
-        <div style={S.card}>
-          <h3 style={S.sectionTitle}>Audio</h3>
-          <audio controls style={{ width: '100%' }}>
-            <source src={lesson.audio_url} />
-            Your browser does not support the audio element.
-          </audio>
         </div>
       )}
 

@@ -14,21 +14,28 @@ import (
 
 	"bpms/internal/dashscope"
 	"bpms/internal/engine/event"
+	"bpms/internal/vertex"
 
 	"github.com/google/uuid"
 )
 
 // Pipeline orchestrates the multi-step course generation process.
+//
+// Text generation (outline, lessons, quiz, ...) runs on DashScope/Qwen via
+// `client`. Image illustrations and audio narration run on Google Vertex AI
+// via `vertex` (Imagen + Cloud TTS). When `vertex` is nil, those steps are
+// skipped gracefully.
 type Pipeline struct {
-	client       *dashscope.Client
-	store        *Store
-	memorix      *MemorixClient // optional — nil if Memorix not configured
-	workflowDefID string        // cached workflow_definition ID for execution tracking
+	client        *dashscope.Client
+	vertex        *vertex.Client
+	store         *Store
+	memorix       *MemorixClient // optional — nil if Memorix not configured
+	workflowDefID string         // cached workflow_definition ID for execution tracking
 }
 
 // NewPipeline creates a new course generation pipeline.
-func NewPipeline(client *dashscope.Client, store *Store, memorix *MemorixClient) *Pipeline {
-	return &Pipeline{client: client, store: store, memorix: memorix}
+func NewPipeline(client *dashscope.Client, vertexClient *vertex.Client, store *Store, memorix *MemorixClient) *Pipeline {
+	return &Pipeline{client: client, vertex: vertexClient, store: store, memorix: memorix}
 }
 
 // SetWorkflowDefinitionID sets the cached workflow definition ID for execution tracking.
@@ -88,6 +95,7 @@ func (p *Pipeline) Generate(ctx context.Context, ws WorkspaceContext, job *Gener
 		{Name: "summaries", Status: "pending"},
 		{Name: "illustrations", Status: "pending"},
 		{Name: "audio", Status: "pending"},
+		{Name: "intro_video", Status: "pending"},
 		{Name: "package", Status: "pending"},
 	}
 
@@ -297,11 +305,38 @@ func (p *Pipeline) continueAfterOutline(ctx context.Context, ws WorkspaceContext
 	p.trackNode(ctx, job, "summaries", "ai.generate", "completed")
 	p.completeStep(ctx, ws, job, 6, "Tóm tắt hoàn tất")
 
-	// Node: illustrations (parallel, non-blocking)
+	// Multimedia: image (Vertex Imagen), audio (Cloud TTS), intro video (Vertex Veo)
+	// All three run concurrently — package step waits for all to settle.
 	p.trackNode(ctx, job, "parallel_media", "parallel", "completed")
 	p.trackNode(ctx, job, "illustrations", "ai.image", "running")
-	p.startStep(ctx, ws, job, 7, "Đang tạo hình minh họa...")
-	illustrations := p.stepIllustrations(ctx, ws, job, outline.Title, lessons)
+	p.trackNode(ctx, job, "audio", "ai.tts", "running")
+	p.trackNode(ctx, job, "intro_video", "ai.video", "running")
+	p.startStep(ctx, ws, job, 7, "Đang tạo hình minh họa (Imagen)...")
+	p.startStep(ctx, ws, job, 8, "Đang tạo audio bài giảng (Cloud TTS)...")
+	p.startStep(ctx, ws, job, 9, "Đang tạo video giới thiệu (Veo)...")
+
+	var (
+		illustrations    map[int]*Illustration
+		audioURLs        map[int]string
+		introVideoURL    string
+		introVideoPrompt string
+		mediaWG          sync.WaitGroup
+	)
+	mediaWG.Add(3)
+	go func() {
+		defer mediaWG.Done()
+		illustrations = p.stepIllustrations(ctx, ws, job, outline.Title, lessons)
+	}()
+	go func() {
+		defer mediaWG.Done()
+		audioURLs = p.stepAudio(ctx, ws, job, lessons)
+	}()
+	go func() {
+		defer mediaWG.Done()
+		introVideoURL, introVideoPrompt = p.stepIntroVideo(ctx, ws, job, outline)
+	}()
+	mediaWG.Wait()
+
 	if len(illustrations) > 0 {
 		p.trackNode(ctx, job, "illustrations", "ai.image", "completed")
 		p.completeStep(ctx, ws, job, 7, fmt.Sprintf("Tạo %d hình minh họa", len(illustrations)))
@@ -309,11 +344,6 @@ func (p *Pipeline) continueAfterOutline(ctx context.Context, ws WorkspaceContext
 		p.trackNode(ctx, job, "illustrations", "ai.image", "skipped")
 		p.completeStep(ctx, ws, job, 7, "Bỏ qua hình minh họa")
 	}
-
-	// Node: audio (parallel, non-blocking)
-	p.trackNode(ctx, job, "audio", "ai.tts", "running")
-	p.startStep(ctx, ws, job, 8, "Đang tạo audio bài giảng...")
-	audioURLs := p.stepAudio(ctx, ws, job, lessons)
 	if len(audioURLs) > 0 {
 		p.trackNode(ctx, job, "audio", "ai.tts", "completed")
 		p.completeStep(ctx, ws, job, 8, fmt.Sprintf("Tạo audio %d bài", len(audioURLs)))
@@ -321,15 +351,22 @@ func (p *Pipeline) continueAfterOutline(ctx context.Context, ws WorkspaceContext
 		p.trackNode(ctx, job, "audio", "ai.tts", "skipped")
 		p.completeStep(ctx, ws, job, 8, "Bỏ qua audio")
 	}
+	if introVideoURL != "" {
+		p.trackNode(ctx, job, "intro_video", "ai.video", "completed")
+		p.completeStep(ctx, ws, job, 9, "Video giới thiệu hoàn tất")
+	} else {
+		p.trackNode(ctx, job, "intro_video", "ai.video", "skipped")
+		p.completeStep(ctx, ws, job, 9, "Bỏ qua video giới thiệu")
+	}
 
 	// Node: package
 	p.trackNode(ctx, job, "package", "learnforge.packageCourse", "running")
-	p.startStep(ctx, ws, job, 9, "Đang đóng gói khóa học...")
-	course := p.stepPackage(job, outline, lessons, quizResult, glossary, summaries, illustrations, audioURLs)
+	p.startStep(ctx, ws, job, 10, "Đang đóng gói khóa học...")
+	course := p.stepPackage(job, outline, lessons, quizResult, glossary, summaries, illustrations, audioURLs, introVideoURL, introVideoPrompt)
 
 	if err := p.store.SaveCourse(ctx, ws.Schema, ws.WorkspaceID, course); err != nil {
 		p.trackNode(ctx, job, "package", "learnforge.packageCourse", "failed")
-		return p.failStep(ctx, ws, job, 9, fmt.Errorf("save course: %w", err))
+		return p.failStep(ctx, ws, job, 10, fmt.Errorf("save course: %w", err))
 	}
 
 	p.trackNode(ctx, job, "package", "learnforge.packageCourse", "completed")
@@ -339,7 +376,7 @@ func (p *Pipeline) continueAfterOutline(ctx context.Context, ws WorkspaceContext
 	now := time.Now().UTC()
 	job.CompletedAt = &now
 	job.Status = "completed"
-	p.completeStep(ctx, ws, job, 9, fmt.Sprintf("Khóa học '%s' đã sẵn sàng!", course.Title))
+	p.completeStep(ctx, ws, job, 10, fmt.Sprintf("Khóa học '%s' đã sẵn sàng!", course.Title))
 	p.store.UpdateJob(ctx, ws.Schema, ws.WorkspaceID, job)
 
 	// Complete workflow execution
@@ -669,7 +706,7 @@ func (p *Pipeline) stepSummaries(ctx context.Context, courseTitle string, lesson
 	return &result, nil
 }
 
-// stepIllustrations generates one AI image per lesson using Wanx.
+// stepIllustrations generates one AI image per lesson using Vertex Imagen.
 // Non-blocking: returns empty map on failure. Times out after 90 seconds total.
 func (p *Pipeline) stepIllustrations(ctx context.Context, ws WorkspaceContext, job *GenerationJob, courseTitle string, lessons []LessonResult) map[int]*Illustration {
 	imgCtx, cancel := context.WithTimeout(ctx, 90*time.Second)
@@ -710,12 +747,34 @@ Return ONLY the image description in one paragraph, nothing else.`,
 				return
 			}
 
-			// Generate image with Wanx
-			imageURL, err := p.client.GenerateImage(ctx, strings.TrimSpace(imgPrompt))
+			// Generate image with Vertex Imagen
+			if p.vertex == nil {
+				log.Printf("Image gen skipped for lesson %d: vertex client not configured", idx+1)
+				return
+			}
+			imageBytes, mimeType, err := p.vertex.GenerateImage(ctx, strings.TrimSpace(imgPrompt))
 			if err != nil {
 				log.Printf("Image gen failed for lesson %d: %v", idx+1, err)
 				return
 			}
+
+			ext := ".png"
+			if strings.Contains(mimeType, "jpeg") || strings.Contains(mimeType, "jpg") {
+				ext = ".jpg"
+			} else if strings.Contains(mimeType, "webp") {
+				ext = ".webp"
+			}
+			imageDir := filepath.Join("uploads", "images", job.ID)
+			if err := os.MkdirAll(imageDir, 0755); err != nil {
+				log.Printf("Image dir create failed for lesson %d: %v", idx+1, err)
+				return
+			}
+			imageFile := filepath.Join(imageDir, fmt.Sprintf("lesson-%d%s", idx+1, ext))
+			if err := os.WriteFile(imageFile, imageBytes, 0644); err != nil {
+				log.Printf("Image save failed for lesson %d: %v", idx+1, err)
+				return
+			}
+			imageURL := fmt.Sprintf("/uploads/images/%s/lesson-%d%s", job.ID, idx+1, ext)
 
 			mu.Lock()
 			results[idx] = &Illustration{
@@ -725,7 +784,7 @@ Return ONLY the image description in one paragraph, nothing else.`,
 			}
 			mu.Unlock()
 
-			job.Steps[6].Message = fmt.Sprintf("Hinh %d/%d: %s", idx+1, len(lessons), l.Title)
+			job.Steps[7].Message = fmt.Sprintf("Hinh %d/%d: %s", idx+1, len(lessons), l.Title)
 			p.store.UpdateJob(ctx, ws.Schema, ws.WorkspaceID, job)
 		}(i, lesson)
 	}
@@ -733,8 +792,8 @@ Return ONLY the image description in one paragraph, nothing else.`,
 	return results
 }
 
-// stepAudio generates Vietnamese audio narration for each lesson using CosyVoice TTS.
-// Non-blocking: returns empty map on failure.
+// stepAudio generates Vietnamese audio narration for each lesson using Google
+// Cloud Text-to-Speech (Vertex SA token). Non-blocking: returns empty map on failure.
 func (p *Pipeline) stepAudio(ctx context.Context, ws WorkspaceContext, job *GenerationJob, lessons []LessonResult) map[int]string {
 	audioCtx, cancel := context.WithTimeout(ctx, 90*time.Second)
 	defer cancel()
@@ -773,8 +832,12 @@ Trả về CHỈ script text, không thêm gì khác.`,
 				return
 			}
 
-			// Generate audio with CosyVoice TTS
-			audioBytes, err := p.client.TextToSpeech(ctx, strings.TrimSpace(script), "alloy")
+			// Generate audio narration with Google Cloud TTS (Vietnamese Neural2 voice)
+			if p.vertex == nil {
+				log.Printf("TTS skipped for lesson %d: vertex client not configured", idx+1)
+				return
+			}
+			audioBytes, err := p.vertex.TextToSpeech(ctx, strings.TrimSpace(script), "vi-VN", "")
 			if err != nil {
 				log.Printf("TTS failed for lesson %d: %v", idx+1, err)
 				return
@@ -794,7 +857,7 @@ Trả về CHỈ script text, không thêm gì khác.`,
 			results[idx] = audioURL
 			mu.Unlock()
 
-			job.Steps[7].Message = fmt.Sprintf("Audio %d/%d: %s", idx+1, len(lessons), l.Title)
+			job.Steps[8].Message = fmt.Sprintf("Audio %d/%d: %s", idx+1, len(lessons), l.Title)
 			p.store.UpdateJob(ctx, ws.Schema, ws.WorkspaceID, job)
 		}(i, lesson)
 	}
@@ -802,14 +865,81 @@ Trả về CHỈ script text, không thêm gì khác.`,
 	return results
 }
 
-func (p *Pipeline) stepPackage(job *GenerationJob, outline *OutlineResult, lessonResults []LessonResult, quizResult *QuizResult, glossary *GlossaryResult, summaries *SummaryResult, illustrations map[int]*Illustration, audioURLs map[int]string) *Course {
+// stepIntroVideo generates a cinematic 5-second course intro using Vertex Veo.
+// Returns ("", prompt) if generation fails or vertex client is unavailable —
+// the pipeline still completes, just without the hero video.
+func (p *Pipeline) stepIntroVideo(ctx context.Context, ws WorkspaceContext, job *GenerationJob, outline *OutlineResult) (string, string) {
+	if p.vertex == nil {
+		log.Printf("Intro video skipped: vertex client not configured")
+		return "", ""
+	}
+
+	// Craft a cinematic English prompt via Qwen
+	promptReq := fmt.Sprintf(
+		`Generate a concise English cinematic video prompt for a corporate training course intro.
+Course: %s
+Description: %s
+
+Requirements:
+- One paragraph, vivid visual description
+- Professional corporate aesthetic, cinematic lighting
+- Vietnamese workplace / automotive industry context
+- 5 second clip, 16:9
+- No text or captions in the video
+
+Return ONLY the prompt, nothing else.`,
+		outline.Title, outline.Description)
+
+	videoPrompt, _, err := p.client.TextCompletion(ctx, dashscope.ModelQwen35Plus,
+		"You write cinematic video prompts for AI video generation.", promptReq)
+	if err != nil || strings.TrimSpace(videoPrompt) == "" {
+		videoPrompt = fmt.Sprintf(
+			"Cinematic corporate training intro for: %s. Modern Vietnamese workplace, automotive industry context, soft cinematic lighting, smooth camera move, 16:9, no text.",
+			outline.Title)
+	}
+	videoPrompt = strings.TrimSpace(videoPrompt)
+
+	videoCtx, cancel := context.WithTimeout(ctx, 6*time.Minute)
+	defer cancel()
+
+	job.Steps[9].Message = "Đang gọi Vertex Veo..."
+	p.store.UpdateJob(ctx, ws.Schema, ws.WorkspaceID, job)
+
+	// 8 seconds matches Veo 3's standard clip length and gives the synthesized
+	// ambient audio room to play out without an abrupt cut.
+	videoBytes, mime, err := p.vertex.GenerateVideo(videoCtx, videoPrompt, 8)
+	if err != nil {
+		log.Printf("Intro video gen failed: %v", err)
+		return "", videoPrompt
+	}
+
+	ext := ".mp4"
+	if strings.Contains(mime, "webm") {
+		ext = ".webm"
+	}
+	videoDir := filepath.Join("uploads", "videos", job.ID)
+	if err := os.MkdirAll(videoDir, 0755); err != nil {
+		log.Printf("Video dir create failed: %v", err)
+		return "", videoPrompt
+	}
+	videoFile := filepath.Join(videoDir, "intro"+ext)
+	if err := os.WriteFile(videoFile, videoBytes, 0644); err != nil {
+		log.Printf("Video save failed: %v", err)
+		return "", videoPrompt
+	}
+	return fmt.Sprintf("/uploads/videos/%s/intro%s", job.ID, ext), videoPrompt
+}
+
+func (p *Pipeline) stepPackage(job *GenerationJob, outline *OutlineResult, lessonResults []LessonResult, quizResult *QuizResult, glossary *GlossaryResult, summaries *SummaryResult, illustrations map[int]*Illustration, audioURLs map[int]string, introVideoURL, introVideoPrompt string) *Course {
 	c := &Course{
-		JobID:       job.ID,
-		Title:       outline.Title,
-		Description: outline.Description,
-		Language:    "vi",
-		GeneratedAt: time.Now().UTC(),
-		TotalLessons: len(lessonResults),
+		JobID:            job.ID,
+		Title:            outline.Title,
+		Description:      outline.Description,
+		Language:         "vi",
+		GeneratedAt:      time.Now().UTC(),
+		TotalLessons:     len(lessonResults),
+		IntroVideoURL:    introVideoURL,
+		IntroVideoPrompt: introVideoPrompt,
 	}
 
 	if job.InputFile != "" {
