@@ -114,6 +114,8 @@ type Course struct {
 	Lessons                  []Lesson  `json:"lessons"`
 	Glossary                 []Term    `json:"glossary"`
 	OverallSummary           string    `json:"overall_summary"`
+	IntroVideoURL            string    `json:"intro_video_url,omitempty"` // Vertex Veo cinematic intro
+	IntroVideoPrompt         string    `json:"intro_video_prompt,omitempty"`
 }
 
 // Lesson is a single micro-learning lesson within a course.

@@ -67,8 +67,9 @@ const PIPELINE_STEPS = [
   { key: 'quizzes', label: 'Tạo câu hỏi kiểm tra' },
   { key: 'glossary', label: 'Tạo bảng thuật ngữ' },
   { key: 'summaries', label: 'Tạo tóm tắt bài học' },
-  { key: 'illustrations', label: 'Tạo hình minh họa' },
-  { key: 'audio', label: 'Tạo audio bài giảng' },
+  { key: 'illustrations', label: 'Tạo hình minh họa (AI)' },
+  { key: 'audio', label: 'Tạo audio bài giảng (AI)' },
+  { key: 'intro_video', label: 'Tạo video giới thiệu (AI)' },
   { key: 'package', label: 'Đóng gói khóa học' },
 ]
 

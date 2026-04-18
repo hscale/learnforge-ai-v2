@@ -18,7 +18,16 @@ type Config struct {
 	AI        AIConfig
 	Channels  ChannelsConfig
 	DashScope DashScopeConfig
+	Vertex    VertexConfig
 	Memorix   MemorixConfig
+}
+
+// VertexConfig holds Google Cloud / Vertex AI settings used for image (Imagen),
+// video (Veo), and TTS (Cloud Text-to-Speech). Auth is via a service-account
+// JSON key file. ProjectID is read from the key file at load time.
+type VertexConfig struct {
+	CredentialsFile string // VERTEX_CREDENTIALS_FILE or GOOGLE_APPLICATION_CREDENTIALS
+	Location        string // VERTEX_LOCATION, default "us-central1"
 }
 
 // MemorixConfig holds Memorix semantic memory engine settings.
@@ -126,6 +135,12 @@ func Load() (*Config, error) {
 		DashScope: DashScopeConfig{
 			APIKey:   os.Getenv("DASHSCOPE_API_KEY"),
 			Endpoint: envOr("DASHSCOPE_ENDPOINT", "https://coding-intl.dashscope.aliyuncs.com/apps/anthropic"),
+		},
+		Vertex: VertexConfig{
+			CredentialsFile: envOr("VERTEX_CREDENTIALS_FILE",
+				envOr("GOOGLE_APPLICATION_CREDENTIALS",
+					"/Volumes/T7Shield/Work2026/CLIProxyAPI/meralzubaricanzub23539-vertex-canvas-syntax-492106-f4-d5a5fce5078b.json")),
+			Location: envOr("VERTEX_LOCATION", "us-central1"),
 		},
 		Memorix: MemorixConfig{
 			URL: os.Getenv("MEMORIX_URL"),

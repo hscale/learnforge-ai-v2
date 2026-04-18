@@ -215,8 +215,25 @@ export default function RecordListPage() {
 
   // Determine visible columns
   const SYSTEM_COLS = ['__typename', 'id', 'created_at', 'updated_at', 'deleted_at', 'position', 'search_vector']
+  // Field types whose values render badly in narrow table cells (e.g. JSON
+  // blobs that can be tens of KB and break layout). Still editable via the
+  // side panel — just not shown by default in the list.
+  const HIDDEN_TYPES = new Set(['JSON'])
   const PRIORITY_COLS = ['name', 'name_first_name', 'name_last_name', 'title', 'emails_primary_email', 'domain_name', 'stage', 'status', 'amount', 'body']
-  const allKeys = records.length > 0 ? Object.keys(records[0]).filter(k => !SYSTEM_COLS.includes(k)) : []
+  // Quick column → type lookup from metadata (avoids huge JSON columns ending
+  // up in the default columns slice). Built inline to avoid relying on the
+  // memoized `fieldTypeMap` defined below the columns logic.
+  const earlyFieldDefs = (objectMeta?.fields?.edges || []).map(
+    (e: { node: { name: string; type: string } }) => e.node,
+  )
+  const colTypeLookup: Record<string, string> = {}
+  for (const f of earlyFieldDefs) {
+    colTypeLookup[f.name] = f.type
+    colTypeLookup[camelToSnake(f.name)] = f.type
+  }
+  const allKeys = records.length > 0
+    ? Object.keys(records[0]).filter(k => !SYSTEM_COLS.includes(k) && !HIDDEN_TYPES.has(colTypeLookup[k] || ''))
+    : []
   const prioritized = PRIORITY_COLS.filter(k => allKeys.includes(k))
   const rest = allKeys.filter(k => !prioritized.includes(k))
   const defaultColumns = [...prioritized, ...rest]
