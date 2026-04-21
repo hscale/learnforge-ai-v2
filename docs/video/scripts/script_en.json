@@ -1,0 +1,92 @@
+{
+  "lang": "en",
+  "voice": "en-US-Studio-Q",
+  "model": "gemini-2.5-flash",
+  "source": "aiproxies",
+  "scenes": [
+    {
+      "id": "01",
+      "title": "LearnForge AI",
+      "subtitle": "Turn any idea into a complete course.",
+      "footer": "GenAI Fund × Qwen × TASCO Hackathon · NetADX AI",
+      "kicker": "INTRO PITCH",
+      "narration": "LearnForge AI — turn any idea into a complete course. Built for the GenAI Fund, Qwen, and TASCO Hackathon by team NetADX AI.",
+      "style": "cover"
+    },
+    {
+      "id": "02",
+      "title": "The Problem",
+      "subtitle": "Corporate training in Vietnam is slow, costly, and impersonal.",
+      "footer": "80 hours · 10,000 USD · per single course",
+      "kicker": "01 / 09",
+      "narration": "Vietnamese enterprises onboard thousands of employees every year. Yet a single training course still takes eighty hours and ten thousand dollars to author by hand.",
+      "style": "default"
+    },
+    {
+      "id": "03",
+      "screenshot": "01_home.png",
+      "caption": "Live at learnforge.isobpms.com — paste a topic, ship a course.",
+      "kicker": "02 / 09 · LIVE PRODUCT",
+      "narration": "This is LearnForge running live in production for TASCO. A trainer pastes a topic in Vietnamese, picks the audience, and the AI pipeline takes over.",
+      "style": "screenshot"
+    },
+    {
+      "id": "04",
+      "screenshot": "03_workflow_editor.png",
+      "caption": "DuraDX visual pipeline · Qwen drafts, humans review, AI ships.",
+      "kicker": "03 / 09 · DURADX WORKFLOW",
+      "narration": "Our edge is DuraDX — a visual workflow that orchestrates parse, outline, human review, lessons, quizzes, glossary and packaging. Every node is observable and re-runnable.",
+      "style": "screenshot"
+    },
+    {
+      "id": "05",
+      "screenshot": "02_pending_approvals.png",
+      "caption": "Human-in-the-loop approvals — L&D stays in control.",
+      "kicker": "04 / 09 · HUMAN APPROVAL",
+      "narration": "AI never ships unsupervised. Every outline goes to an L and D reviewer who can approve or reject with one click before lessons are generated.",
+      "style": "screenshot"
+    },
+    {
+      "id": "06",
+      "screenshot": "06_course_full.png",
+      "caption": "Production-ready multimedia course — image, audio, lessons, glossary.",
+      "kicker": "05 / 09 · COURSE PREVIEW",
+      "narration": "The output is a polished course — a Vertex Imagen hero illustration, five lessons, a glossary, and the Powered by Qwen badge. Download as JSON or HTML, or publish to learners.",
+      "style": "screenshot"
+    },
+    {
+      "id": "07",
+      "screenshot": "07_lesson_audio.png",
+      "caption": "Each lesson · illustration · native voice narration · auto quiz.",
+      "kicker": "06 / 09 · RICH LESSONS",
+      "narration": "Every lesson ships with a Vertex illustration, a one and a half minute Vietnamese narration, and an auto-generated quiz with multiple choice, true-false, and fill-in-the-blank.",
+      "style": "screenshot"
+    },
+    {
+      "id": "08",
+      "screenshot": "08_ai_chat.png",
+      "caption": "AI tutor for learners — backed by Memorix long-term memory.",
+      "kicker": "07 / 09 · AI CHATBOT",
+      "narration": "Learners get an AI tutor that answers questions about any course, grounded in Memorix — the long-term memory layer that remembers every learner, every course, every interaction.",
+      "style": "screenshot"
+    },
+    {
+      "id": "09",
+      "title": "Mobile-ready API.",
+      "subtitle": "GET /api/courses/{id}/lessons — JWT, JSON, ready for any app.",
+      "footer": "learnforge-api.isobpms.com · GraphQL + REST",
+      "kicker": "08 / 09 · MOBILE API",
+      "narration": "Every course is delivered through a clean JSON API. Mobile apps, kiosks, and chatbots can fetch lessons, audio and images with a single authenticated call.",
+      "style": "default"
+    },
+    {
+      "id": "10",
+      "title": "Let Qwen forge your next course.",
+      "subtitle": "Pick any topic — we generate a TASCO-branded course live in five minutes.",
+      "footer": "Thank you · GenAI Fund × Qwen × TASCO",
+      "kicker": "CALL TO ACTION",
+      "narration": "Pick a topic, and we will forge a TASCO-branded course live, in under five minutes. LearnForge AI — let Qwen forge your next course.",
+      "style": "close"
+    }
+  ]
+}

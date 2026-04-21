@@ -1,0 +1,92 @@
+{
+  "lang": "vi",
+  "voice": "vi-VN-Neural2-D",
+  "model": "gemini-2.5-flash",
+  "source": "aiproxies",
+  "scenes": [
+    {
+      "id": "01",
+      "title": "LearnForge AI",
+      "subtitle": "Biến mọi ý tưởng thành một khoá học hoàn chỉnh.",
+      "footer": "Hackathon GenAI Fund × Qwen × TASCO · Đội NetADX AI",
+      "kicker": "PITCH GIỚI THIỆU",
+      "narration": "LearnForge AI — biến mọi ý tưởng thành một khoá học hoàn chỉnh. Sản phẩm hackathon GenAI Fund, Qwen và TASCO, do đội NetADX AI phát triển.",
+      "style": "cover"
+    },
+    {
+      "id": "02",
+      "title": "Vấn đề",
+      "subtitle": "Đào tạo doanh nghiệp Việt Nam đang chậm, đắt và thiếu cá nhân hoá.",
+      "footer": "80 giờ · 10.000 đô la · cho mỗi khoá học",
+      "kicker": "01 / 09",
+      "narration": "Mỗi năm doanh nghiệp Việt Nam đào tạo hàng nghìn nhân sự mới. Nhưng một khoá học vẫn cần tám mươi giờ và hàng nghìn đô la để soạn thủ công.",
+      "style": "default"
+    },
+    {
+      "id": "03",
+      "screenshot": "01_home.png",
+      "caption": "Đang chạy thật tại learnforge.isobpms.com — nhập chủ đề, có ngay khoá học.",
+      "kicker": "02 / 09 · SẢN PHẨM THẬT",
+      "narration": "Đây là LearnForge đang chạy thật cho TASCO. Người đào tạo nhập chủ đề bằng tiếng Việt, chọn đối tượng học, và quy trình AI tự động xử lý phần còn lại.",
+      "style": "screenshot"
+    },
+    {
+      "id": "04",
+      "screenshot": "03_workflow_editor.png",
+      "caption": "Quy trình trực quan DuraDX · Qwen soạn, con người duyệt, AI xuất bản.",
+      "kicker": "03 / 09 · LUỒNG DURADX",
+      "narration": "Lợi thế của chúng tôi là DuraDX — quy trình trực quan điều phối phân tích tài liệu, dàn ý, duyệt thủ công, soạn bài, tạo trắc nghiệm, thuật ngữ và đóng gói. Mọi bước đều có thể quan sát và chạy lại.",
+      "style": "screenshot"
+    },
+    {
+      "id": "05",
+      "screenshot": "02_pending_approvals.png",
+      "caption": "Con người trong vòng lặp — đội đào tạo luôn nắm quyền duyệt.",
+      "kicker": "04 / 09 · DUYỆT THỦ CÔNG",
+      "narration": "AI không bao giờ xuất bản một mình. Mọi dàn ý đều được chuyển cho cán bộ đào tạo duyệt hoặc từ chối chỉ với một cú nhấp chuột trước khi sinh bài giảng.",
+      "style": "screenshot"
+    },
+    {
+      "id": "06",
+      "screenshot": "06_course_full.png",
+      "caption": "Khoá học đa phương tiện sẵn sàng — hình, tiếng, bài giảng, thuật ngữ.",
+      "kicker": "05 / 09 · XEM TRƯỚC KHOÁ HỌC",
+      "narration": "Kết quả là một khoá học hoàn chỉnh — hình minh hoạ Vertex Imagen, năm bài giảng, bảng thuật ngữ và nhãn Powered by Qwen. Tải về JSON, HTML hoặc xuất bản trực tiếp cho học viên.",
+      "style": "screenshot"
+    },
+    {
+      "id": "07",
+      "screenshot": "07_lesson_audio.png",
+      "caption": "Mỗi bài có hình minh hoạ · giọng đọc tiếng Việt · trắc nghiệm tự động.",
+      "kicker": "06 / 09 · BÀI GIẢNG GIÀU NỘI DUNG",
+      "narration": "Mỗi bài giảng đi kèm hình minh hoạ Vertex, giọng đọc tiếng Việt một phút rưỡi, và bài kiểm tra tự sinh gồm trắc nghiệm, đúng sai và điền vào chỗ trống.",
+      "style": "screenshot"
+    },
+    {
+      "id": "08",
+      "screenshot": "08_ai_chat.png",
+      "caption": "Trợ lý AI cho học viên — được hỗ trợ bởi Memorix bộ nhớ dài hạn.",
+      "kicker": "07 / 09 · TRỢ LÝ AI",
+      "narration": "Học viên có một trợ lý AI trả lời mọi câu hỏi về khoá học, dựa trên Memorix — lớp bộ nhớ dài hạn ghi nhớ mỗi học viên, mỗi khoá học, mỗi tương tác.",
+      "style": "screenshot"
+    },
+    {
+      "id": "09",
+      "title": "API sẵn cho ứng dụng di động.",
+      "subtitle": "GET /api/courses/{id}/lessons — JWT, JSON, gắn vào mọi ứng dụng.",
+      "footer": "learnforge-api.isobpms.com · GraphQL + REST",
+      "kicker": "08 / 09 · API DI ĐỘNG",
+      "narration": "Mọi khoá học được phân phối qua API JSON gọn gàng. Ứng dụng di động, ki-ốt và chatbot có thể tải bài giảng, âm thanh và hình ảnh chỉ với một lệnh gọi xác thực.",
+      "style": "default"
+    },
+    {
+      "id": "10",
+      "title": "Hãy để Qwen rèn khoá học của bạn.",
+      "subtitle": "Chọn một chủ đề — chúng tôi tạo ngay khoá học mang thương hiệu TASCO trong năm phút.",
+      "footer": "Cảm ơn · GenAI Fund × Qwen × TASCO",
+      "kicker": "LỜI KÊU GỌI",
+      "narration": "Hãy chọn một chủ đề. Chúng tôi sẽ tạo ngay một khoá học mang thương hiệu TASCO chỉ trong dưới năm phút. LearnForge AI — để Qwen rèn nên khoá học tiếp theo của bạn.",
+      "style": "close"
+    }
+  ]
+}

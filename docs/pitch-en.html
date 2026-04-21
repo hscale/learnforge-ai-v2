@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1280, initial-scale=1">
+<title>LearnForge AI — Qwen AI Build Day Pitch (EN)</title>
+<style>
+  :root {
+    --navy: #132f5e;
+    --navy-2: #0b1e40;
+    --green: #7bc03b;
+    --indigo: #4f46e5;
+    --bg: #ffffff;
+    --ink: #111827;
+    --muted: #4b5563;
+    --line: #e5e7eb;
+    --surface: #f9fafb;
+    --shadow: 0 20px 60px rgba(19,47,94,0.12);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    background: #e5e7eb;
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+  }
+  .deck { display: flex; flex-direction: column; align-items: center; padding: 40px 20px; gap: 40px; }
+  .slide {
+    width: 1200px; height: 720px;
+    background: var(--bg);
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+    padding: 64px 72px;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .slide::before {
+    content: ""; position: absolute; inset: 0 0 auto 0; height: 6px;
+    background: linear-gradient(90deg, var(--navy) 0%, var(--indigo) 50%, var(--green) 100%);
+  }
+  .no { position: absolute; right: 32px; bottom: 24px; font-size: 12px; color: var(--muted); letter-spacing: 0.08em; }
+  .brand { display: flex; align-items: center; gap: 14px; font-weight: 600; color: var(--navy); }
+  .brand svg { flex: 0 0 auto; }
+  .brand .name { font-size: 18px; letter-spacing: 0.04em; text-transform: uppercase; }
+  .brand .dot { width: 4px; height: 4px; border-radius: 50%; background: var(--green); }
+  .brand .sub { font-size: 14px; color: var(--muted); font-weight: 500; text-transform: none; letter-spacing: 0; }
+
+  h1 { font-size: 56px; line-height: 1.05; margin: 0; color: var(--navy); font-weight: 800; letter-spacing: -0.02em; }
+  h2 { font-size: 36px; line-height: 1.15; margin: 0 0 12px; color: var(--navy); font-weight: 700; }
+  h3 { font-size: 20px; margin: 0 0 8px; color: var(--navy); font-weight: 600; }
+  p { font-size: 18px; color: var(--muted); line-height: 1.55; margin: 0; }
+  .lead { font-size: 22px; color: var(--ink); line-height: 1.5; }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; flex: 1; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; flex: 1; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+
+  .card {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 22px;
+    background: var(--surface);
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .card .icon {
+    width: 40px; height: 40px; border-radius: 8px;
+    background: rgba(19,47,94,0.08); color: var(--navy);
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 6px;
+  }
+  .card.green .icon { background: rgba(123,192,59,0.14); color: #4e8a1f; }
+  .card.indigo .icon { background: rgba(79,70,229,0.1); color: var(--indigo); }
+  .card h3 { font-size: 17px; }
+  .card p { font-size: 14px; }
+
+  .stat { text-align: left; }
+  .stat .num { font-size: 42px; font-weight: 800; color: var(--navy); line-height: 1; }
+  .stat .num .u { color: var(--green); }
+  .stat .lbl { font-size: 13px; color: var(--muted); margin-top: 6px; letter-spacing: 0.04em; text-transform: uppercase; }
+
+  .cover { justify-content: space-between; color: white; background: linear-gradient(135deg, var(--navy) 0%, var(--navy-2) 55%, #1e1e3a 100%); }
+  .cover::before { display: none; }
+  .cover .brand { color: white; }
+  .cover .brand .sub { color: #a4b4d1; }
+  .cover h1 { color: white; font-size: 84px; }
+  .cover .tag { font-size: 24px; color: #c9d5ec; max-width: 820px; margin-top: 20px; }
+  .cover .meta { display: flex; gap: 48px; color: #c9d5ec; font-size: 14px; letter-spacing: 0.08em; text-transform: uppercase; }
+  .cover .meta strong { color: white; display: block; font-size: 16px; font-weight: 600; letter-spacing: 0; text-transform: none; margin-top: 4px; }
+  .orb { position: absolute; right: -120px; top: -120px; width: 480px; height: 480px; border-radius: 50%; background: radial-gradient(circle, rgba(123,192,59,0.35), transparent 60%); }
+  .orb.b { right: auto; left: -140px; top: auto; bottom: -140px; background: radial-gradient(circle, rgba(79,70,229,0.35), transparent 65%); }
+
+  ul.clean { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 14px; }
+  ul.clean li { position: relative; padding-left: 28px; font-size: 17px; color: var(--ink); line-height: 1.5; }
+  ul.clean li::before {
+    content: ""; position: absolute; left: 0; top: 10px;
+    width: 14px; height: 14px; border-radius: 3px;
+    background: var(--green);
+  }
+
+  .pill { display: inline-block; font-size: 12px; font-weight: 600; letter-spacing: 0.08em;
+    color: var(--navy); background: rgba(123,192,59,0.18); padding: 6px 12px; border-radius: 999px; text-transform: uppercase; }
+
+  .flow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .flow .step {
+    padding: 14px 18px; background: white; border: 1px solid var(--line);
+    border-radius: 10px; min-width: 130px; text-align: center;
+  }
+  .flow .step .t { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+  .flow .step .v { font-size: 15px; color: var(--navy); font-weight: 600; margin-top: 4px; }
+  .flow .arrow { color: var(--muted); font-size: 20px; }
+
+  .stack { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .stack .row { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: white; }
+  .stack .row .tag { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: var(--indigo); text-transform: uppercase; }
+  .stack .row .name { font-size: 15px; color: var(--ink); font-weight: 600; }
+  .stack .row .d { font-size: 13px; color: var(--muted); margin-top: 2px; }
+  .stack .row .col { flex: 1; }
+
+  .compare { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .compare div { padding: 12px 16px; font-size: 14px; border-bottom: 1px solid var(--line); }
+  .compare .h { background: var(--navy); color: white; font-weight: 600; font-size: 13px; letter-spacing: 0.04em; text-transform: uppercase; }
+  .compare .h.us { background: var(--green); color: var(--navy-2); }
+  .compare .row-l { font-weight: 600; color: var(--navy); background: var(--surface); }
+  .compare .yes { color: #2f7a17; font-weight: 700; }
+  .compare .no  { color: #b42318; font-weight: 700; }
+  .compare > div:nth-last-child(-n+4) { border-bottom: none; }
+
+  .kpi { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .kpi .box { padding: 22px; border: 1px solid var(--line); border-radius: 12px; background: white; }
+  .kpi .box .num { font-size: 36px; font-weight: 800; color: var(--navy); }
+  .kpi .box .lbl { font-size: 13px; color: var(--muted); margin-top: 4px; }
+
+  .footer-note { font-size: 12px; color: var(--muted); margin-top: auto; }
+
+  .split { display: flex; gap: 40px; flex: 1; }
+  .split .left { flex: 1.1; display: flex; flex-direction: column; gap: 20px; }
+  .split .right { flex: 1; display: flex; flex-direction: column; gap: 12px; }
+
+  .qr { width: 140px; height: 140px; border: 2px dashed var(--line); border-radius: 12px; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 12px; }
+
+  .close { background: linear-gradient(135deg, var(--navy) 0%, var(--navy-2) 100%); color: white; }
+  .close::before { display: none; }
+  .close h1, .close h2 { color: white; }
+  .close p { color: #c9d5ec; }
+  .close .pill { background: rgba(123,192,59,0.3); color: white; }
+  .close ul.clean li { color: white; }
+
+  @media print {
+    @page { size: 1200px 720px; margin: 0; }
+    html, body { background: white; width: 1200px; }
+    .deck { padding: 0; gap: 0; }
+    .slide { box-shadow: none; border-radius: 0; page-break-after: always; width: 1200px; height: 720px; }
+    .slide:last-child { page-break-after: auto; }
+  }
+</style>
+</head>
+<body>
+<div class="deck">
+
+<!-- Slide 1 — Cover -->
+<section class="slide cover">
+  <div class="orb"></div>
+  <div class="orb b"></div>
+  <div class="brand">
+    <svg width="36" height="36" viewBox="0 0 40 40" fill="none">
+      <circle cx="8" cy="8" r="4" fill="#7bc03b"/>
+      <circle cx="32" cy="8" r="4" fill="#ffffff"/>
+      <circle cx="20" cy="20" r="4" fill="#7bc03b"/>
+      <circle cx="8" cy="32" r="4" fill="#ffffff"/>
+      <circle cx="32" cy="32" r="4" fill="#7bc03b"/>
+      <path d="M8 8 L20 20 L32 8 M8 32 L20 20 L32 32" stroke="#ffffff" stroke-width="1.5" opacity="0.55"/>
+    </svg>
+    <div>
+      <div class="name">LearnForge AI</div>
+      <div class="sub">Powered by ISO BPMS · TASCO × Qwen AI Build Day</div>
+    </div>
+  </div>
+  <div>
+    <span class="pill" style="color:white; background:rgba(123,192,59,0.3);">Hackathon Pitch · April 21, 2026</span>
+    <h1 style="margin-top:24px;">Turn any idea<br>into a complete course.</h1>
+    <p class="tag">An AI course-generation platform for Vietnamese enterprises — lessons, quizzes, illustrations and narration produced end-to-end by Qwen, in minutes.</p>
+  </div>
+  <div class="meta">
+    <div>Team<strong>NetADX AI</strong></div>
+    <div>Product<strong>LearnForge AI v2</strong></div>
+    <div>For<strong>TASCO Vietnam</strong></div>
+    <div>Live<strong>learnforge.isobpms.com</strong></div>
+  </div>
+  <div class="no">01 / 10</div>
+</section>
+
+<!-- Slide 2 — Problem -->
+<section class="slide">
+  <div class="brand"><div class="dot"></div><div class="name" style="color:var(--muted); font-size:13px;">The Problem</div></div>
+  <h2 style="margin-top:16px;">Corporate learning is slow, expensive and impersonal.</h2>
+  <p class="lead" style="max-width:900px;">Vietnamese enterprises onboard thousands of employees every year, yet training teams still write courses by hand — a bottleneck that blocks growth, compliance and retention.</p>
+  <div class="grid-3" style="margin-top:40px;">
+    <div class="card">
+      <div class="icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></div>
+      <h3>80+ hours per course</h3>
+      <p>A single product-knowledge course takes 2–3 weeks of an L&amp;D specialist's time before a learner sees slide one.</p>
+    </div>
+    <div class="card green">
+      <div class="icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
+      <h3>High cost, low reuse</h3>
+      <p>Outsourced e-learning costs $3k–$10k per course and becomes stale the moment the product or policy changes.</p>
+    </div>
+    <div class="card indigo">
+      <div class="icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-3-3.87M4 21v-2a4 4 0 0 1 3-3.87M16 3.13a4 4 0 0 1 0 7.75M8 3.13a4 4 0 0 0 0 7.75"/></svg></div>
+      <h3>One-size-fits-all</h3>
+      <p>Generic content ignores role, language and skill level — engagement and completion rates stay under 40%.</p>
+    </div>
+  </div>
+  <div class="no">02 / 10</div>
+</section>
+
+<!-- Slide 3 — Solution -->
+<section class="slide">
+  <div class="brand"><div class="dot"></div><div class="name" style="color:var(--muted); font-size:13px;">Our Solution</div></div>
+  <h2 style="margin-top:16px;">Paste a topic. Ship a course.</h2>
+  <p class="lead" style="max-width:880px;">LearnForge orchestrates Qwen 3 and Google Vertex AI inside an enterprise BPM platform to deliver full multimedia courses in under five minutes.</p>
+  <div style="margin-top:40px;">
+    <div class="flow">
+      <div class="step"><div class="t">Step 1</div><div class="v">Input topic<br>or source URL</div></div>
+      <div class="arrow">→</div>
+      <div class="step"><div class="t">Step 2</div><div class="v">Qwen drafts<br>outline</div></div>
+      <div class="arrow">→</div>
+      <div class="step"><div class="t">Step 3</div><div class="v">Lessons +<br>quizzes</div></div>
+      <div class="arrow">→</div>
+      <div class="step"><div class="t">Step 4</div><div class="v">Imagen art +<br>voice-over</div></div>
+      <div class="arrow">→</div>
+      <div class="step"><div class="t">Step 5</div><div class="v">Publish to<br>learners</div></div>
+    </div>
+  </div>
+  <div class="grid-3" style="margin-top:48px;">
+    <div class="stat"><div class="num">5<span class="u">min</span></div><div class="lbl">Idea to published course</div></div>
+    <div class="stat"><div class="num">8<span class="u">×</span></div><div class="lbl">Lesson, quiz, glossary, art, audio</div></div>
+    <div class="stat"><div class="num">2<span class="u">lang</span></div><div class="lbl">Vietnamese &amp; English, native</div></div>
+  </div>
+  <div class="no">03 / 10</div>
+</section>
+
+<!-- Slide 4 — Demo / What learners get -->
+<section class="slide">
+  <div class="brand"><div class="dot"></div><div class="name" style="color:var(--muted); font-size:13px;">What Learners Get</div></div>
+  <h2 style="margin-top:16px;">A production-ready course, not a wall of text.</h2>
+  <div class="split" style="margin-top:24px;">
+    <div class="left">
+      <ul class="clean">
+        <li><strong>Structured lessons</strong> — objectives, content, key takeaways and a practical tip per lesson.</li>
+        <li><strong>Three quiz styles</strong> — multiple choice, true/false and fill-in-the-blank auto-generated from each lesson.</li>
+        <li><strong>Illustrations</strong> — scene prompts rendered by Vertex Imagen, aligned to the lesson narrative.</li>
+        <li><strong>Audio narration</strong> — Google Cloud TTS in native Vietnamese and English voices.</li>
+        <li><strong>Glossary</strong> — bilingual term definitions extracted automatically.</li>
+        <li><strong>Progress tracking</strong> — per-learner completion, quiz scores and time-on-task.</li>
+      </ul>
+    </div>
+    <div class="right">
+      <div class="card" style="background: linear-gradient(135deg, #f4f7ff 0%, #ecfbe7 100%); border: none;">
+        <span class="pill">Course Card</span>
+        <h3 style="font-size: 20px; margin-top: 10px;">Introduction to TASCO ETC Highway Tolling</h3>
+        <p style="font-size:13px;">8 lessons · 45 minutes · Vietnamese + English · generated in 4m 12s</p>
+        <div style="display:flex; gap:8px; margin-top:12px; flex-wrap:wrap;">
+          <span class="pill" style="background:rgba(19,47,94,0.08); color:var(--navy);">24 quiz items</span>
+          <span class="pill" style="background:rgba(79,70,229,0.12); color:var(--indigo);">16 illustrations</span>
+          <span class="pill" style="background:rgba(123,192,59,0.2); color:#355c18;">Audio narration</span>
+        </div>
+      </div>
+      <div class="card">
+        <h3 style="font-size:15px;">Lesson 3 · How ETC gantries read vehicles</h3>
+        <p style="font-size:13px;">Objectives • Content with diagrams • 3 MCQs, 2 T/F, 2 fill-blank • 45-second audio summary.</p>
+      </div>
+    </div>
+  </div>
+  <div class="no">04 / 10</div>
+</section>
+
+<!-- Slide 5 — Technology / Qwen inside -->
+<section class="slide">
+  <div class="brand"><div class="dot"></div><div class="name" style="color:var(--muted); font-size:13px;">Technology</div></div>
+  <h2 style="margin-top:16px;">Qwen at the core. Enterprise at the edge.</h2>
+  <p style="max-width:820px; margin-top:6px;">Every text artefact is produced by Qwen on DashScope. Media and orchestration are handled by best-in-class infrastructure, all wired through a single Go pipeline.</p>
+  <div class="stack" style="margin-top:30px;">
+    <div class="row"><div class="col"><div class="tag">AI · Text</div><div class="name">Qwen 3 via DashScope</div><div class="d">Outline, lessons, quizzes, glossary, summaries — Vietnamese-native prompts.</div></div></div>
+    <div class="row"><div class="col"><div class="tag">AI · Image</div><div class="name">Google Vertex Imagen</div><div class="d">Per-lesson illustrations from structured scene prompts.</div></div></div>
+    <div class="row"><div class="col"><div class="tag">AI · Voice</div><div class="name">Google Cloud Text-to-Speech</div><div class="d">Native Vietnamese and English narration per lesson.</div></div></div>
+    <div class="row"><div class="col"><div class="tag">Memory</div><div class="name">Memorix</div><div class="d">Persistent learner and course memory for personalisation and analytics.</div></div></div>
+    <div class="row"><div class="col"><div class="tag">Workflow</div><div class="name">DuraDX Builder</div><div class="d">Visual pipeline with real-time node-level execution state.</div></div></div>
+    <div class="row"><div class="col"><div class="tag">Platform</div><div class="name">ISO BPMS · Go + React + PostgreSQL</div><div class="d">Auth, multi-tenant metadata engine, GraphQL, i18n, dark mode — inherited.</div></div></div>
+  </div>
+  <div class="no">05 / 10</div>
+</section>
+
+<!-- Slide 6 — Architecture -->
+<section class="slide">
+  <div class="brand"><div class="dot"></div><div class="name" style="color:var(--muted); font-size:13px;">Architecture</div></div>
+  <h2 style="margin-top:16px;">Metadata-driven. Multi-tenant. Deployed.</h2>
+  <div class="split" style="margin-top:24px;">
+    <div class="left">
+      <ul class="clean">
+        <li><strong>4 metadata objects</strong> — course, lesson, quiz, glossaryTerm — all queryable via dynamic GraphQL.</li>
+        <li><strong>8 workflow node types</strong> — 5 triggers, 3 actions registered in the shared DuraDX node registry.</li>
+        <li><strong>Schema per workspace</strong> — every customer gets full data isolation in PostgreSQL.</li>
+        <li><strong>Event-driven</strong> — pipeline steps emit events, automation rules react, SSE streams progress to the browser.</li>
+        <li><strong>One binary, one React bundle</strong> — deployed on Hetzner ARM64, fronted by Cloudflare.</li>
+      </ul>
+    </div>
+    <div class="right">
+      <div class="card" style="background:var(--surface);">
+        <div class="tag" style="font-size:11px; font-weight:700; letter-spacing:0.08em; color:var(--indigo); text-transform:uppercase;">Request flow</div>
+        <pre style="margin:0; font-family: 'SF Mono', Menlo, Consolas, monospace; font-size:12.5px; color:var(--ink); line-height:1.65; white-space:pre-wrap;">Learner → React SPA
+   ↓  POST /learnforge/generate
+Go handler → Pipeline
+   ↓  Qwen (outline → lessons → quiz → glossary)
+   ↓  Vertex Imagen  (illustrations, parallel)
+   ↓  Cloud TTS       (narration, parallel)
+Entity Engine → PostgreSQL (workspace schema)
+Event Bus → SSE → live progress in UI
+DuraDX → persistent execution trail</pre>
+      </div>
+    </div>
+  </div>
+  <div class="no">06 / 10</div>
+</section>
+
+<!-- Slide 7 — Why it wins -->
+<section class="slide">
+  <div class="brand"><div class="dot"></div><div class="name" style="color:var(--muted); font-size:13px;">Differentiation</div></div>
+  <h2 style="margin-top:16px;">What makes LearnForge different.</h2>
+  <div class="compare" style="margin-top:24px;">
+    <div class="h">Capability</div>
+    <div class="h">ChatGPT / Claude</div>
+    <div class="h">Coursera · LMS</div>
+    <div class="h us">LearnForge AI</div>
+
+    <div class="row-l">One-shot full course (text + image + audio)</div>
+    <div>Partial — text only</div>
+    <div class="no">No — manual authoring</div>
+    <div class="yes">Yes</div>
+
+    <div class="row-l">Vietnamese-native content</div>
+    <div>Passable</div>
+    <div>Translated</div>
+    <div class="yes">Native prompts</div>
+
+    <div class="row-l">Multi-tenant enterprise platform</div>
+    <div class="no">No</div>
+    <div class="yes">Yes</div>
+    <div class="yes">Yes (ISO BPMS)</div>
+
+    <div class="row-l">Visual workflow &amp; auditable execution</div>
+    <div class="no">No</div>
+    <div class="no">No</div>
+    <div class="yes">DuraDX</div>
+
+    <div class="row-l">Open, metadata-driven data model</div>
+    <div class="no">No</div>
+    <div class="no">No</div>
+    <div class="yes">Yes</div>
+  </div>
+  <p style="margin-top:30px; font-size:16px; color:var(--muted); max-width:900px;">LearnForge is not an AI wrapper. It is a Vietnamese enterprise learning platform that happens to have a world-class AI at its core.</p>
+  <div class="no">07 / 10</div>
+</section>
+
+<!-- Slide 8 — Demo / Metrics -->
+<section class="slide">
+  <div class="brand"><div class="dot"></div><div class="name" style="color:var(--muted); font-size:13px;">Traction · Built in 48 hours</div></div>
+  <h2 style="margin-top:16px;">From zero to production, live.</h2>
+  <div class="kpi" style="margin-top:24px;">
+    <div class="box"><div class="num">4m 12s</div><div class="lbl">Avg. course generation</div></div>
+    <div class="box"><div class="num">50+</div><div class="lbl">Qwen calls per course</div></div>
+    <div class="box"><div class="num">350k</div><div class="lbl">Tokens processed in testing</div></div>
+    <div class="box"><div class="num">100%</div><div class="lbl">Pipeline steps observable</div></div>
+  </div>
+  <div class="grid-2" style="margin-top:32px;">
+    <div class="card">
+      <h3>Production URLs</h3>
+      <p style="font-family:Menlo,Consolas,monospace; font-size:14px;">learnforge.isobpms.com<br>learnforge-api.isobpms.com</p>
+      <p style="margin-top:6px;">Hetzner ARM64 · systemd · nginx · Cloudflare SSL.</p>
+    </div>
+    <div class="card green">
+      <h3>Ready to ship features</h3>
+      <p>Auth, workspace isolation, role-based permissions, dark mode, EN/VI i18n, AI chatbot, full audit trail — all inherited from ISO BPMS on day one.</p>
+    </div>
+  </div>
+  <p class="footer-note">Demo credentials: <code style="background:var(--surface); padding:2px 6px; border-radius:4px;">demo@bpms.dev / Demo1234!</code></p>
+  <div class="no">08 / 10</div>
+</section>
+
+<!-- Slide 9 — Market / Roadmap -->
+<section class="slide">
+  <div class="brand"><div class="dot"></div><div class="name" style="color:var(--muted); font-size:13px;">Market &amp; Roadmap</div></div>
+  <h2 style="margin-top:16px;">From TASCO pilot to Vietnam-wide training OS.</h2>
+  <div class="grid-3" style="margin-top:28px;">
+    <div class="card">
+      <span class="pill">Phase 1 · Now</span>
+      <h3>TASCO internal pilot</h3>
+      <p>Onboard 4,000+ toll-station employees on ETC operations, compliance and safety — replacing 6-week manual authoring.</p>
+    </div>
+    <div class="card green">
+      <span class="pill" style="background:rgba(123,192,59,0.25);">Phase 2 · Q3 2026</span>
+      <h3>Enterprise VN launch</h3>
+      <p>Banks, retail chains and universities — onboarding, product knowledge and regulatory training as a managed SaaS.</p>
+    </div>
+    <div class="card indigo">
+      <span class="pill" style="background:rgba(79,70,229,0.15); color:var(--indigo);">Phase 3 · 2027</span>
+      <h3>Marketplace</h3>
+      <p>Curated Vietnamese course templates, instructor-led blending, SCORM/xAPI export, certification &amp; assessment engine.</p>
+    </div>
+  </div>
+  <div class="grid-4" style="margin-top:30px;">
+    <div class="stat"><div class="num">$1.1<span class="u">B</span></div><div class="lbl">VN corp. training market 2026</div></div>
+    <div class="stat"><div class="num">18<span class="u">%</span></div><div class="lbl">Annual growth</div></div>
+    <div class="stat"><div class="num">4<span class="u">k</span></div><div class="lbl">TASCO learners year one</div></div>
+    <div class="stat"><div class="num">90<span class="u">%</span></div><div class="lbl">Authoring cost reduction</div></div>
+  </div>
+  <div class="no">09 / 10</div>
+</section>
+
+<!-- Slide 10 — Close -->
+<section class="slide close">
+  <div class="brand" style="color:white;">
+    <svg width="36" height="36" viewBox="0 0 40 40" fill="none">
+      <circle cx="8" cy="8" r="4" fill="#7bc03b"/>
+      <circle cx="32" cy="8" r="4" fill="#ffffff"/>
+      <circle cx="20" cy="20" r="4" fill="#7bc03b"/>
+      <circle cx="8" cy="32" r="4" fill="#ffffff"/>
+      <circle cx="32" cy="32" r="4" fill="#7bc03b"/>
+    </svg>
+    <div>
+      <div class="name">LearnForge AI</div>
+      <div class="sub" style="color:#a4b4d1;">Built by NetADX AI · for TASCO Vietnam</div>
+    </div>
+  </div>
+  <h1 style="margin-top:40px; font-size:72px; color:white;">Let Qwen forge<br>your next course.</h1>
+  <p style="max-width:760px; margin-top:20px; font-size:20px;">We can generate a TASCO-branded course live, from any topic you choose, in under five minutes — on stage, right now.</p>
+
+  <div style="margin-top:auto; display:flex; justify-content:space-between; align-items:flex-end; gap:40px;">
+    <div>
+      <span class="pill">Contact</span>
+      <ul class="clean" style="margin-top:16px;">
+        <li style="color:white;">learnforge.isobpms.com</li>
+        <li style="color:white;">hoanganhhung.vp@gmail.com</li>
+        <li style="color:white;">github.com/hscale</li>
+      </ul>
+    </div>
+    <div style="text-align:right;">
+      <p style="color:#c9d5ec; font-size:14px;">Thank you, TASCO &amp; Qwen AI Build Day.</p>
+      <p style="color:white; font-size:22px; font-weight:700; margin-top:6px;">Questions?</p>
+    </div>
+  </div>
+  <div class="no" style="color:#a4b4d1;">10 / 10</div>
+</section>
+
+</div>
+</body>
+</html>

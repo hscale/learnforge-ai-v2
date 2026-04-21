@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+  <defs>
+    <linearGradient id="topbar" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#132f5e"/>
+      <stop offset="50%" stop-color="#4f46e5"/>
+      <stop offset="100%" stop-color="#7bc03b"/>
+    </linearGradient>
+  </defs>
+  <rect width="1920" height="1080" fill="#ffffff"/>
+  <rect x="0" y="0" width="1920" height="14" fill="url(#topbar)"/>
+
+  <!-- brand row -->
+  
+  <g opacity="0.95">
+    <line x1="170" y1="100" x2="200" y2="130" stroke="#132f5e" stroke-width="2" stroke-opacity="0.45"/>
+    <line x1="200" y1="100" x2="170" y2="130" stroke="#132f5e" stroke-width="2" stroke-opacity="0.45"/>
+    <line x1="170" y1="130" x2="200" y2="160" stroke="#132f5e" stroke-width="2" stroke-opacity="0.45"/>
+    <line x1="200" y1="130" x2="230" y2="160" stroke="#132f5e" stroke-width="2" stroke-opacity="0.45"/>
+    <circle cx="170" cy="100" r="7" fill="#7bc03b"/>
+    <circle cx="200" cy="100" r="7" fill="#132f5e"/>
+    <circle cx="170" cy="130" r="7" fill="#7bc03b"/>
+    <circle cx="200" cy="130" r="7" fill="#132f5e"/>
+    <circle cx="230" cy="130" r="7" fill="#7bc03b"/>
+    <circle cx="170" cy="160" r="7" fill="#132f5e"/>
+    <circle cx="200" cy="160" r="7" fill="#7bc03b"/>
+  </g>
+
+  <text x="240" y="125" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="22" font-weight="700" fill="#132f5e" letter-spacing="2">LEARNFORGE AI</text>
+  <text x="240" y="156" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="18" font-weight="500" fill="#4b5563">GenAI Fund × Qwen × TASCO Hackathon</text>
+
+  <!-- kicker -->
+  <rect x="160" y="290" rx="22" ry="22" width="280" height="54" fill="#7bc03b" fill-opacity="0.20"/>
+  <text x="300" y="326" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="20" font-weight="700" fill="#132f5e" letter-spacing="4" text-anchor="middle">01 / 09</text>
+
+  <text x="160" y="410" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="92" font-weight="800" fill="#132f5e" letter-spacing="-2">The Problem</text>
+  <text x="160" y="546" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="40" font-weight="400" fill="#4b5563">Corporate training in Vietnam is slow, costly, and</text><text x="160" y="598" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="40" font-weight="400" fill="#4b5563">impersonal.</text>
+
+  <!-- footer -->
+  <line x1="160" y1="930" x2="1760" y2="930" stroke="#e5e7eb"/>
+  <text x="160" y="990" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="22" font-weight="600" fill="#132f5e">80 hours · 10,000 USD · per single course</text>
+  <text x="1760" y="990" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="20" font-weight="500" fill="#4b5563" text-anchor="end">learnforge.isobpms.com</text>
+
+  <!-- accent right -->
+  <circle cx="1740" cy="540" r="220" fill="#7bc03b" fill-opacity="0.10"/>
+  <circle cx="1820" cy="380" r="120" fill="#4f46e5" fill-opacity="0.10"/>
+</svg>
